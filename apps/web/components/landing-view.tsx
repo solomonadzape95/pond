@@ -10,9 +10,9 @@ import { useAppName, useDocumentTitle } from "@/lib/client/app-name";
 
 type AuthProvider = "google" | "github";
 
-// Accounts are not connected yet. Keep the controls dormant until real
-// providers and key recovery exist, so production never advertises dead auth.
-const ACCOUNTS_ENABLED = false;
+// The account shell is the target login screen. The handlers stay unwired
+// until the backend auth work lands; the UI is kept for that flow.
+const ACCOUNTS_ENABLED = true;
 
 type Props = {
   mode?: "live" | "preview";
@@ -322,10 +322,16 @@ export const LandingView = ({
                 back
               </button>
 
-              <div className="landing-auth__intro">
-                <h2 id="landing-auth-title">Open your pond</h2>
-                <p>Create a new pond, or use the sync code that holds its key.</p>
-              </div>
+              {ACCOUNTS_ENABLED ? (
+                <h2 id="landing-auth-title" className="sr-only">
+                  Sign in to {appName}
+                </h2>
+              ) : (
+                <div className="landing-auth__intro">
+                  <h2 id="landing-auth-title">Open your pond</h2>
+                  <p>Create a new pond, or use the sync code that holds its key.</p>
+                </div>
+              )}
 
               {ACCOUNTS_ENABLED ? (
                 <>
