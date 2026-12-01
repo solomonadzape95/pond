@@ -1,0 +1,513 @@
+@font-face {
+  font-family: "OpenCode";
+  src: url("/fonts/opencode.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --wall-bg: #08090a;
+  --wall-surface: #0e1011;
+  --wall-raised: #141718;
+  --wall-line: #1f2426;
+  --wall-line-strong: #2c3335;
+  --wall-ink: #e8eaeb;
+  --wall-muted: #7b8487;
+  --wall-faint: #4d5558;
+  --wall-paper: #e4dbc9;
+  --wall-paper-raised: #ded4c0;
+  --wall-paper-ink: #1b1815;
+  --wall-paper-muted: #5d574c;
+  --wall-paper-line: rgba(27, 24, 21, 0.16);
+  --wall-amber: #e0a33e;
+  --wall-oxblood: #c04a45;
+  --wall-signal: #6f8cff;
+  --wall-mint: #7bd8b0;
+  --wall-rose: #df8a9b;
+  --wall-sans: var(--font-sans), "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --wall-mono: var(--font-mono), "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular,
+    Menlo, monospace;
+  /* Display face only: wordmark and the editable app name. It carries six
+   * letter shapes (O, P, E, N, C, D); never use it for running copy. */
+  --wall-display: "OpenCode", var(--wall-mono);
+  --wall-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cpath d='M0.5 0V88M0 0.5H88' fill='none' stroke='%23141718' stroke-width='1'/%3E%3C/svg%3E");
+  --wall-stripe-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%23e8eaeb' stroke-width='1' stroke-opacity='.5'/%3E%3C/svg%3E");
+  --wall-stripe-dark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%2308090a' stroke-width='1' stroke-opacity='.65'/%3E%3C/svg%3E");
+  --wall-settle: 180ms cubic-bezier(.2, .8, .2, 1);
+  --wall-line-transition: 120ms linear;
+  color-scheme: dark;
+}
+
+/* Presentation themes. Midnight is the default token set above; light inverts
+ * the ground, and ember and tide re-point the dark wall tokens. Every
+ * variable-driven surface (home, sheet, profile, auth) follows from these. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --wall-bg: #f3f0e8;
+  --wall-surface: #ece8df;
+  --wall-raised: #e2ddd2;
+  --wall-line: #d7d1c4;
+  --wall-line-strong: #b8b0a0;
+  --wall-ink: #181915;
+  --wall-muted: #5f6159;
+  --wall-faint: #6b6a5f;
+  --wall-paper: #1b1d18;
+  --wall-paper-raised: #242620;
+  --wall-paper-ink: #f4f1e9;
+  --wall-paper-muted: #a8a69b;
+  --wall-paper-line: rgb(244 241 233 / 0.16);
+  --wall-signal: #3f59d8;
+  --wall-mint: #1f8061;
+  --wall-rose: #b0465c;
+  --wall-amber: #9a640e;
+  --wall-oxblood: #a43b36;
+  --wall-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cpath d='M0.5 0V88M0 0.5H88' fill='none' stroke='%23d7d1c4' stroke-width='1'/%3E%3C/svg%3E");
+  --wall-stripe-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%23181915' stroke-width='1' stroke-opacity='.5'/%3E%3C/svg%3E");
+  --wall-stripe-dark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%23f3f0e8' stroke-width='1' stroke-opacity='.65'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="ember"] {
+  --wall-bg: #0c0907;
+  --wall-surface: #130f0c;
+  --wall-raised: #1b1511;
+  --wall-line: #2a211a;
+  --wall-line-strong: #3b2f25;
+  --wall-ink: #f0e6da;
+  --wall-muted: #a18d7a;
+  --wall-faint: #6d5a49;
+  --wall-paper: #e9dcc6;
+  --wall-paper-raised: #e0d1b9;
+  --wall-paper-ink: #1d1814;
+  --wall-paper-muted: #5f5547;
+  --wall-paper-line: rgba(29, 24, 20, 0.16);
+  --wall-signal: #f2a541;
+  --wall-mint: #a8c98c;
+  --wall-rose: #e38d7a;
+  --wall-amber: #f2b544;
+  --wall-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cpath d='M0.5 0V88M0 0.5H88' fill='none' stroke='%231b1511' stroke-width='1'/%3E%3C/svg%3E");
+  --wall-stripe-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%23f0e6da' stroke-width='1' stroke-opacity='.5'/%3E%3C/svg%3E");
+  --wall-stripe-dark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%230c0907' stroke-width='1' stroke-opacity='.65'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="tide"] {
+  --wall-bg: #060b0e;
+  --wall-surface: #0a1217;
+  --wall-raised: #0f1a21;
+  --wall-line: #172831;
+  --wall-line-strong: #233c47;
+  --wall-ink: #e3eff2;
+  --wall-muted: #7f979f;
+  --wall-faint: #4f6771;
+  --wall-paper: #dce8e8;
+  --wall-paper-raised: #d2e0e1;
+  --wall-paper-ink: #141b1d;
+  --wall-paper-muted: #536065;
+  --wall-paper-line: rgba(20, 27, 29, 0.16);
+  --wall-signal: #63b3f0;
+  --wall-mint: #79ddc2;
+  --wall-rose: #dd93a8;
+  --wall-amber: #e5c06c;
+  --wall-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cpath d='M0.5 0V88M0 0.5H88' fill='none' stroke='%230f1a21' stroke-width='1'/%3E%3C/svg%3E");
+  --wall-stripe-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%23e3eff2' stroke-width='1' stroke-opacity='.5'/%3E%3C/svg%3E");
+  --wall-stripe-dark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%23060b0e' stroke-width='1' stroke-opacity='.65'/%3E%3C/svg%3E");
+}
+
+*,
+*::before,
+*::after {
+  border-radius: 0;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--wall-bg);
+  color: var(--wall-ink);
+  font-family: var(--wall-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+::selection {
+  background: var(--wall-paper);
+  color: var(--wall-paper-ink);
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sr-only {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.wall-mono {
+  font-family: var(--wall-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.wall-mono--upper {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.wall-accent {
+  color: var(--wall-signal);
+}
+
+.wall-grid-bg {
+  background-color: var(--wall-bg);
+  background-image: var(--wall-grid-image);
+  background-position: 0 0;
+  background-size: 88px 88px;
+}
+
+/* The grid preference removes every faint grid surface without touching
+ * the grounds or the hatch fills used by buttons and cards. */
+html[data-grid="off"] .wall-grid-bg,
+html[data-grid="off"] .landing::before,
+html[data-grid="off"] .pond-hero::before,
+html[data-grid="off"] .gv-stage {
+  background-image: none;
+}
+
+.wall-hatch {
+  background-image: var(--wall-stripe-image);
+  background-size: 10px 10px;
+}
+
+.wall-rule {
+  height: 1px;
+  background: var(--wall-line);
+}
+
+.wall-focus:focus-visible,
+.wall-button:focus-visible,
+.wall-input:focus-visible,
+.wall-textarea:focus-visible,
+.wall-tag:focus-visible {
+  outline: 1px solid var(--wall-signal);
+  outline-offset: 3px;
+}
+
+/* Buttons */
+.wall-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  border: 1px solid var(--wall-line-strong);
+  background: transparent;
+  color: var(--wall-ink);
+  padding: 8px 14px;
+  font-family: var(--wall-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  transition: background var(--wall-line-transition), border-color var(--wall-line-transition), color var(--wall-line-transition);
+}
+
+.wall-button:hover {
+  border-color: var(--wall-signal);
+  color: var(--wall-signal);
+}
+
+.wall-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.wall-button--primary {
+  border-color: var(--wall-ink);
+  background-color: var(--wall-bg);
+  background-image: var(--wall-stripe-image);
+  background-size: 10px 10px;
+  color: var(--wall-ink);
+}
+
+.wall-button--primary:hover {
+  border-color: var(--wall-ink);
+  background-color: var(--wall-ink);
+  background-image: none;
+  color: var(--wall-bg);
+}
+
+.wall-button--quiet {
+  min-height: 30px;
+  border-color: transparent;
+  padding: 4px 0;
+  color: var(--wall-muted);
+}
+
+.wall-button--quiet:hover {
+  border-color: transparent;
+  color: var(--wall-signal);
+}
+
+.wall-button--danger {
+  border-color: var(--wall-oxblood);
+  color: var(--wall-oxblood);
+}
+
+.wall-button--danger:hover {
+  border-color: var(--wall-oxblood);
+  background: var(--wall-oxblood);
+  color: #f4f1e9;
+}
+
+/* Fields */
+.wall-input,
+.wall-textarea {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--wall-line-strong);
+  background: transparent;
+  color: var(--wall-ink);
+  padding: 12px 0;
+  font-size: 17px;
+  outline: 0;
+  transition: border-color var(--wall-line-transition);
+}
+
+.wall-input::placeholder,
+.wall-textarea::placeholder {
+  color: var(--wall-faint);
+}
+
+.wall-input:focus,
+.wall-textarea:focus {
+  border-color: var(--wall-signal);
+}
+
+.wall-textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+/* Shared inline app-name editor (Settings). The hero variant extends this
+ * base in landing.css. */
+.app-name-field--inline {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: max-content;
+  max-width: 100%;
+  font-family: var(--wall-display);
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: lowercase;
+}
+
+.app-name-field--inline .app-name-field__ghost,
+.app-name-field--inline .app-name-field__input {
+  grid-area: 1 / 1;
+  min-width: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-transform: inherit;
+  white-space: pre;
+}
+
+.app-name-field--inline .app-name-field__ghost {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.app-name-field--inline .app-name-field__input {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--wall-line-strong);
+  outline: 0;
+  background: transparent;
+  color: var(--wall-ink);
+  padding: 0 0 7px;
+  caret-color: var(--wall-ink);
+  appearance: none;
+  transition: border-color var(--wall-line-transition);
+}
+
+.app-name-field--inline .app-name-field__input:focus {
+  border-bottom-color: var(--wall-ink);
+}
+
+.wall-code {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--wall-paper-line);
+  background: var(--wall-paper);
+  color: var(--wall-paper-ink);
+  padding: 10px;
+  font-family: var(--wall-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tags */
+.wall-tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--wall-muted);
+  padding: 2px 0;
+  font-family: var(--wall-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  text-transform: lowercase;
+  transition: color var(--wall-line-transition), border-color var(--wall-line-transition), background var(--wall-line-transition);
+}
+
+.wall-tag:hover,
+.wall-tag.is-active {
+  color: var(--wall-ink);
+}
+
+.wall-tag.is-active {
+  border-color: var(--wall-line-strong);
+  background: var(--wall-raised);
+  padding: 2px 6px;
+}
+
+.wall-tag__count {
+  color: var(--wall-faint);
+  font-size: 10px;
+}
+
+/* Status */
+.wall-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--wall-muted);
+  font-family: var(--wall-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.wall-status__dot {
+  width: 5px;
+  height: 5px;
+  background: var(--wall-muted);
+}
+
+.wall-status--ok .wall-status__dot {
+  background: var(--wall-paper);
+}
+
+.wall-status--busy {
+  color: var(--wall-amber);
+}
+
+.wall-status--busy .wall-status__dot {
+  background: var(--wall-amber);
+}
+
+.wall-status--error {
+  color: var(--wall-oxblood);
+}
+
+.wall-status--error .wall-status__dot {
+  background: var(--wall-oxblood);
+}
+
+/* Paper */
+.wall-paper {
+  background: var(--wall-paper);
+  color: var(--wall-paper-ink);
+}
+
+.wall-paper .wall-tag {
+  color: var(--wall-paper-muted);
+}
+
+.wall-paper .wall-tag:hover,
+.wall-paper .wall-tag.is-active {
+  color: var(--wall-paper-ink);
+}
+
+.wall-paper .wall-tag.is-active {
+  border-color: var(--wall-paper-line);
+  background: var(--wall-paper-raised);
+}
+
+.wall-paper .wall-mono {
+  color: var(--wall-paper-muted);
+}
+
+/* Receipt */
+.wall-receipt {
+  border: 1px solid var(--wall-paper-line);
+  background: var(--wall-paper);
+  color: var(--wall-paper-ink);
+  padding: 14px;
+}
+
+/* Motion: one-shot arrival. */
+.wall-settle {
+  animation: wall-settle var(--wall-settle) both;
+}
+
+@keyframes wall-settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

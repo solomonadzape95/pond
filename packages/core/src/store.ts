@@ -1,0 +1,215 @@
+import Dexie, { type Table } from "dexie";
+import { canonicalizeUrl, domainOf, isHttpUrl, titleFromUrl } from "./canonical";
+import { EMBEDDING_MODEL, embedPin } from "./embedding";
+import { extractTags } from "./tags";
+import type { CapturedPage, Pin, PinStatus, SyncResult } from "./types";
+
+export type LocalPin = Pin & { dirty?: 0 | 1 };
+
+type MetaRow = { key: string; value: unknown };
+type VersionSnapshot = { id: string; updatedAt: number };
+
+class PinboardDatabase extends Dexie {
+  pins!: Table<LocalPin, string>;
+  meta!: Table<MetaRow, string>;
+
+  constructor(name: string) {
+    super(name);
+    this.version(1).stores({
+      pins: "id, updatedAt, status, domain, *tags, dirty",
+      meta: "key",
+    });
+    this.version(2).stores({
+      pins: "id, updatedAt, status, domain, *tags, dirty, urlCanonical",
+      meta: "key",
+    });
+  }
+}
+
+export type PinStore = {
+  db: PinboardDatabase;
+  all: () => Promise<LocalPin[]>;
+  get: (id: string) => Promise<LocalPin | undefined>;
+  findByUrl: (urlCanonical: string) => Promise<LocalPin | undefined>;
+  put: (pin: LocalPin) => Promise<void>;
+  bulkPut: (pins: LocalPin[]) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+  dirty: () => Promise<LocalPin[]>;
+  markClean: (versions: VersionSnapshot[]) => Promise<void>;
+  metaGet: <T>(key: string) => Promise<T | undefined>;
+  metaSet: (key: string, value: unknown) => Promise<void>;
+};
+
+export const createPinStore = (name = "pinboard"): PinStore => {
+  const db = new PinboardDatabase(name);
+
+  return {
+    db,
+    all: () => db.pins.toArray(),
+    get: (id) => db.pins.get(id),
+    findByUrl: async (urlCanonical) => {
+      const found = await db.pins.where("urlCanonical").equals(urlCanonical).toArray();
+      return found.find((pin) => !pin.deleted);
+    },
+    put: async (pin) => {
+      await db.pins.put(pin);
+    },
+    bulkPut: async (pins) => {
+      await db.pins.bulkPut(pins);
+    },
+    remove: (id) =>
+      db.transaction("rw", db.pins, async () => {
+        const pin = await db.pins.get(id);
+        if (!pin) return;
+        await db.pins.put({ ...pin, deleted: true, dirty: 1, updatedAt: touch(pin) });
+      }),
+    dirty: () => db.pins.where("dirty").equals(1).toArray(),
+    markClean: (versions) =>
+      db.transaction("rw", db.pins, async () => {
+        if (!versions.length) return;
+        const byId = new Map(versions.map((version) => [version.id, version.updatedAt]));
+        const pins = await db.pins.bulkGet([...byId.keys()]);
+        await db.pins.bulkPut(
+          pins
+            .filter((pin): pin is LocalPin => Boolean(pin))
+            .filter((pin) => byId.get(pin.id) === pin.updatedAt)
+            .map((pin) => ({ ...pin, dirty: 0 })),
+        );
+      }),
+    metaGet: async <T>(key: string) => (await db.meta.get(key))?.value as T | undefined,
+    metaSet: async (key, value) => {
+      await db.meta.put({ key, value });
+    },
+  };
+};
+
+/** Local edits must always beat the version they are replacing, even with clock skew. */
+export const touch = (pin: Pick<Pin, "updatedAt">): number => Math.max(Date.now(), pin.updatedAt + 1);
+
+const stablePinId = async (boardId: string, urlCanonical: string): Promise<string> => {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`pinboard-pin:${boardId}:${urlCanonical}`),
+  );
+  const hex = [...new Uint8Array(digest)]
+    .slice(0, 16)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  return `pin_${hex}`;
+};
+
+const clip = (value: string | undefined, max: number): string | undefined => {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  return trimmed.slice(0, max);
+};
+
+const safeAsset = (value: string | undefined): string | undefined => {
+  const clipped = clip(value, 2000);
+  return clipped && isHttpUrl(clipped) ? clipped : undefined;
+};
+
+export const makePin = async (capture: CapturedPage, boardId?: string): Promise<LocalPin> => {
+  const now = Date.now();
+  const url = canonicalizeUrl(capture.url);
+  const domain = domainOf(url);
+  const title = clip(capture.title, 300) || titleFromUrl(url);
+  const description = clip(capture.description, 2000) ?? "";
+  return {
+    id: boardId ? await stablePinId(boardId, url) : crypto.randomUUID(),
+    url,
+    urlCanonical: url,
+    domain,
+    title,
+    description,
+    summary: description || title,
+    tags: [],
+    favicon: safeAsset(capture.favicon),
+    image: safeAsset(capture.image),
+    note: clip(capture.note, 1000),
+    selection: clip(capture.selection, 4000),
+    status: "pending",
+    createdAt: now,
+    updatedAt: now,
+    dirty: 1,
+  };
+};
+
+export const enrichPin = (pin: LocalPin): LocalPin => {
+  const tags = pin.tags.length ? pin.tags : extractTags(pin);
+  const enriched: LocalPin = {
+    ...pin,
+    tags,
+    summary: pin.summary || pin.description || pin.title,
+    status: "ready" as PinStatus,
+    updatedAt: touch(pin),
+    dirty: 1,
+  };
+  enriched.embedding = embedPin(enriched);
+  enriched.embeddingModel = EMBEDDING_MODEL;
+  return enriched;
+};
+
+export const enrichPins = async (store: PinStore): Promise<number> => {
+  const pins = await store.all();
+  const pending = pins.filter(
+    (pin) =>
+      !pin.deleted &&
+      (pin.status !== "ready" || !pin.embedding?.length || pin.embeddingModel !== EMBEDDING_MODEL),
+  );
+  for (const pin of pending) await store.put(enrichPin(pin));
+  return pending.length;
+};
+
+export const ensureBoard = async (store: PinStore, boardId: string): Promise<void> => {
+  const storedBoard = await store.metaGet<string>("boardId");
+  if (storedBoard && storedBoard !== boardId) {
+    await store.db.transaction("rw", store.db.pins, store.db.meta, async () => {
+      await store.db.pins.clear();
+      await store.db.meta.clear();
+      await store.db.meta.put({ key: "boardId", value: boardId });
+    });
+  } else if (!storedBoard) {
+    await store.metaSet("boardId", boardId);
+  }
+};
+
+export const mergeRemote = async (store: PinStore, pin: Pin): Promise<boolean> =>
+  store.db.transaction("rw", store.db.pins, async () => {
+    const local = await store.db.pins.get(pin.id);
+    if (!local) {
+      await store.db.pins.put({ ...pin, dirty: 0 });
+      return true;
+    }
+    // The server is canonical on an exact timestamp tie. Local edits always
+    // advance updatedAt via touch(), so an equal timestamp means a race.
+    if (pin.updatedAt < local.updatedAt) return false;
+    await store.db.pins.put({ ...pin, dirty: 0 });
+    return true;
+  });
+
+export const syncLocalStore = async (
+  store: PinStore,
+  boardId: string,
+  sync: {
+    pull: (sinceSeq: number) => Promise<{ pins: Pin[]; seq: number }>;
+    push: (pins: LocalPin[]) => Promise<void>;
+  },
+): Promise<SyncResult> => {
+  await ensureBoard(store, boardId);
+
+  const since = (await store.metaGet<number>("lastPulledSeq")) ?? 0;
+  const remote = await sync.pull(since);
+  let pulled = 0;
+  for (const pin of remote.pins) {
+    if (await mergeRemote(store, pin)) pulled += 1;
+  }
+
+  const local = await store.dirty();
+  const toPush = local.filter((pin) => pin.updatedAt > 0);
+  if (toPush.length) await sync.push(toPush);
+  await store.markClean(toPush.map((pin) => ({ id: pin.id, updatedAt: pin.updatedAt })));
+  await store.metaSet("lastPulledSeq", remote.seq);
+
+  return { pulled, pushed: toPush.length, skipped: remote.pins.length - pulled };
+};

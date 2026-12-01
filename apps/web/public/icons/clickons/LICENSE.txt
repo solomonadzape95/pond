@@ -1,0 +1,80 @@
+CLICKONS — ICON PACK LICENSE
+
+Pack: Clickons
+Publisher: Craftwork (https://craftwork.design)
+Original license document: License.pdf (included in this folder)
+License terms: https://craftwork.design/license
+
+--------------------------------------------------------------------------------
+ORIGINAL License.pdf TEXT
+--------------------------------------------------------------------------------
+
+License
+
+By downloading and purchasing Craftwork assets
+you are being granted a license to use the files for
+specific uses under certain conditions.
+
+craftwork.design/license
+
+--------------------------------------------------------------------------------
+LICENSE SNAPSHOT — CRAFTWORK LICENSE AGREEMENT
+Effective November 3, 2026 · retrieved 2026-11-30 from
+https://craftwork.design/license
+--------------------------------------------------------------------------------
+
+Commercial License
+
+For everyone. Included with every pack purchase, every freebie, and every Pro
+Access plan. Covers individuals and companies up to 20 people.
+
+You can
+- Use assets in as many of your own and your company's projects as you like.
+- Use assets in client work you are paid for. The client gets the finished
+  work, not the asset files.
+- Use assets in websites, apps, games, social posts, ads, emails,
+  presentations, and printed materials.
+- Use single assets, like icons, illustrations, fonts and 3D renders, inside
+  paid apps and services.
+
+You can't
+- Sell, share, or give away the asset files themselves.
+- Sell a product where our item is part of what the buyer gets: a template, UI
+  kit, theme, merch, print on demand, or paid software built on our template or
+  UI kit. That needs the Extended License.
+- Use assets as a logo or trademark.
+- Train AI models on them or use them to make look-alike assets.
+
+Icons (section of the same agreement)
+
+License: Commercial License.
+
+You can
+- Use icons in interfaces, sites, apps, presentations and print.
+- Change color, stroke and size, and copy them into your code.
+
+You can't
+- Make an icon font, npm package, plugin or icon library from them for others.
+- Use an icon as a logo or trademark.
+
+The full, current agreement at https://craftwork.design/license governs. This
+snapshot is included for offline reference only and is not a substitute for the
+publisher's terms.
+
+--------------------------------------------------------------------------------
+NOTES FOR THIS REPOSITORY
+--------------------------------------------------------------------------------
+
+- The 502 SVGs in this folder were extracted from Clickons.fig and retain the
+  pack's geometry. Black fills are emitted as currentColor; the pack's white
+  knockout/detail fills are preserved as #ffffff (63 icons use them).
+- Do not redistribute these SVG files as an icon pack, npm package, plugin, or
+  icon library. If this repository is published, the assets become publicly
+  downloadable; review that against the "sell, share, or give away the asset
+  files" restriction first.
+- The wall mark was left out of apps/web/app/icon.svg by this extraction. An app
+  icon or favicon is a brand mark, and this license explicitly disallows using
+  pack assets as a logo or trademark. The existing app icon was left alone.
+- Commercial use inside this app is permitted under the Commercial License, but
+  the restrictions above still apply (no logo/trademark use, no redistribution,
+  no AI training, no competing icon library).

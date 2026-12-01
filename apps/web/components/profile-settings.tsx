@@ -1,0 +1,297 @@
+"use client";
+
+import type { BoardIdentity } from "@pinboard/core";
+import { Check, Loader2, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { useId, useState } from "react";
+import { relativeTime } from "@/lib/client/format";
+import {
+  THEMES,
+  setGrid,
+  setTheme,
+  useGridPreference,
+  useTheme,
+  type ThemeId,
+} from "@/lib/client/theme";
+import { AppNameField } from "./app-name-field";
+import { Clickon } from "./icon";
+import styles from "./profile-settings.module.css";
+
+export type ProfileSettingsProps = {
+  identity: BoardIdentity;
+  pinCount: number;
+  lastSync: number | null;
+  syncState: "idle" | "syncing" | "error";
+  onSync: () => Promise<void>;
+  onExport: () => void;
+};
+
+const THEME_SWATCHES: Record<ThemeId, readonly string[]> = {
+  midnight: ["#08090a", "#6f8cff", "#7bd8b0"],
+  light: ["#f3f0e8", "#3f59d8", "#1f8061"],
+  ember: ["#0c0907", "#f2b544", "#e38d7a"],
+  tide: ["#060b0e", "#63b3f0", "#79ddc2"],
+};
+
+export const ProfileSettings = ({
+  identity,
+  pinCount,
+  lastSync,
+  syncState,
+  onSync,
+  onExport,
+}: ProfileSettingsProps) => {
+  const baseId = useId();
+  const theme = useTheme();
+  const grid = useGridPreference();
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(identity.syncCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1400);
+    } catch {
+      // Clipboard access can be denied; the code stays selectable by hand.
+    }
+  };
+
+  const statusClass =
+    syncState === "syncing"
+      ? "wall-status wall-status--busy"
+      : syncState === "error"
+        ? "wall-status wall-status--error"
+        : lastSync !== null
+          ? "wall-status wall-status--ok"
+          : "wall-status";
+  const statusLabel =
+    syncState === "syncing"
+      ? "syncing"
+      : syncState === "error"
+        ? "sync failed"
+        : lastSync !== null
+          ? "synced"
+          : "ready";
+
+  return (
+    <div className={styles.settings}>
+      <section className={styles.section} aria-labelledby={`${baseId}-appearance`}>
+        <header className={styles.sectionHead}>
+          <span className={styles.index} aria-hidden="true">
+            01
+          </span>
+          <h2 className={styles.title} id={`${baseId}-appearance`}>
+            appearance
+          </h2>
+        </header>
+
+        <div className={styles.field}>
+          <p className={styles.fieldLabel}>display name</p>
+          <div className={styles.nameRow}>
+            <AppNameField variant="inline" />
+            <span className={styles.nameHint}>o p e n c d only</span>
+          </div>
+          <p className={styles.note}>
+            The display face only carries six letter shapes, so the name can be spelled with
+            o, p, e, n, c, and d. It stays on this device.
+          </p>
+        </div>
+
+        <fieldset className={`${styles.field} ${styles.fieldSpaced}`}>
+          <legend className={styles.fieldLabel}>theme</legend>
+          <div className={styles.themeGrid}>
+            {THEMES.map((option) => (
+              <label
+                key={option.id}
+                className={`${styles.themeOption} ${
+                  theme === option.id ? styles.themeOptionActive : ""
+                }`}
+              >
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name={`${baseId}-theme`}
+                  value={option.id}
+                  checked={theme === option.id}
+                  onChange={() => setTheme(option.id)}
+                />
+                <span className={styles.swatchRow} aria-hidden="true">
+                  {THEME_SWATCHES[option.id].map((color) => (
+                    <span
+                      key={color}
+                      className={styles.swatch}
+                      style={{ backgroundColor: color }}
+                    />
+                  ))}
+                </span>
+                <span className={styles.themeCopy}>
+                  <span className={styles.themeName}>{option.label}</span>
+                  <span className={styles.themeNote}>{option.description}</span>
+                </span>
+                <span className={styles.themeMark} aria-hidden="true">
+                  {theme === option.id ? "in use" : ""}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className={styles.gridRow}>
+          <div className={styles.gridCopy}>
+            <span className={styles.fieldLabel} id={`${baseId}-grid`}>
+              background grid
+            </span>
+            <p className={styles.note} id={`${baseId}-grid-note`}>
+              The faint 88px grid under the pond and landing. Turn it off for a
+              quieter ground.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={grid === "on"}
+            aria-labelledby={`${baseId}-grid`}
+            aria-describedby={`${baseId}-grid-note`}
+            className={styles.switch}
+            onClick={() => setGrid(grid === "on" ? "off" : "on")}
+          >
+            <span className={styles.switchTrack} aria-hidden="true">
+              <span className={styles.switchThumb} />
+            </span>
+            <span className={styles.switchLabel}>{grid === "on" ? "on" : "off"}</span>
+          </button>
+        </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby={`${baseId}-sync`}>
+        <header className={styles.sectionHead}>
+          <span className={styles.index} aria-hidden="true">
+            02
+          </span>
+          <h2 className={styles.title} id={`${baseId}-sync`}>
+            sync
+          </h2>
+          <span className={`${statusClass} ${styles.status}`} role="status" aria-live="polite">
+            <span className="wall-status__dot" aria-hidden="true" />
+            {statusLabel}
+          </span>
+        </header>
+
+        <div className={styles.codeSlip}>
+          <code className={styles.code}>{identity.syncCode}</code>
+          <button
+            type="button"
+            className={`wall-button ${styles.copyButton}`}
+            onClick={() => void copy()}
+            aria-label={copied ? "Sync code copied" : "Copy sync code"}
+          >
+            {copied ? (
+              <Check size={14} strokeWidth={1.5} />
+            ) : (
+              <Clickon name="copy" size={13} />
+            )}
+            {copied ? "copied" : "copy"}
+          </button>
+        </div>
+
+        <p className={styles.note}>
+          Treat the sync code like a password. It is the only key to this pond; anyone who has
+          it can open the same drops.
+        </p>
+
+        <dl className={styles.rows}>
+          <div className={styles.row}>
+            <dt>last sync</dt>
+            <dd>
+              {lastSync !== null ? (
+                <span title={new Date(lastSync).toLocaleString()}>
+                  {relativeTime(lastSync)}
+                </span>
+              ) : (
+                "not yet"
+              )}
+            </dd>
+          </div>
+        </dl>
+
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className="wall-button"
+            onClick={() => void onSync()}
+            disabled={syncState === "syncing"}
+          >
+            {syncState === "syncing" ? (
+              <Loader2 size={15} className="spin" />
+            ) : (
+              <RefreshCw size={15} strokeWidth={1.5} />
+            )}
+            sync now
+          </button>
+        </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby={`${baseId}-data`}>
+        <header className={styles.sectionHead}>
+          <span className={styles.index} aria-hidden="true">
+            03
+          </span>
+          <h2 className={styles.title} id={`${baseId}-data`}>
+            data
+          </h2>
+        </header>
+
+        <dl className={styles.rows}>
+          <div className={styles.row}>
+            <dt>drops on this device</dt>
+            <dd>{pinCount}</dd>
+          </div>
+        </dl>
+
+        <div className={styles.actions}>
+          <button type="button" className="wall-button" onClick={onExport}>
+            <Clickon name="download" size={13} />
+            export json
+          </button>
+        </div>
+        <p className={styles.note}>
+          A plain copy of this device&apos;s drops. It contains no sync code or encryption keys.
+        </p>
+
+        <Link className={styles.adminLink} href="/admin" target="_blank" rel="noreferrer">
+          open admin preview <span aria-hidden="true">↗</span>
+        </Link>
+      </section>
+
+      <section className={styles.section} aria-labelledby={`${baseId}-account`}>
+        <header className={styles.sectionHead}>
+          <span className={styles.index} aria-hidden="true">
+            04
+          </span>
+          <h2 className={styles.title} id={`${baseId}-account`}>
+            account / device
+          </h2>
+        </header>
+
+        <dl className={styles.rows}>
+          <div className={styles.row}>
+            <dt>pond id</dt>
+            <dd>{identity.boardId}</dd>
+          </div>
+          <div className={styles.row}>
+            <dt>this browser</dt>
+            <dd>local copy</dd>
+          </div>
+        </dl>
+
+        <p className={styles.note}>
+          This device holds a local copy of the pond. There is no password: the sync code is the
+          only account key.
+        </p>
+        <p className={styles.note}>
+          Leaving the pond lives on the overview tab, under leave the pond.
+        </p>
+      </section>
+    </div>
+  );
+};
