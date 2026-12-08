@@ -1,0 +1,25 @@
+{
+  "name": "@pinboard/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./canonical": "./src/canonical.ts",
+    "./sync-code": "./src/sync-code.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "dexie": "^4.2.1",
+    "minisearch": "^7.2.0"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.8",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  }
+}
