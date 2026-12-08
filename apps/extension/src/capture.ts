@@ -1,17 +1,15 @@
 import {
   canonicalizeUrl,
-  ensureBoard,
   enrichPin,
   isHttpUrl,
   makePin,
-  restoreBoardIdentity,
   touch,
   type CapturedPage,
   type LocalPin,
 } from "@pinboard/core";
 import { getSettings } from "./settings";
-import { syncExtension } from "./sync";
-import { store } from "./store";
+import { ensureMigrated, resolveTarget, type CaptureTarget } from "./store";
+import { syncExtension, type SyncOutcome } from "./sync";
 
 type ExtractedPage = {
   url: string;
@@ -54,6 +52,8 @@ const extractPage = (): ExtractedPage => {
 export type CaptureResult = {
   ok: boolean;
   pin?: LocalPin;
+  target?: CaptureTarget["kind"];
+  outcome?: SyncOutcome;
   error?: string;
   syncError?: string;
 };
@@ -97,16 +97,9 @@ export const captureActiveTab = async (note?: string, tabId?: number): Promise<C
     selection: page.selection,
     note,
   };
-  const settings = await getSettings();
-  let boardId: string | undefined;
-  if (settings.syncCode) {
-    try {
-      boardId = (await restoreBoardIdentity(settings.syncCode)).boardId;
-    } catch {
-      boardId = undefined;
-    }
-  }
-  if (boardId) await ensureBoard(store, boardId);
+  await ensureMigrated();
+  const target = resolveTarget(await getSettings());
+  const { store } = target;
   const existing = await store.findByUrl(canonicalizeUrl(capture.url));
   const pin = enrichPin(
     existing
@@ -117,16 +110,17 @@ export const captureActiveTab = async (note?: string, tabId?: number): Promise<C
           updatedAt: touch(existing),
           dirty: 1,
         }
-      : await makePin(capture, boardId),
+      : await makePin(capture, target.idScope),
   );
   await store.put(pin);
 
   let syncError: string | undefined;
+  let outcome: SyncOutcome | undefined;
   try {
-    await syncExtension();
+    outcome = await syncExtension();
   } catch (cause) {
     syncError = cause instanceof Error ? cause.message : "Sync failed.";
   }
 
-  return { ok: true, pin, syncError };
+  return { ok: true, pin, target: target.kind, outcome, syncError };
 };
