@@ -759,29 +759,6 @@ export const PinboardApp = () => {
     [hasActivePondKey],
   );
 
-  const createFreshAccountPond = useCallback(
-    async (userId: string, base: PondRegistry): Promise<void> => {
-      const remote = await ensureAccountPond();
-      const minted = await mintSyncedPondEntry(
-        base,
-        remote,
-        userId,
-        remote.name?.trim() || "Synced pond",
-      );
-      await persistRegistry(minted.registry);
-      resetPanels();
-      if (minted.recovery) {
-        setRecoveryNotice({
-          code: minted.recovery.recoveryCode,
-          dek: minted.recovery.dek,
-          pondId: minted.recovery.localPondId,
-          sealed: minted.recovery.sealed,
-        });
-      }
-    },
-    [mintSyncedPondEntry, persistRegistry, resetPanels],
-  );
-
   const startAccountFlow = useCallback(
     async (userId: string): Promise<void> => {
       // Mark this session as handled before any await so the render gate can
@@ -851,8 +828,24 @@ export const PinboardApp = () => {
             return;
           }
 
-          const base = currentRegistry ?? emptyRegistry();
-          await createFreshAccountPond(userId, base);
+          // Local first: a signed-in user with no pond on this device and no
+          // account pond gets a local pond. Nothing reaches the server until
+          // they explicitly choose to sync it. Archived-only registries are
+          // left alone so the user can restore a pond instead.
+          if (currentRegistry && currentRegistry.ponds.length > 0) return;
+          const next = await createLocalPond();
+          await persistRegistry(next);
+          resetPanels();
+          const created = activePond(next);
+          if (created) {
+            setMergeState({
+              mode: "upgrade",
+              local: created,
+              localCount: 0,
+              busy: false,
+              error: null,
+            });
+          }
           return;
         }
 
@@ -911,7 +904,6 @@ export const PinboardApp = () => {
       }
     },
     [
-      createFreshAccountPond,
       db,
       mintSyncedPondEntry,
       persistRegistry,
