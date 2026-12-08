@@ -1,0 +1,113 @@
+.page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  background-color: var(--wall-bg);
+  background-image: var(--wall-grid-image);
+  background-size: 88px 88px;
+  color: var(--wall-ink);
+  padding: 24px;
+}
+
+:global(html[data-grid="off"]) .page {
+  background-image: none;
+}
+
+.panel {
+  display: flex;
+  width: min(380px, 100%);
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--wall-line-strong);
+  background: var(--wall-bg);
+  padding: clamp(22px, 5vw, 32px);
+}
+
+.kicker {
+  margin: 0 0 4px;
+  color: var(--wall-faint);
+  font-family: var(--wall-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--wall-sans);
+  font-size: clamp(38px, 8vw, 54px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+}
+
+.copy {
+  margin: 0 0 8px;
+  color: var(--wall-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.label {
+  margin-top: 4px;
+  color: var(--wall-muted);
+  font-family: var(--wall-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--wall-line-strong);
+  outline: 0;
+  background: transparent;
+  color: var(--wall-ink);
+  padding: 11px 0;
+  font-family: var(--wall-sans);
+  font-size: 17px;
+  line-height: 1.35;
+  caret-color: var(--wall-signal);
+  transition: border-color 120ms linear;
+}
+
+.input:focus {
+  border-bottom-color: var(--wall-signal);
+}
+
+.input::placeholder {
+  color: var(--wall-faint);
+}
+
+.submit {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.error {
+  margin: 0;
+  border-left: 1px solid var(--wall-rose);
+  padding-left: 9px;
+  color: var(--wall-rose);
+  font-family: var(--wall-mono);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.back {
+  align-self: flex-start;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--wall-line);
+  color: var(--wall-muted);
+  padding-bottom: 2px;
+  font-family: var(--wall-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  transition: color 120ms linear;
+}
+
+.back:hover {
+  color: var(--wall-signal);
+}

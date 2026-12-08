@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import localFont from "next/font/local";
+import { ThemeBoot } from "@/components/theme-boot";
+import { DEFAULT_APP_NAME } from "@/lib/app-name";
+import "./globals.css";
+import "./wall.css";
+import "./landing.css";
+
+const sans = localFont({
+  src: [
+    { path: "../fonts/instrument-sans-400.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/instrument-sans-400-italic.woff2", weight: "400", style: "italic" },
+    { path: "../fonts/instrument-sans-500.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/instrument-sans-600.woff2", weight: "600", style: "normal" },
+  ],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const mono = localFont({
+  src: "../fonts/jetbrains-mono-variable.woff2",
+  variable: "--font-mono",
+  weight: "100 800",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: `${DEFAULT_APP_NAME} — keep what matters`,
+  description:
+    "A quiet, private pond for the drops you want to keep. Save once, tag automatically, and find it again by meaning.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Apply the saved theme before the first paint so a light pond never flashes dark. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var d=document.documentElement;var t=localStorage.getItem("pinboard.theme");d.dataset.theme=(t==="midnight"||t==="light"||t==="ember"||t==="tide")?t:"midnight";d.dataset.grid=localStorage.getItem("pinboard.grid")==="off"?"off":"on";}catch(e){}})();`,
+          }}
+        />
+        <link rel="preload" href="/fonts/opencode.otf" as="font" type="font/otf" crossOrigin="anonymous" />
+      </head>
+      <body>
+        <ThemeBoot />
+        {children}
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,4551 @@
+{
+  "name": "Clickons",
+  "source": "Clickons.fig",
+  "sourceArchive": "Clickons.zip",
+  "license": "Craftwork Commercial License",
+  "licenseFile": "LICENSE.txt",
+  "licenseUrl": "https://craftwork.design/license",
+  "viewBox": "0 0 24 24",
+  "width": 24,
+  "height": 24,
+  "count": 502,
+  "featured": {
+    "wall": {
+      "file": "wall.svg",
+      "path": "/icons/clickons/wall.svg",
+      "sourceIcon": "layout10-solid",
+      "sourceName": "Layout10_solid",
+      "node": "175:280"
+    }
+  },
+  "extraction": {
+    "figVersion": 15,
+    "parser": "fig-kiwi 0.0.1 (archive) + kiwi-schema 0.4.7 (schema/message) + openfig-core 0.4.1 (vector paths)",
+    "nodes": 2181,
+    "symbolsOnPage": 502
+  },
+  "icons": [
+    {
+      "name": "3d",
+      "file": "3d.svg",
+      "path": "/icons/clickons/3d.svg",
+      "style": "outline",
+      "sourceName": "3D",
+      "node": "178:318",
+      "paths": 2
+    },
+    {
+      "name": "3d-solid",
+      "file": "3d-solid.svg",
+      "path": "/icons/clickons/3d-solid.svg",
+      "style": "solid",
+      "sourceName": "3D_solid ",
+      "node": "178:334",
+      "paths": 2
+    },
+    {
+      "name": "add",
+      "file": "add.svg",
+      "path": "/icons/clickons/add.svg",
+      "style": "outline",
+      "sourceName": "Add",
+      "node": "178:398",
+      "paths": 2
+    },
+    {
+      "name": "add-file",
+      "file": "add-file.svg",
+      "path": "/icons/clickons/add-file.svg",
+      "style": "outline",
+      "sourceName": "Add file",
+      "node": "168:436",
+      "paths": 3
+    },
+    {
+      "name": "add-file-solid",
+      "file": "add-file-solid.svg",
+      "path": "/icons/clickons/add-file-solid.svg",
+      "style": "solid",
+      "sourceName": "Add file_solid",
+      "node": "168:453",
+      "paths": 2
+    },
+    {
+      "name": "add-folder",
+      "file": "add-folder.svg",
+      "path": "/icons/clickons/add-folder.svg",
+      "style": "outline",
+      "sourceName": "Add folder",
+      "node": "168:430",
+      "paths": 3
+    },
+    {
+      "name": "add-folder-solid",
+      "file": "add-folder-solid.svg",
+      "path": "/icons/clickons/add-folder-solid.svg",
+      "style": "solid",
+      "sourceName": "Add folder_solid",
+      "node": "168:446",
+      "paths": 2
+    },
+    {
+      "name": "add-solid",
+      "file": "add-solid.svg",
+      "path": "/icons/clickons/add-solid.svg",
+      "style": "solid",
+      "sourceName": "Add_solid",
+      "node": "178:410",
+      "paths": 3
+    },
+    {
+      "name": "airplane",
+      "file": "airplane.svg",
+      "path": "/icons/clickons/airplane.svg",
+      "style": "outline",
+      "sourceName": "Airplane",
+      "node": "171:113",
+      "paths": 2
+    },
+    {
+      "name": "airplane-solid",
+      "file": "airplane-solid.svg",
+      "path": "/icons/clickons/airplane-solid.svg",
+      "style": "solid",
+      "sourceName": "Airplane_solid",
+      "node": "178:1740",
+      "paths": 1
+    },
+    {
+      "name": "arrow1",
+      "file": "arrow1.svg",
+      "path": "/icons/clickons/arrow1.svg",
+      "style": "outline",
+      "sourceName": "Arrow1",
+      "node": "177:283",
+      "paths": 1
+    },
+    {
+      "name": "arrow1-solid",
+      "file": "arrow1-solid.svg",
+      "path": "/icons/clickons/arrow1-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow1_solid",
+      "node": "177:297",
+      "paths": 1
+    },
+    {
+      "name": "arrow2",
+      "file": "arrow2.svg",
+      "path": "/icons/clickons/arrow2.svg",
+      "style": "outline",
+      "sourceName": "Arrow2",
+      "node": "177:284",
+      "paths": 1
+    },
+    {
+      "name": "arrow2-solid",
+      "file": "arrow2-solid.svg",
+      "path": "/icons/clickons/arrow2-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow2_solid",
+      "node": "177:298",
+      "paths": 1
+    },
+    {
+      "name": "arrow3",
+      "file": "arrow3.svg",
+      "path": "/icons/clickons/arrow3.svg",
+      "style": "outline",
+      "sourceName": "Arrow3",
+      "node": "177:285",
+      "paths": 1
+    },
+    {
+      "name": "arrow3-solid",
+      "file": "arrow3-solid.svg",
+      "path": "/icons/clickons/arrow3-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow3_solid",
+      "node": "177:299",
+      "paths": 1
+    },
+    {
+      "name": "arrow4",
+      "file": "arrow4.svg",
+      "path": "/icons/clickons/arrow4.svg",
+      "style": "outline",
+      "sourceName": "Arrow4",
+      "node": "177:286",
+      "paths": 3
+    },
+    {
+      "name": "arrow4-solid",
+      "file": "arrow4-solid.svg",
+      "path": "/icons/clickons/arrow4-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow4_solid",
+      "node": "177:300",
+      "paths": 3
+    },
+    {
+      "name": "arrow5",
+      "file": "arrow5.svg",
+      "path": "/icons/clickons/arrow5.svg",
+      "style": "outline",
+      "sourceName": "Arrow5",
+      "node": "177:287",
+      "paths": 1
+    },
+    {
+      "name": "arrow5-solid",
+      "file": "arrow5-solid.svg",
+      "path": "/icons/clickons/arrow5-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow5_solid",
+      "node": "177:301",
+      "paths": 1
+    },
+    {
+      "name": "arrow6",
+      "file": "arrow6.svg",
+      "path": "/icons/clickons/arrow6.svg",
+      "style": "outline",
+      "sourceName": "Arrow6",
+      "node": "177:288",
+      "paths": 2
+    },
+    {
+      "name": "arrow6-solid",
+      "file": "arrow6-solid.svg",
+      "path": "/icons/clickons/arrow6-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow6_solid",
+      "node": "177:302",
+      "paths": 2
+    },
+    {
+      "name": "arrow7",
+      "file": "arrow7.svg",
+      "path": "/icons/clickons/arrow7.svg",
+      "style": "outline",
+      "sourceName": "Arrow7",
+      "node": "177:289",
+      "paths": 1
+    },
+    {
+      "name": "arrow7-solid",
+      "file": "arrow7-solid.svg",
+      "path": "/icons/clickons/arrow7-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow7_solid",
+      "node": "177:303",
+      "paths": 1
+    },
+    {
+      "name": "arrow8",
+      "file": "arrow8.svg",
+      "path": "/icons/clickons/arrow8.svg",
+      "style": "outline",
+      "sourceName": "Arrow8",
+      "node": "177:290",
+      "paths": 1
+    },
+    {
+      "name": "arrow8-solid",
+      "file": "arrow8-solid.svg",
+      "path": "/icons/clickons/arrow8-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow8_solid",
+      "node": "177:304",
+      "paths": 1
+    },
+    {
+      "name": "arrow9",
+      "file": "arrow9.svg",
+      "path": "/icons/clickons/arrow9.svg",
+      "style": "outline",
+      "sourceName": "Arrow9",
+      "node": "177:291",
+      "paths": 2
+    },
+    {
+      "name": "arrow9-solid",
+      "file": "arrow9-solid.svg",
+      "path": "/icons/clickons/arrow9-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow9_solid",
+      "node": "177:305",
+      "paths": 2
+    },
+    {
+      "name": "arrow10",
+      "file": "arrow10.svg",
+      "path": "/icons/clickons/arrow10.svg",
+      "style": "outline",
+      "sourceName": "Arrow10",
+      "node": "177:292",
+      "paths": 1
+    },
+    {
+      "name": "arrow10-solid",
+      "file": "arrow10-solid.svg",
+      "path": "/icons/clickons/arrow10-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow10_solid",
+      "node": "177:306",
+      "paths": 1
+    },
+    {
+      "name": "arrow11",
+      "file": "arrow11.svg",
+      "path": "/icons/clickons/arrow11.svg",
+      "style": "outline",
+      "sourceName": "Arrow11",
+      "node": "177:293",
+      "paths": 1
+    },
+    {
+      "name": "arrow11-solid",
+      "file": "arrow11-solid.svg",
+      "path": "/icons/clickons/arrow11-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow11_solid",
+      "node": "177:307",
+      "paths": 1
+    },
+    {
+      "name": "arrow12",
+      "file": "arrow12.svg",
+      "path": "/icons/clickons/arrow12.svg",
+      "style": "outline",
+      "sourceName": "Arrow12",
+      "node": "177:294",
+      "paths": 4
+    },
+    {
+      "name": "arrow12-solid",
+      "file": "arrow12-solid.svg",
+      "path": "/icons/clickons/arrow12-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow12_solid",
+      "node": "177:308",
+      "paths": 4
+    },
+    {
+      "name": "arrow13",
+      "file": "arrow13.svg",
+      "path": "/icons/clickons/arrow13.svg",
+      "style": "outline",
+      "sourceName": "Arrow13",
+      "node": "177:295",
+      "paths": 4
+    },
+    {
+      "name": "arrow13-solid",
+      "file": "arrow13-solid.svg",
+      "path": "/icons/clickons/arrow13-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow13_solid",
+      "node": "177:309",
+      "paths": 4
+    },
+    {
+      "name": "arrow14",
+      "file": "arrow14.svg",
+      "path": "/icons/clickons/arrow14.svg",
+      "style": "outline",
+      "sourceName": "Arrow14",
+      "node": "177:296",
+      "paths": 1
+    },
+    {
+      "name": "arrow14-solid",
+      "file": "arrow14-solid.svg",
+      "path": "/icons/clickons/arrow14-solid.svg",
+      "style": "solid",
+      "sourceName": "Arrow14_solid",
+      "node": "177:310",
+      "paths": 1
+    },
+    {
+      "name": "ask",
+      "file": "ask.svg",
+      "path": "/icons/clickons/ask.svg",
+      "style": "outline",
+      "sourceName": "Ask",
+      "node": "164:361",
+      "paths": 1
+    },
+    {
+      "name": "ask-solid",
+      "file": "ask-solid.svg",
+      "path": "/icons/clickons/ask-solid.svg",
+      "style": "solid",
+      "sourceName": "Ask_solid",
+      "node": "164:384",
+      "paths": 3,
+      "nativeSize": "22x22"
+    },
+    {
+      "name": "atom",
+      "file": "atom.svg",
+      "path": "/icons/clickons/atom.svg",
+      "style": "outline",
+      "sourceName": "Atom",
+      "node": "173:184",
+      "paths": 2
+    },
+    {
+      "name": "atom-solid",
+      "file": "atom-solid.svg",
+      "path": "/icons/clickons/atom-solid.svg",
+      "style": "solid",
+      "sourceName": "Atom_solid",
+      "node": "173:199",
+      "paths": 5
+    },
+    {
+      "name": "attention",
+      "file": "attention.svg",
+      "path": "/icons/clickons/attention.svg",
+      "style": "outline",
+      "sourceName": "Attention",
+      "node": "164:360",
+      "paths": 1
+    },
+    {
+      "name": "attention-solid",
+      "file": "attention-solid.svg",
+      "path": "/icons/clickons/attention-solid.svg",
+      "style": "solid",
+      "sourceName": "Attention_solid",
+      "node": "164:383",
+      "paths": 3
+    },
+    {
+      "name": "backpack",
+      "file": "backpack.svg",
+      "path": "/icons/clickons/backpack.svg",
+      "style": "outline",
+      "sourceName": "Backpack",
+      "node": "173:182",
+      "paths": 2
+    },
+    {
+      "name": "backpack-solid",
+      "file": "backpack-solid.svg",
+      "path": "/icons/clickons/backpack-solid.svg",
+      "style": "solid",
+      "sourceName": "Backpack_solid",
+      "node": "173:197",
+      "paths": 3
+    },
+    {
+      "name": "bag",
+      "file": "bag.svg",
+      "path": "/icons/clickons/bag.svg",
+      "style": "outline",
+      "sourceName": "Bag",
+      "node": "171:115",
+      "paths": 5
+    },
+    {
+      "name": "bag-solid",
+      "file": "bag-solid.svg",
+      "path": "/icons/clickons/bag-solid.svg",
+      "style": "solid",
+      "sourceName": "Bag_solid",
+      "node": "178:1742",
+      "paths": 3
+    },
+    {
+      "name": "ban",
+      "file": "ban.svg",
+      "path": "/icons/clickons/ban.svg",
+      "style": "outline",
+      "sourceName": "Ban",
+      "node": "178:397",
+      "paths": 3
+    },
+    {
+      "name": "ban-solid",
+      "file": "ban-solid.svg",
+      "path": "/icons/clickons/ban-solid.svg",
+      "style": "solid",
+      "sourceName": "Ban_solid",
+      "node": "178:409",
+      "paths": 3
+    },
+    {
+      "name": "bank",
+      "file": "bank.svg",
+      "path": "/icons/clickons/bank.svg",
+      "style": "outline",
+      "sourceName": "Bank",
+      "node": "178:1748",
+      "paths": 2
+    },
+    {
+      "name": "bank-solid",
+      "file": "bank-solid.svg",
+      "path": "/icons/clickons/bank-solid.svg",
+      "style": "solid",
+      "sourceName": "Bank_solid",
+      "node": "178:1760",
+      "paths": 2
+    },
+    {
+      "name": "basket",
+      "file": "basket.svg",
+      "path": "/icons/clickons/basket.svg",
+      "style": "outline",
+      "sourceName": "Basket",
+      "node": "178:1750",
+      "paths": 3
+    },
+    {
+      "name": "basket-solid",
+      "file": "basket-solid.svg",
+      "path": "/icons/clickons/basket-solid.svg",
+      "style": "solid",
+      "sourceName": "Basket_solid",
+      "node": "178:1762",
+      "paths": 3
+    },
+    {
+      "name": "battery",
+      "file": "battery.svg",
+      "path": "/icons/clickons/battery.svg",
+      "style": "outline",
+      "sourceName": "Battery",
+      "node": "178:430",
+      "paths": 3
+    },
+    {
+      "name": "battery-solid",
+      "file": "battery-solid.svg",
+      "path": "/icons/clickons/battery-solid.svg",
+      "style": "solid",
+      "sourceName": "Battery_solid",
+      "node": "178:449",
+      "paths": 3
+    },
+    {
+      "name": "beaker",
+      "file": "beaker.svg",
+      "path": "/icons/clickons/beaker.svg",
+      "style": "outline",
+      "sourceName": "Beaker",
+      "node": "173:183",
+      "paths": 1
+    },
+    {
+      "name": "beaker-solid",
+      "file": "beaker-solid.svg",
+      "path": "/icons/clickons/beaker-solid.svg",
+      "style": "solid",
+      "sourceName": "Beaker_solid",
+      "node": "173:198",
+      "paths": 1
+    },
+    {
+      "name": "bold",
+      "file": "bold.svg",
+      "path": "/icons/clickons/bold.svg",
+      "style": "outline",
+      "sourceName": "Bold",
+      "node": "175:228",
+      "paths": 1
+    },
+    {
+      "name": "bold-solid",
+      "file": "bold-solid.svg",
+      "path": "/icons/clickons/bold-solid.svg",
+      "style": "solid",
+      "sourceName": "Bold_solid",
+      "node": "175:244",
+      "paths": 1
+    },
+    {
+      "name": "book",
+      "file": "book.svg",
+      "path": "/icons/clickons/book.svg",
+      "style": "outline",
+      "sourceName": "Book",
+      "node": "173:173",
+      "paths": 1
+    },
+    {
+      "name": "book-solid",
+      "file": "book-solid.svg",
+      "path": "/icons/clickons/book-solid.svg",
+      "style": "solid",
+      "sourceName": "Book_solid",
+      "node": "173:188",
+      "paths": 2
+    },
+    {
+      "name": "bookmarks",
+      "file": "bookmarks.svg",
+      "path": "/icons/clickons/bookmarks.svg",
+      "style": "outline",
+      "sourceName": "Bookmarks",
+      "node": "164:358",
+      "paths": 1
+    },
+    {
+      "name": "bookmarks-solid",
+      "file": "bookmarks-solid.svg",
+      "path": "/icons/clickons/bookmarks-solid.svg",
+      "style": "solid",
+      "sourceName": "Bookmarks_solid",
+      "node": "164:381",
+      "paths": 1
+    },
+    {
+      "name": "brackets",
+      "file": "brackets.svg",
+      "path": "/icons/clickons/brackets.svg",
+      "style": "outline",
+      "sourceName": "Brackets",
+      "node": "174:212",
+      "paths": 2
+    },
+    {
+      "name": "brackets-solid",
+      "file": "brackets-solid.svg",
+      "path": "/icons/clickons/brackets-solid.svg",
+      "style": "solid",
+      "sourceName": "Brackets_solid",
+      "node": "174:224",
+      "paths": 2
+    },
+    {
+      "name": "brain",
+      "file": "brain.svg",
+      "path": "/icons/clickons/brain.svg",
+      "style": "outline",
+      "sourceName": "Brain",
+      "node": "173:186",
+      "paths": 1
+    },
+    {
+      "name": "brain-solid",
+      "file": "brain-solid.svg",
+      "path": "/icons/clickons/brain-solid.svg",
+      "style": "solid",
+      "sourceName": "Brain_solid",
+      "node": "173:201",
+      "paths": 2
+    },
+    {
+      "name": "branching",
+      "file": "branching.svg",
+      "path": "/icons/clickons/branching.svg",
+      "style": "outline",
+      "sourceName": "Branching",
+      "node": "173:205",
+      "paths": 1
+    },
+    {
+      "name": "branching-solid",
+      "file": "branching-solid.svg",
+      "path": "/icons/clickons/branching-solid.svg",
+      "style": "solid",
+      "sourceName": "Branching_solid",
+      "node": "174:217",
+      "paths": 1
+    },
+    {
+      "name": "broken-file",
+      "file": "broken-file.svg",
+      "path": "/icons/clickons/broken-file.svg",
+      "style": "outline",
+      "sourceName": "Broken file",
+      "node": "168:440",
+      "paths": 1
+    },
+    {
+      "name": "broken-file-solid",
+      "file": "broken-file-solid.svg",
+      "path": "/icons/clickons/broken-file-solid.svg",
+      "style": "solid",
+      "sourceName": "Broken file_solid",
+      "node": "168:457",
+      "paths": 2
+    },
+    {
+      "name": "brush",
+      "file": "brush.svg",
+      "path": "/icons/clickons/brush.svg",
+      "style": "outline",
+      "sourceName": "Brush",
+      "node": "178:350",
+      "paths": 1
+    },
+    {
+      "name": "brush-solid",
+      "file": "brush-solid.svg",
+      "path": "/icons/clickons/brush-solid.svg",
+      "style": "solid",
+      "sourceName": "Brush_solid",
+      "node": "178:360",
+      "paths": 2
+    },
+    {
+      "name": "bulb",
+      "file": "bulb.svg",
+      "path": "/icons/clickons/bulb.svg",
+      "style": "outline",
+      "sourceName": "Bulb",
+      "node": "174:214",
+      "paths": 2
+    },
+    {
+      "name": "bulb-solid",
+      "file": "bulb-solid.svg",
+      "path": "/icons/clickons/bulb-solid.svg",
+      "style": "solid",
+      "sourceName": "Bulb_solid",
+      "node": "174:226",
+      "paths": 2
+    },
+    {
+      "name": "calculate",
+      "file": "calculate.svg",
+      "path": "/icons/clickons/calculate.svg",
+      "style": "outline",
+      "sourceName": "Calculate",
+      "node": "173:185",
+      "paths": 4
+    },
+    {
+      "name": "calculate-solid",
+      "file": "calculate-solid.svg",
+      "path": "/icons/clickons/calculate-solid.svg",
+      "style": "solid",
+      "sourceName": "Calculate_solid",
+      "node": "173:200",
+      "paths": 4
+    },
+    {
+      "name": "calendar",
+      "file": "calendar.svg",
+      "path": "/icons/clickons/calendar.svg",
+      "style": "outline",
+      "sourceName": "Calendar",
+      "node": "171:114",
+      "paths": 1
+    },
+    {
+      "name": "calendar-solid",
+      "file": "calendar-solid.svg",
+      "path": "/icons/clickons/calendar-solid.svg",
+      "style": "solid",
+      "sourceName": "Calendar_solid",
+      "node": "178:1741",
+      "paths": 2
+    },
+    {
+      "name": "call",
+      "file": "call.svg",
+      "path": "/icons/clickons/call.svg",
+      "style": "outline",
+      "sourceName": "Call",
+      "node": "172:146",
+      "paths": 3
+    },
+    {
+      "name": "call-solid",
+      "file": "call-solid.svg",
+      "path": "/icons/clickons/call-solid.svg",
+      "style": "solid",
+      "sourceName": "Call_solid",
+      "node": "172:162",
+      "paths": 3
+    },
+    {
+      "name": "camera",
+      "file": "camera.svg",
+      "path": "/icons/clickons/camera.svg",
+      "style": "outline",
+      "sourceName": "Camera",
+      "node": "178:424",
+      "paths": 2
+    },
+    {
+      "name": "camera-solid",
+      "file": "camera-solid.svg",
+      "path": "/icons/clickons/camera-solid.svg",
+      "style": "solid",
+      "sourceName": "Camera_solid",
+      "node": "178:443",
+      "paths": 2
+    },
+    {
+      "name": "cancel",
+      "file": "cancel.svg",
+      "path": "/icons/clickons/cancel.svg",
+      "style": "outline",
+      "sourceName": "cancel",
+      "node": "164:319",
+      "paths": 2
+    },
+    {
+      "name": "cancel-solid",
+      "file": "cancel-solid.svg",
+      "path": "/icons/clickons/cancel-solid.svg",
+      "style": "solid",
+      "sourceName": "cancel_solid",
+      "node": "164:341",
+      "paths": 1
+    },
+    {
+      "name": "card",
+      "file": "card.svg",
+      "path": "/icons/clickons/card.svg",
+      "style": "outline",
+      "sourceName": "Card",
+      "node": "178:435",
+      "paths": 2
+    },
+    {
+      "name": "card-solid",
+      "file": "card-solid.svg",
+      "path": "/icons/clickons/card-solid.svg",
+      "style": "solid",
+      "sourceName": "Card_solid",
+      "node": "178:454",
+      "paths": 2
+    },
+    {
+      "name": "chat",
+      "file": "chat.svg",
+      "path": "/icons/clickons/chat.svg",
+      "style": "outline",
+      "sourceName": "Chat",
+      "node": "172:145",
+      "paths": 2
+    },
+    {
+      "name": "chat-solid",
+      "file": "chat-solid.svg",
+      "path": "/icons/clickons/chat-solid.svg",
+      "style": "solid",
+      "sourceName": "Chat_solid",
+      "node": "172:161",
+      "paths": 2
+    },
+    {
+      "name": "chip",
+      "file": "chip.svg",
+      "path": "/icons/clickons/chip.svg",
+      "style": "outline",
+      "sourceName": "Chip",
+      "node": "174:208",
+      "paths": 1
+    },
+    {
+      "name": "chip-solid",
+      "file": "chip-solid.svg",
+      "path": "/icons/clickons/chip-solid.svg",
+      "style": "solid",
+      "sourceName": "Chip_solid",
+      "node": "174:220",
+      "paths": 1
+    },
+    {
+      "name": "closed-file",
+      "file": "closed-file.svg",
+      "path": "/icons/clickons/closed-file.svg",
+      "style": "outline",
+      "sourceName": "Closed file",
+      "node": "168:437",
+      "paths": 3
+    },
+    {
+      "name": "closed-file-solid",
+      "file": "closed-file-solid.svg",
+      "path": "/icons/clickons/closed-file-solid.svg",
+      "style": "solid",
+      "sourceName": "Closed file_solid",
+      "node": "168:454",
+      "paths": 2
+    },
+    {
+      "name": "closed-folder",
+      "file": "closed-folder.svg",
+      "path": "/icons/clickons/closed-folder.svg",
+      "style": "outline",
+      "sourceName": "Сlosed folder",
+      "node": "168:431",
+      "paths": 3
+    },
+    {
+      "name": "closed-folder-solid",
+      "file": "closed-folder-solid.svg",
+      "path": "/icons/clickons/closed-folder-solid.svg",
+      "style": "solid",
+      "sourceName": "Closed folder_solid",
+      "node": "168:448",
+      "paths": 2
+    },
+    {
+      "name": "cloud",
+      "file": "cloud.svg",
+      "path": "/icons/clickons/cloud.svg",
+      "style": "outline",
+      "sourceName": "Cloud",
+      "node": "178:371",
+      "paths": 1
+    },
+    {
+      "name": "cloud-solid",
+      "file": "cloud-solid.svg",
+      "path": "/icons/clickons/cloud-solid.svg",
+      "style": "solid",
+      "sourceName": "Cloud_solid",
+      "node": "178:387",
+      "paths": 1
+    },
+    {
+      "name": "cloud-storage",
+      "file": "cloud-storage.svg",
+      "path": "/icons/clickons/cloud-storage.svg",
+      "style": "outline",
+      "sourceName": "Cloud storage",
+      "node": "173:204",
+      "paths": 1
+    },
+    {
+      "name": "cloud-storage-solid",
+      "file": "cloud-storage-solid.svg",
+      "path": "/icons/clickons/cloud-storage-solid.svg",
+      "style": "solid",
+      "sourceName": "Cloud storage_solid",
+      "node": "174:216",
+      "paths": 1
+    },
+    {
+      "name": "coin",
+      "file": "coin.svg",
+      "path": "/icons/clickons/coin.svg",
+      "style": "outline",
+      "sourceName": "Coin",
+      "node": "178:1743",
+      "paths": 2
+    },
+    {
+      "name": "coin-solid",
+      "file": "coin-solid.svg",
+      "path": "/icons/clickons/coin-solid.svg",
+      "style": "solid",
+      "sourceName": "Coin_solid",
+      "node": "178:1755",
+      "paths": 2
+    },
+    {
+      "name": "coins",
+      "file": "coins.svg",
+      "path": "/icons/clickons/coins.svg",
+      "style": "outline",
+      "sourceName": "Coins",
+      "node": "178:1745",
+      "paths": 4
+    },
+    {
+      "name": "coins-bag",
+      "file": "coins-bag.svg",
+      "path": "/icons/clickons/coins-bag.svg",
+      "style": "outline",
+      "sourceName": "Coins bag",
+      "node": "178:1744",
+      "paths": 1
+    },
+    {
+      "name": "coins-bag-solid",
+      "file": "coins-bag-solid.svg",
+      "path": "/icons/clickons/coins-bag-solid.svg",
+      "style": "solid",
+      "sourceName": "Coins bag_solid",
+      "node": "178:1756",
+      "paths": 2
+    },
+    {
+      "name": "coins-solid",
+      "file": "coins-solid.svg",
+      "path": "/icons/clickons/coins-solid.svg",
+      "style": "solid",
+      "sourceName": "Coins_solid",
+      "node": "178:1757",
+      "paths": 4
+    },
+    {
+      "name": "comment",
+      "file": "comment.svg",
+      "path": "/icons/clickons/comment.svg",
+      "style": "outline",
+      "sourceName": "Comment",
+      "node": "172:152",
+      "paths": 4
+    },
+    {
+      "name": "comment-solid",
+      "file": "comment-solid.svg",
+      "path": "/icons/clickons/comment-solid.svg",
+      "style": "solid",
+      "sourceName": "Comment_solid",
+      "node": "172:168",
+      "paths": 4
+    },
+    {
+      "name": "compass",
+      "file": "compass.svg",
+      "path": "/icons/clickons/compass.svg",
+      "style": "outline",
+      "sourceName": "Compass",
+      "node": "171:108",
+      "paths": 2
+    },
+    {
+      "name": "compass-solid",
+      "file": "compass-solid.svg",
+      "path": "/icons/clickons/compass-solid.svg",
+      "style": "solid",
+      "sourceName": "Compass_solid",
+      "node": "178:1735",
+      "paths": 2
+    },
+    {
+      "name": "confirm",
+      "file": "confirm.svg",
+      "path": "/icons/clickons/confirm.svg",
+      "style": "outline",
+      "sourceName": "confirm",
+      "node": "164:320",
+      "paths": 1
+    },
+    {
+      "name": "confirm-2",
+      "file": "confirm-2.svg",
+      "path": "/icons/clickons/confirm-2.svg",
+      "style": "outline",
+      "sourceName": "Confirm",
+      "node": "178:399",
+      "paths": 2
+    },
+    {
+      "name": "confirm-solid",
+      "file": "confirm-solid.svg",
+      "path": "/icons/clickons/confirm-solid.svg",
+      "style": "solid",
+      "sourceName": "Confirm_solid",
+      "node": "178:411",
+      "paths": 3
+    },
+    {
+      "name": "confirm-solid-2",
+      "file": "confirm-solid-2.svg",
+      "path": "/icons/clickons/confirm-solid-2.svg",
+      "style": "solid",
+      "sourceName": "confirm_solid",
+      "node": "164:342",
+      "paths": 1
+    },
+    {
+      "name": "connection",
+      "file": "connection.svg",
+      "path": "/icons/clickons/connection.svg",
+      "style": "outline",
+      "sourceName": "Сonnection",
+      "node": "178:432",
+      "paths": 3
+    },
+    {
+      "name": "connection-solid",
+      "file": "connection-solid.svg",
+      "path": "/icons/clickons/connection-solid.svg",
+      "style": "solid",
+      "sourceName": "Connection_solid",
+      "node": "178:451",
+      "paths": 3
+    },
+    {
+      "name": "contrast",
+      "file": "contrast.svg",
+      "path": "/icons/clickons/contrast.svg",
+      "style": "outline",
+      "sourceName": "Contrast",
+      "node": "178:315",
+      "paths": 4
+    },
+    {
+      "name": "contrast-solid",
+      "file": "contrast-solid.svg",
+      "path": "/icons/clickons/contrast-solid.svg",
+      "style": "solid",
+      "sourceName": "Contrast_solid",
+      "node": "178:331",
+      "paths": 4
+    },
+    {
+      "name": "copy",
+      "file": "copy.svg",
+      "path": "/icons/clickons/copy.svg",
+      "style": "outline",
+      "sourceName": "copy",
+      "node": "164:317",
+      "paths": 2
+    },
+    {
+      "name": "copy-solid",
+      "file": "copy-solid.svg",
+      "path": "/icons/clickons/copy-solid.svg",
+      "style": "solid",
+      "sourceName": "copy_solid",
+      "node": "164:339",
+      "paths": 2
+    },
+    {
+      "name": "crop",
+      "file": "crop.svg",
+      "path": "/icons/clickons/crop.svg",
+      "style": "outline",
+      "sourceName": "Crop",
+      "node": "178:313",
+      "paths": 2
+    },
+    {
+      "name": "crop-solid",
+      "file": "crop-solid.svg",
+      "path": "/icons/clickons/crop-solid.svg",
+      "style": "solid",
+      "sourceName": "Crop_solid",
+      "node": "178:329",
+      "paths": 1
+    },
+    {
+      "name": "cup",
+      "file": "cup.svg",
+      "path": "/icons/clickons/cup.svg",
+      "style": "outline",
+      "sourceName": "Cup",
+      "node": "173:180",
+      "paths": 3
+    },
+    {
+      "name": "cup-solid",
+      "file": "cup-solid.svg",
+      "path": "/icons/clickons/cup-solid.svg",
+      "style": "solid",
+      "sourceName": "Cup_solid",
+      "node": "173:195",
+      "paths": 3
+    },
+    {
+      "name": "cursor",
+      "file": "cursor.svg",
+      "path": "/icons/clickons/cursor.svg",
+      "style": "outline",
+      "sourceName": "Cursor",
+      "node": "178:346",
+      "paths": 1
+    },
+    {
+      "name": "cursor-solid",
+      "file": "cursor-solid.svg",
+      "path": "/icons/clickons/cursor-solid.svg",
+      "style": "solid",
+      "sourceName": "Cursor_solid",
+      "node": "178:356",
+      "paths": 1
+    },
+    {
+      "name": "customization",
+      "file": "customization.svg",
+      "path": "/icons/clickons/customization.svg",
+      "style": "outline",
+      "sourceName": "Customization",
+      "node": "164:370",
+      "paths": 6
+    },
+    {
+      "name": "customization-solid",
+      "file": "customization-solid.svg",
+      "path": "/icons/clickons/customization-solid.svg",
+      "style": "solid",
+      "sourceName": "Customization_solid",
+      "node": "164:392",
+      "paths": 6
+    },
+    {
+      "name": "data-storage",
+      "file": "data-storage.svg",
+      "path": "/icons/clickons/data-storage.svg",
+      "style": "outline",
+      "sourceName": "Data storage",
+      "node": "178:437",
+      "paths": 2
+    },
+    {
+      "name": "data-storage-solid",
+      "file": "data-storage-solid.svg",
+      "path": "/icons/clickons/data-storage-solid.svg",
+      "style": "solid",
+      "sourceName": "Data storage_solid",
+      "node": "178:456",
+      "paths": 3
+    },
+    {
+      "name": "deal",
+      "file": "deal.svg",
+      "path": "/icons/clickons/deal.svg",
+      "style": "outline",
+      "sourceName": "Deal",
+      "node": "178:406",
+      "paths": 4
+    },
+    {
+      "name": "deal-solid",
+      "file": "deal-solid.svg",
+      "path": "/icons/clickons/deal-solid.svg",
+      "style": "solid",
+      "sourceName": "Deal_solid",
+      "node": "178:418",
+      "paths": 2
+    },
+    {
+      "name": "delete",
+      "file": "delete.svg",
+      "path": "/icons/clickons/delete.svg",
+      "style": "outline",
+      "sourceName": "Delete",
+      "node": "175:241",
+      "paths": 2
+    },
+    {
+      "name": "delete-solid",
+      "file": "delete-solid.svg",
+      "path": "/icons/clickons/delete-solid.svg",
+      "style": "solid",
+      "sourceName": "Delete_solid",
+      "node": "175:257",
+      "paths": 2
+    },
+    {
+      "name": "devices",
+      "file": "devices.svg",
+      "path": "/icons/clickons/devices.svg",
+      "style": "outline",
+      "sourceName": "Devices",
+      "node": "178:427",
+      "paths": 2
+    },
+    {
+      "name": "devices-solid",
+      "file": "devices-solid.svg",
+      "path": "/icons/clickons/devices-solid.svg",
+      "style": "solid",
+      "sourceName": "Devices_solid",
+      "node": "178:446",
+      "paths": 2
+    },
+    {
+      "name": "disconnect",
+      "file": "disconnect.svg",
+      "path": "/icons/clickons/disconnect.svg",
+      "style": "outline",
+      "sourceName": "Disconnect",
+      "node": "172:147",
+      "paths": 2
+    },
+    {
+      "name": "disconnect-solid",
+      "file": "disconnect-solid.svg",
+      "path": "/icons/clickons/disconnect-solid.svg",
+      "style": "solid",
+      "sourceName": "Disconnect_solid",
+      "node": "172:163",
+      "paths": 2
+    },
+    {
+      "name": "documents",
+      "file": "documents.svg",
+      "path": "/icons/clickons/documents.svg",
+      "style": "outline",
+      "sourceName": "Documents",
+      "node": "168:434",
+      "paths": 2
+    },
+    {
+      "name": "download",
+      "file": "download.svg",
+      "path": "/icons/clickons/download.svg",
+      "style": "outline",
+      "sourceName": "download",
+      "node": "164:316",
+      "paths": 2
+    },
+    {
+      "name": "download-2",
+      "file": "download-2.svg",
+      "path": "/icons/clickons/download-2.svg",
+      "style": "outline",
+      "sourceName": "download",
+      "node": "164:332",
+      "paths": 1
+    },
+    {
+      "name": "download-solid",
+      "file": "download-solid.svg",
+      "path": "/icons/clickons/download-solid.svg",
+      "style": "solid",
+      "sourceName": "download_solid",
+      "node": "164:353",
+      "paths": 1
+    },
+    {
+      "name": "download-solid-2",
+      "file": "download-solid-2.svg",
+      "path": "/icons/clickons/download-solid-2.svg",
+      "style": "solid",
+      "sourceName": "download_solid",
+      "node": "164:338",
+      "paths": 2
+    },
+    {
+      "name": "downloads",
+      "file": "downloads.svg",
+      "path": "/icons/clickons/downloads.svg",
+      "style": "outline",
+      "sourceName": "Downloads",
+      "node": "168:429",
+      "paths": 3
+    },
+    {
+      "name": "downloads-solid",
+      "file": "downloads-solid.svg",
+      "path": "/icons/clickons/downloads-solid.svg",
+      "style": "solid",
+      "sourceName": "Downloads_solid",
+      "node": "168:445",
+      "paths": 2
+    },
+    {
+      "name": "eclipse",
+      "file": "eclipse.svg",
+      "path": "/icons/clickons/eclipse.svg",
+      "style": "outline",
+      "sourceName": "Eclipse",
+      "node": "178:378",
+      "paths": 1
+    },
+    {
+      "name": "eclipse-solid",
+      "file": "eclipse-solid.svg",
+      "path": "/icons/clickons/eclipse-solid.svg",
+      "style": "solid",
+      "sourceName": "Eclipse_solid",
+      "node": "178:394",
+      "paths": 1
+    },
+    {
+      "name": "edit",
+      "file": "edit.svg",
+      "path": "/icons/clickons/edit.svg",
+      "style": "outline",
+      "sourceName": "Edit",
+      "node": "178:400",
+      "paths": 2
+    },
+    {
+      "name": "edit-solid",
+      "file": "edit-solid.svg",
+      "path": "/icons/clickons/edit-solid.svg",
+      "style": "solid",
+      "sourceName": "Edit_solid",
+      "node": "178:412",
+      "paths": 2
+    },
+    {
+      "name": "emoji",
+      "file": "emoji.svg",
+      "path": "/icons/clickons/emoji.svg",
+      "style": "outline",
+      "sourceName": "emoji",
+      "node": "164:327",
+      "paths": 2
+    },
+    {
+      "name": "emoji-solid",
+      "file": "emoji-solid.svg",
+      "path": "/icons/clickons/emoji-solid.svg",
+      "style": "solid",
+      "sourceName": "emoji_solid",
+      "node": "164:349",
+      "paths": 1
+    },
+    {
+      "name": "eraser",
+      "file": "eraser.svg",
+      "path": "/icons/clickons/eraser.svg",
+      "style": "outline",
+      "sourceName": "Eraser",
+      "node": "178:344",
+      "paths": 1
+    },
+    {
+      "name": "eraser-solid",
+      "file": "eraser-solid.svg",
+      "path": "/icons/clickons/eraser-solid.svg",
+      "style": "solid",
+      "sourceName": "Eraser_solid",
+      "node": "178:354",
+      "paths": 2
+    },
+    {
+      "name": "explore",
+      "file": "explore.svg",
+      "path": "/icons/clickons/explore.svg",
+      "style": "outline",
+      "sourceName": "Explore",
+      "node": "164:359",
+      "paths": 1
+    },
+    {
+      "name": "explore-solid",
+      "file": "explore-solid.svg",
+      "path": "/icons/clickons/explore-solid.svg",
+      "style": "solid",
+      "sourceName": "Explore_solid",
+      "node": "164:382",
+      "paths": 2
+    },
+    {
+      "name": "favorites",
+      "file": "favorites.svg",
+      "path": "/icons/clickons/favorites.svg",
+      "style": "outline",
+      "sourceName": "Favorites",
+      "node": "164:371",
+      "paths": 2
+    },
+    {
+      "name": "favorites-solid",
+      "file": "favorites-solid.svg",
+      "path": "/icons/clickons/favorites-solid.svg",
+      "style": "solid",
+      "sourceName": "Favorites_solid",
+      "node": "164:393",
+      "paths": 2
+    },
+    {
+      "name": "feather",
+      "file": "feather.svg",
+      "path": "/icons/clickons/feather.svg",
+      "style": "outline",
+      "sourceName": "Feather",
+      "node": "172:155",
+      "paths": 1
+    },
+    {
+      "name": "feather-solid",
+      "file": "feather-solid.svg",
+      "path": "/icons/clickons/feather-solid.svg",
+      "style": "solid",
+      "sourceName": "Feather_solid",
+      "node": "172:171",
+      "paths": 1
+    },
+    {
+      "name": "feed",
+      "file": "feed.svg",
+      "path": "/icons/clickons/feed.svg",
+      "style": "outline",
+      "sourceName": "Feed",
+      "node": "164:357",
+      "paths": 1
+    },
+    {
+      "name": "feed-solid",
+      "file": "feed-solid.svg",
+      "path": "/icons/clickons/feed-solid.svg",
+      "style": "solid",
+      "sourceName": "Feed_solid",
+      "node": "164:380",
+      "paths": 1
+    },
+    {
+      "name": "female",
+      "file": "female.svg",
+      "path": "/icons/clickons/female.svg",
+      "style": "outline",
+      "sourceName": "Female",
+      "node": "178:405",
+      "paths": 2
+    },
+    {
+      "name": "female-solid",
+      "file": "female-solid.svg",
+      "path": "/icons/clickons/female-solid.svg",
+      "style": "solid",
+      "sourceName": "Female_solid",
+      "node": "178:417",
+      "paths": 1
+    },
+    {
+      "name": "file",
+      "file": "file.svg",
+      "path": "/icons/clickons/file.svg",
+      "style": "outline",
+      "sourceName": "File",
+      "node": "168:433",
+      "paths": 1
+    },
+    {
+      "name": "file-solid",
+      "file": "file-solid.svg",
+      "path": "/icons/clickons/file-solid.svg",
+      "style": "solid",
+      "sourceName": "File_solid",
+      "node": "168:450",
+      "paths": 1
+    },
+    {
+      "name": "files-solid",
+      "file": "files-solid.svg",
+      "path": "/icons/clickons/files-solid.svg",
+      "style": "solid",
+      "sourceName": "Files_solid",
+      "node": "168:451",
+      "paths": 2
+    },
+    {
+      "name": "filter",
+      "file": "filter.svg",
+      "path": "/icons/clickons/filter.svg",
+      "style": "outline",
+      "sourceName": "Filter",
+      "node": "164:364",
+      "paths": 1
+    },
+    {
+      "name": "filter-solid",
+      "file": "filter-solid.svg",
+      "path": "/icons/clickons/filter-solid.svg",
+      "style": "solid",
+      "sourceName": "Filter_solid",
+      "node": "164:386",
+      "paths": 1
+    },
+    {
+      "name": "fire",
+      "file": "fire.svg",
+      "path": "/icons/clickons/fire.svg",
+      "style": "outline",
+      "sourceName": "fire",
+      "node": "164:326",
+      "paths": 1
+    },
+    {
+      "name": "fire-solid",
+      "file": "fire-solid.svg",
+      "path": "/icons/clickons/fire-solid.svg",
+      "style": "solid",
+      "sourceName": "fire_solid",
+      "node": "164:348",
+      "paths": 1
+    },
+    {
+      "name": "fix",
+      "file": "fix.svg",
+      "path": "/icons/clickons/fix.svg",
+      "style": "outline",
+      "sourceName": "Fix",
+      "node": "174:209",
+      "paths": 1
+    },
+    {
+      "name": "fix-solid",
+      "file": "fix-solid.svg",
+      "path": "/icons/clickons/fix-solid.svg",
+      "style": "solid",
+      "sourceName": "Fix_solid",
+      "node": "174:221",
+      "paths": 1
+    },
+    {
+      "name": "flag",
+      "file": "flag.svg",
+      "path": "/icons/clickons/flag.svg",
+      "style": "outline",
+      "sourceName": "flag",
+      "node": "164:321",
+      "paths": 1
+    },
+    {
+      "name": "flag-solid",
+      "file": "flag-solid.svg",
+      "path": "/icons/clickons/flag-solid.svg",
+      "style": "solid",
+      "sourceName": "flag_solid",
+      "node": "164:343",
+      "paths": 1
+    },
+    {
+      "name": "flash",
+      "file": "flash.svg",
+      "path": "/icons/clickons/flash.svg",
+      "style": "outline",
+      "sourceName": "Flash",
+      "node": "164:368",
+      "paths": 1
+    },
+    {
+      "name": "flash-solid",
+      "file": "flash-solid.svg",
+      "path": "/icons/clickons/flash-solid.svg",
+      "style": "solid",
+      "sourceName": "Flash_solid",
+      "node": "164:390",
+      "paths": 1
+    },
+    {
+      "name": "folder",
+      "file": "folder.svg",
+      "path": "/icons/clickons/folder.svg",
+      "style": "outline",
+      "sourceName": "Folder",
+      "node": "168:426",
+      "paths": 1
+    },
+    {
+      "name": "folder-solid",
+      "file": "folder-solid.svg",
+      "path": "/icons/clickons/folder-solid.svg",
+      "style": "solid",
+      "sourceName": "Folder_solid",
+      "node": "168:442",
+      "paths": 1
+    },
+    {
+      "name": "folders",
+      "file": "folders.svg",
+      "path": "/icons/clickons/folders.svg",
+      "style": "outline",
+      "sourceName": "Folders",
+      "node": "168:427",
+      "paths": 2
+    },
+    {
+      "name": "folders-solid",
+      "file": "folders-solid.svg",
+      "path": "/icons/clickons/folders-solid.svg",
+      "style": "solid",
+      "sourceName": "Folders_solid",
+      "node": "168:443",
+      "paths": 2
+    },
+    {
+      "name": "frame",
+      "file": "frame.svg",
+      "path": "/icons/clickons/frame.svg",
+      "style": "outline",
+      "sourceName": "Frame",
+      "node": "164:324",
+      "paths": 1
+    },
+    {
+      "name": "gamepad",
+      "file": "gamepad.svg",
+      "path": "/icons/clickons/gamepad.svg",
+      "style": "outline",
+      "sourceName": "Gamepad",
+      "node": "178:434",
+      "paths": 4
+    },
+    {
+      "name": "gamepad-solid",
+      "file": "gamepad-solid.svg",
+      "path": "/icons/clickons/gamepad-solid.svg",
+      "style": "solid",
+      "sourceName": "Gamepad_solid",
+      "node": "178:453",
+      "paths": 4
+    },
+    {
+      "name": "glasses",
+      "file": "glasses.svg",
+      "path": "/icons/clickons/glasses.svg",
+      "style": "outline",
+      "sourceName": "Glasses",
+      "node": "173:176",
+      "paths": 3
+    },
+    {
+      "name": "glasses-solid",
+      "file": "glasses-solid.svg",
+      "path": "/icons/clickons/glasses-solid.svg",
+      "style": "solid",
+      "sourceName": "Glasses_solid",
+      "node": "173:191",
+      "paths": 3
+    },
+    {
+      "name": "globe",
+      "file": "globe.svg",
+      "path": "/icons/clickons/globe.svg",
+      "style": "outline",
+      "sourceName": "Globe",
+      "node": "173:181",
+      "paths": 1
+    },
+    {
+      "name": "globe-solid",
+      "file": "globe-solid.svg",
+      "path": "/icons/clickons/globe-solid.svg",
+      "style": "solid",
+      "sourceName": "Globe_solid",
+      "node": "173:196",
+      "paths": 1
+    },
+    {
+      "name": "hashtag",
+      "file": "hashtag.svg",
+      "path": "/icons/clickons/hashtag.svg",
+      "style": "outline",
+      "sourceName": "Hashtag",
+      "node": "172:156",
+      "paths": 5
+    },
+    {
+      "name": "hashtag-solid",
+      "file": "hashtag-solid.svg",
+      "path": "/icons/clickons/hashtag-solid.svg",
+      "style": "solid",
+      "sourceName": "Hashtag_solid",
+      "node": "172:172",
+      "paths": 1
+    },
+    {
+      "name": "hat",
+      "file": "hat.svg",
+      "path": "/icons/clickons/hat.svg",
+      "style": "outline",
+      "sourceName": "Hat",
+      "node": "173:175",
+      "paths": 1
+    },
+    {
+      "name": "hat-solid",
+      "file": "hat-solid.svg",
+      "path": "/icons/clickons/hat-solid.svg",
+      "style": "solid",
+      "sourceName": "Hat_solid",
+      "node": "173:190",
+      "paths": 2
+    },
+    {
+      "name": "head",
+      "file": "head.svg",
+      "path": "/icons/clickons/head.svg",
+      "style": "outline",
+      "sourceName": "Head",
+      "node": "174:206",
+      "paths": 1
+    },
+    {
+      "name": "head-solid",
+      "file": "head-solid.svg",
+      "path": "/icons/clickons/head-solid.svg",
+      "style": "solid",
+      "sourceName": "Head_solid",
+      "node": "174:218",
+      "paths": 1
+    },
+    {
+      "name": "heading",
+      "file": "heading.svg",
+      "path": "/icons/clickons/heading.svg",
+      "style": "outline",
+      "sourceName": "Heading",
+      "node": "175:232",
+      "paths": 1
+    },
+    {
+      "name": "heading-solid",
+      "file": "heading-solid.svg",
+      "path": "/icons/clickons/heading-solid.svg",
+      "style": "solid",
+      "sourceName": "Heading_solid",
+      "node": "175:248",
+      "paths": 1
+    },
+    {
+      "name": "headphones",
+      "file": "headphones.svg",
+      "path": "/icons/clickons/headphones.svg",
+      "style": "outline",
+      "sourceName": "Headphones",
+      "node": "178:423",
+      "paths": 2
+    },
+    {
+      "name": "headphones-2",
+      "file": "headphones-2.svg",
+      "path": "/icons/clickons/headphones-2.svg",
+      "style": "outline",
+      "sourceName": "Headphones",
+      "node": "164:402",
+      "paths": 1
+    },
+    {
+      "name": "headphones-solid",
+      "file": "headphones-solid.svg",
+      "path": "/icons/clickons/headphones-solid.svg",
+      "style": "solid",
+      "sourceName": "Headphones_solid",
+      "node": "178:442",
+      "paths": 2
+    },
+    {
+      "name": "headphones-solid-2",
+      "file": "headphones-solid-2.svg",
+      "path": "/icons/clickons/headphones-solid-2.svg",
+      "style": "solid",
+      "sourceName": "Headphones_solid",
+      "node": "164:417",
+      "paths": 1
+    },
+    {
+      "name": "home",
+      "file": "home.svg",
+      "path": "/icons/clickons/home.svg",
+      "style": "outline",
+      "sourceName": "Home",
+      "node": "164:309",
+      "paths": 1
+    },
+    {
+      "name": "home-solid",
+      "file": "home-solid.svg",
+      "path": "/icons/clickons/home-solid.svg",
+      "style": "solid",
+      "sourceName": "Home_solid",
+      "node": "164:376",
+      "paths": 2
+    },
+    {
+      "name": "horizontal-align",
+      "file": "horizontal-align.svg",
+      "path": "/icons/clickons/horizontal-align.svg",
+      "style": "outline",
+      "sourceName": "Horizontal align",
+      "node": "178:323",
+      "paths": 2
+    },
+    {
+      "name": "horizontal-align-left",
+      "file": "horizontal-align-left.svg",
+      "path": "/icons/clickons/horizontal-align-left.svg",
+      "style": "outline",
+      "sourceName": "Horizontal align left",
+      "node": "178:326",
+      "paths": 2
+    },
+    {
+      "name": "horizontal-align-left-solid",
+      "file": "horizontal-align-left-solid.svg",
+      "path": "/icons/clickons/horizontal-align-left-solid.svg",
+      "style": "solid",
+      "sourceName": "Horizontal align left_solid",
+      "node": "178:342",
+      "paths": 2
+    },
+    {
+      "name": "horizontal-align-solid",
+      "file": "horizontal-align-solid.svg",
+      "path": "/icons/clickons/horizontal-align-solid.svg",
+      "style": "solid",
+      "sourceName": "Horizontal align_solid",
+      "node": "178:339",
+      "paths": 2
+    },
+    {
+      "name": "humidity",
+      "file": "humidity.svg",
+      "path": "/icons/clickons/humidity.svg",
+      "style": "outline",
+      "sourceName": "Humidity",
+      "node": "178:365",
+      "paths": 2
+    },
+    {
+      "name": "humidity-solid",
+      "file": "humidity-solid.svg",
+      "path": "/icons/clickons/humidity-solid.svg",
+      "style": "solid",
+      "sourceName": "Humidity_solid",
+      "node": "178:381",
+      "paths": 2
+    },
+    {
+      "name": "hurricane",
+      "file": "hurricane.svg",
+      "path": "/icons/clickons/hurricane.svg",
+      "style": "outline",
+      "sourceName": "Hurricane",
+      "node": "178:377",
+      "paths": 2
+    },
+    {
+      "name": "hurricane-solid",
+      "file": "hurricane-solid.svg",
+      "path": "/icons/clickons/hurricane-solid.svg",
+      "style": "solid",
+      "sourceName": "Hurricane_solid",
+      "node": "178:393",
+      "paths": 2
+    },
+    {
+      "name": "image",
+      "file": "image.svg",
+      "path": "/icons/clickons/image.svg",
+      "style": "outline",
+      "sourceName": "Image",
+      "node": "178:314",
+      "paths": 2
+    },
+    {
+      "name": "image-solid",
+      "file": "image-solid.svg",
+      "path": "/icons/clickons/image-solid.svg",
+      "style": "solid",
+      "sourceName": "Image_solid",
+      "node": "178:330",
+      "paths": 2
+    },
+    {
+      "name": "invisibile",
+      "file": "invisibile.svg",
+      "path": "/icons/clickons/invisibile.svg",
+      "style": "outline",
+      "sourceName": "invisibile",
+      "node": "164:313",
+      "paths": 2
+    },
+    {
+      "name": "invisible-solid",
+      "file": "invisible-solid.svg",
+      "path": "/icons/clickons/invisible-solid.svg",
+      "style": "solid",
+      "sourceName": "invisible_solid",
+      "node": "164:335",
+      "paths": 2
+    },
+    {
+      "name": "italic",
+      "file": "italic.svg",
+      "path": "/icons/clickons/italic.svg",
+      "style": "outline",
+      "sourceName": "Italic",
+      "node": "175:229",
+      "paths": 1
+    },
+    {
+      "name": "italic-solid",
+      "file": "italic-solid.svg",
+      "path": "/icons/clickons/italic-solid.svg",
+      "style": "solid",
+      "sourceName": "Italic_solid",
+      "node": "175:245",
+      "paths": 1
+    },
+    {
+      "name": "key",
+      "file": "key.svg",
+      "path": "/icons/clickons/key.svg",
+      "style": "outline",
+      "sourceName": "key",
+      "node": "164:330",
+      "paths": 2
+    },
+    {
+      "name": "key-solid",
+      "file": "key-solid.svg",
+      "path": "/icons/clickons/key-solid.svg",
+      "style": "solid",
+      "sourceName": "key_solid",
+      "node": "164:351",
+      "paths": 1
+    },
+    {
+      "name": "keyboard",
+      "file": "keyboard.svg",
+      "path": "/icons/clickons/keyboard.svg",
+      "style": "outline",
+      "sourceName": "Keyboard",
+      "node": "178:422",
+      "paths": 11
+    },
+    {
+      "name": "keyboard-solid",
+      "file": "keyboard-solid.svg",
+      "path": "/icons/clickons/keyboard-solid.svg",
+      "style": "solid",
+      "sourceName": "Keyboard_solid",
+      "node": "178:441",
+      "paths": 11
+    },
+    {
+      "name": "layers",
+      "file": "layers.svg",
+      "path": "/icons/clickons/layers.svg",
+      "style": "outline",
+      "sourceName": "Layers",
+      "node": "178:319",
+      "paths": 3
+    },
+    {
+      "name": "layers-solid",
+      "file": "layers-solid.svg",
+      "path": "/icons/clickons/layers-solid.svg",
+      "style": "solid",
+      "sourceName": "Layers_solid",
+      "node": "178:335",
+      "paths": 3
+    },
+    {
+      "name": "layout1",
+      "file": "layout1.svg",
+      "path": "/icons/clickons/layout1.svg",
+      "style": "outline",
+      "sourceName": "Layout1",
+      "node": "175:259",
+      "paths": 1
+    },
+    {
+      "name": "layout1-solid",
+      "file": "layout1-solid.svg",
+      "path": "/icons/clickons/layout1-solid.svg",
+      "style": "solid",
+      "sourceName": "Layout1_solid",
+      "node": "175:271",
+      "paths": 2
+    },
+    {
+      "name": "layout2",
+      "file": "layout2.svg",
+      "path": "/icons/clickons/layout2.svg",
+      "style": "outline",
+      "sourceName": "Layout2",
+      "node": "175:260",
+      "paths": 1
+    },
+    {
+      "name": "layout2-solid",
+      "file": "layout2-solid.svg",
+      "path": "/icons/clickons/layout2-solid.svg",
+      "style": "solid",
+      "sourceName": "Layout2_solid",
+      "node": "175:272",
+      "paths": 3
+    },
+    {
+      "name": "layout3",
+      "file": "layout3.svg",
+      "path": "/icons/clickons/layout3.svg",
+      "style": "outline",
+      "sourceName": "Layout3",
+      "node": "175:261",
+      "paths": 1
+    },
+    {
+      "name": "layout3-solid",
+      "file": "layout3-solid.svg",
+      "path": "/icons/clickons/layout3-solid.svg",
+      "style": "solid",
+      "sourceName": "Layout3_solid",
+      "node": "175:273",
+      "paths": 2
+    },
+    {
+      "name": "layout4",
+      "file": "layout4.svg",
+      "path": "/icons/clickons/layout4.svg",
+      "style": "outline",
+      "sourceName": "Layout4",
+      "node": "175:262",
+      "paths": 1
+    },
+    {
+      "name": "layout4-solid",
+      "file": "layout4-solid.svg",
+      "path": "/icons/clickons/layout4-solid.svg",
+      "style": "solid",
+      "sourceName": "Layout4_solid",
+      "node": "175:274",
+      "paths": 5
+    },
+    {
+      "name": "layout5",
+      "file": "layout5.svg",
+      "path": "/icons/clickons/layout5.svg",
+      "style": "outline",
+      "sourceName": "Layout5",
+      "node": "175:263",
+      "paths": 3
+    },
+    {
+      "name": "layout5-solid",
+      "file": "layout5-solid.svg",
+      "path": "/icons/clickons/layout5-solid.svg",
+      "style": "solid",
+      "sourceName": "Layout5_solid",
+      "node": "175:275",
+      "paths": 4
+    },
+    {
+      "name": "layout6",
+      "file": "layout6.svg",
+      "path": "/icons/clickons/layout6.svg",
+      "style": "outline",
+      "sourceName": "Layout6",
+      "node": "175:264",
+      "paths": 4
+    },
+    {
+      "name": "layout6-solid",
+      "file": "layout6-solid.svg",
+      "path": "/icons/clickons/layout6-solid.svg",
+      "style": "solid",
+      "sourceName": "Layout6_solid",
+      "node": "175:276",
+      "paths": 5
+    },
+    {
+      "name": "layout7",
+      "file": "layout7.svg",
+      "path": "/icons/clickons/layout7.svg",
+      "style": "outline",
+      "sourceName": "Layout7",
+      "node": "175:265",
+      "paths": 1
+    },
+    {
+      "name": "layout7-solid",
+      "file": "layout7-solid.svg",
+      "path": "/icons/clickons/layout7-solid.svg",
+      "style": "solid",
+      "sourceName": "Layout7_solid",
+      "node": "175:277",
+      "paths": 4
+    },
+    {
+      "name": "layout8",
+      "file": "layout8.svg",
+      "path": "/icons/clickons/layout8.svg",
+      "style": "outline",
+      "sourceName": "Layout8",
+      "node": "175:266",
+      "paths": 1
+    },
+    {
+      "name": "layout8-solid",
+      "file": "layout8-solid.svg",
+      "path": "/icons/clickons/layout8-solid.svg",
+      "style": "solid",
+      "sourceName": "Layout8_solid",
+      "node": "175:278",
+      "paths": 4
+    },
+    {
+      "name": "layout9",
+      "file": "layout9.svg",
+      "path": "/icons/clickons/layout9.svg",
+      "style": "outline",
+      "sourceName": "Layout9",
+      "node": "175:267",
+      "paths": 1
+    },
+    {
+      "name": "layout9-solid",
+      "file": "layout9-solid.svg",
+      "path": "/icons/clickons/layout9-solid.svg",
+      "style": "solid",
+      "sourceName": "Layout9_solid",
+      "node": "175:279",
+      "paths": 3
+    },
+    {
+      "name": "layout10",
+      "file": "layout10.svg",
+      "path": "/icons/clickons/layout10.svg",
+      "style": "outline",
+      "sourceName": "Layout10",
+      "node": "175:268",
+      "paths": 1
+    },
+    {
+      "name": "layout10-solid",
+      "file": "layout10-solid.svg",
+      "path": "/icons/clickons/layout10-solid.svg",
+      "style": "solid",
+      "sourceName": "Layout10_solid",
+      "node": "175:280",
+      "paths": 9
+    },
+    {
+      "name": "layout11",
+      "file": "layout11.svg",
+      "path": "/icons/clickons/layout11.svg",
+      "style": "outline",
+      "sourceName": "Layout11",
+      "node": "175:269",
+      "paths": 1
+    },
+    {
+      "name": "layout11-solid",
+      "file": "layout11-solid.svg",
+      "path": "/icons/clickons/layout11-solid.svg",
+      "style": "solid",
+      "sourceName": "Layout11_solid",
+      "node": "175:281",
+      "paths": 4
+    },
+    {
+      "name": "layout12",
+      "file": "layout12.svg",
+      "path": "/icons/clickons/layout12.svg",
+      "style": "outline",
+      "sourceName": "Layout12",
+      "node": "175:270",
+      "paths": 1
+    },
+    {
+      "name": "layout12-solid",
+      "file": "layout12-solid.svg",
+      "path": "/icons/clickons/layout12-solid.svg",
+      "style": "solid",
+      "sourceName": "Layout12_solid",
+      "node": "175:282",
+      "paths": 3
+    },
+    {
+      "name": "left-align",
+      "file": "left-align.svg",
+      "path": "/icons/clickons/left-align.svg",
+      "style": "outline",
+      "sourceName": "Left align",
+      "node": "175:237",
+      "paths": 4
+    },
+    {
+      "name": "left-align-solid",
+      "file": "left-align-solid.svg",
+      "path": "/icons/clickons/left-align-solid.svg",
+      "style": "solid",
+      "sourceName": "Left align_solid",
+      "node": "175:253",
+      "paths": 4
+    },
+    {
+      "name": "left-indent",
+      "file": "left-indent.svg",
+      "path": "/icons/clickons/left-indent.svg",
+      "style": "outline",
+      "sourceName": "Left indent",
+      "node": "175:238",
+      "paths": 5
+    },
+    {
+      "name": "left-indent-solid",
+      "file": "left-indent-solid.svg",
+      "path": "/icons/clickons/left-indent-solid.svg",
+      "style": "solid",
+      "sourceName": "Left indent_solid",
+      "node": "175:254",
+      "paths": 5
+    },
+    {
+      "name": "lightning",
+      "file": "lightning.svg",
+      "path": "/icons/clickons/lightning.svg",
+      "style": "outline",
+      "sourceName": "Lightning",
+      "node": "178:368",
+      "paths": 1
+    },
+    {
+      "name": "lightning-solid",
+      "file": "lightning-solid.svg",
+      "path": "/icons/clickons/lightning-solid.svg",
+      "style": "solid",
+      "sourceName": "Lightning_solid",
+      "node": "178:384",
+      "paths": 1
+    },
+    {
+      "name": "like",
+      "file": "like.svg",
+      "path": "/icons/clickons/like.svg",
+      "style": "outline",
+      "sourceName": "like",
+      "node": "164:315",
+      "paths": 2
+    },
+    {
+      "name": "like-2",
+      "file": "like-2.svg",
+      "path": "/icons/clickons/like-2.svg",
+      "style": "outline",
+      "sourceName": "like",
+      "node": "164:311",
+      "paths": 1
+    },
+    {
+      "name": "like-solid",
+      "file": "like-solid.svg",
+      "path": "/icons/clickons/like-solid.svg",
+      "style": "solid",
+      "sourceName": "like_solid",
+      "node": "164:333",
+      "paths": 1
+    },
+    {
+      "name": "like-solid-2",
+      "file": "like-solid-2.svg",
+      "path": "/icons/clickons/like-solid-2.svg",
+      "style": "solid",
+      "sourceName": "like_solid",
+      "node": "164:337",
+      "paths": 2
+    },
+    {
+      "name": "link",
+      "file": "link.svg",
+      "path": "/icons/clickons/link.svg",
+      "style": "outline",
+      "sourceName": "Link",
+      "node": "164:354",
+      "paths": 1
+    },
+    {
+      "name": "link-solid",
+      "file": "link-solid.svg",
+      "path": "/icons/clickons/link-solid.svg",
+      "style": "solid",
+      "sourceName": "Link_solid",
+      "node": "164:377",
+      "paths": 1
+    },
+    {
+      "name": "list",
+      "file": "list.svg",
+      "path": "/icons/clickons/list.svg",
+      "style": "outline",
+      "sourceName": "List",
+      "node": "175:240",
+      "paths": 6
+    },
+    {
+      "name": "list-solid",
+      "file": "list-solid.svg",
+      "path": "/icons/clickons/list-solid.svg",
+      "style": "solid",
+      "sourceName": "List_solid",
+      "node": "175:256",
+      "paths": 6
+    },
+    {
+      "name": "load",
+      "file": "load.svg",
+      "path": "/icons/clickons/load.svg",
+      "style": "outline",
+      "sourceName": "Load",
+      "node": "178:433",
+      "paths": 8
+    },
+    {
+      "name": "load-file",
+      "file": "load-file.svg",
+      "path": "/icons/clickons/load-file.svg",
+      "style": "outline",
+      "sourceName": "Load File",
+      "node": "168:435",
+      "paths": 3
+    },
+    {
+      "name": "load-file-solid",
+      "file": "load-file-solid.svg",
+      "path": "/icons/clickons/load-file-solid.svg",
+      "style": "solid",
+      "sourceName": "Load file_solid",
+      "node": "168:452",
+      "paths": 2
+    },
+    {
+      "name": "load-solid",
+      "file": "load-solid.svg",
+      "path": "/icons/clickons/load-solid.svg",
+      "style": "solid",
+      "sourceName": "Load_solid",
+      "node": "178:452",
+      "paths": 8
+    },
+    {
+      "name": "location",
+      "file": "location.svg",
+      "path": "/icons/clickons/location.svg",
+      "style": "outline",
+      "sourceName": "Location",
+      "node": "171:106",
+      "paths": 4
+    },
+    {
+      "name": "location-solid",
+      "file": "location-solid.svg",
+      "path": "/icons/clickons/location-solid.svg",
+      "style": "solid",
+      "sourceName": "Location_solid",
+      "node": "178:1733",
+      "paths": 2
+    },
+    {
+      "name": "lock",
+      "file": "lock.svg",
+      "path": "/icons/clickons/lock.svg",
+      "style": "outline",
+      "sourceName": "Lock",
+      "node": "178:428",
+      "paths": 2
+    },
+    {
+      "name": "lock-solid",
+      "file": "lock-solid.svg",
+      "path": "/icons/clickons/lock-solid.svg",
+      "style": "solid",
+      "sourceName": "Lock_solid",
+      "node": "178:447",
+      "paths": 2
+    },
+    {
+      "name": "low-volume",
+      "file": "low-volume.svg",
+      "path": "/icons/clickons/low-volume.svg",
+      "style": "outline",
+      "sourceName": "Low volume",
+      "node": "164:400",
+      "paths": 2
+    },
+    {
+      "name": "low-volume-solid",
+      "file": "low-volume-solid.svg",
+      "path": "/icons/clickons/low-volume-solid.svg",
+      "style": "solid",
+      "sourceName": "Low volume_solid",
+      "node": "164:415",
+      "paths": 2
+    },
+    {
+      "name": "mail",
+      "file": "mail.svg",
+      "path": "/icons/clickons/mail.svg",
+      "style": "outline",
+      "sourceName": "Mail",
+      "node": "172:154",
+      "paths": 1
+    },
+    {
+      "name": "mail-2",
+      "file": "mail-2.svg",
+      "path": "/icons/clickons/mail-2.svg",
+      "style": "outline",
+      "sourceName": "Mail",
+      "node": "172:141",
+      "paths": 2
+    },
+    {
+      "name": "mail-box",
+      "file": "mail-box.svg",
+      "path": "/icons/clickons/mail-box.svg",
+      "style": "outline",
+      "sourceName": "Mail box",
+      "node": "164:367",
+      "paths": 1
+    },
+    {
+      "name": "mail-box-solid",
+      "file": "mail-box-solid.svg",
+      "path": "/icons/clickons/mail-box-solid.svg",
+      "style": "solid",
+      "sourceName": "Mail box_solid",
+      "node": "164:389",
+      "paths": 2
+    },
+    {
+      "name": "mail-solid",
+      "file": "mail-solid.svg",
+      "path": "/icons/clickons/mail-solid.svg",
+      "style": "solid",
+      "sourceName": "Mail_solid",
+      "node": "172:157",
+      "paths": 2
+    },
+    {
+      "name": "mail-solid-2",
+      "file": "mail-solid-2.svg",
+      "path": "/icons/clickons/mail-solid-2.svg",
+      "style": "solid",
+      "sourceName": "Mail_solid",
+      "node": "172:170",
+      "paths": 1
+    },
+    {
+      "name": "male",
+      "file": "male.svg",
+      "path": "/icons/clickons/male.svg",
+      "style": "outline",
+      "sourceName": "Male",
+      "node": "178:404",
+      "paths": 2
+    },
+    {
+      "name": "male-solid",
+      "file": "male-solid.svg",
+      "path": "/icons/clickons/male-solid.svg",
+      "style": "solid",
+      "sourceName": "Male_solid",
+      "node": "178:416",
+      "paths": 1
+    },
+    {
+      "name": "map",
+      "file": "map.svg",
+      "path": "/icons/clickons/map.svg",
+      "style": "outline",
+      "sourceName": "Map",
+      "node": "171:107",
+      "paths": 1
+    },
+    {
+      "name": "map-solid",
+      "file": "map-solid.svg",
+      "path": "/icons/clickons/map-solid.svg",
+      "style": "solid",
+      "sourceName": "Map_solid",
+      "node": "178:1734",
+      "paths": 3
+    },
+    {
+      "name": "mark",
+      "file": "mark.svg",
+      "path": "/icons/clickons/mark.svg",
+      "style": "outline",
+      "sourceName": "Mark",
+      "node": "171:109",
+      "paths": 6
+    },
+    {
+      "name": "mark-solid",
+      "file": "mark-solid.svg",
+      "path": "/icons/clickons/mark-solid.svg",
+      "style": "solid",
+      "sourceName": "Mark_solid",
+      "node": "178:1736",
+      "paths": 2
+    },
+    {
+      "name": "maximize",
+      "file": "maximize.svg",
+      "path": "/icons/clickons/maximize.svg",
+      "style": "outline",
+      "sourceName": "maximize",
+      "node": "164:328",
+      "paths": 4
+    },
+    {
+      "name": "maximize-solid",
+      "file": "maximize-solid.svg",
+      "path": "/icons/clickons/maximize-solid.svg",
+      "style": "solid",
+      "sourceName": "maximize_solid",
+      "node": "164:310",
+      "paths": 4
+    },
+    {
+      "name": "medal",
+      "file": "medal.svg",
+      "path": "/icons/clickons/medal.svg",
+      "style": "outline",
+      "sourceName": "Medal",
+      "node": "173:179",
+      "paths": 1
+    },
+    {
+      "name": "medal-solid",
+      "file": "medal-solid.svg",
+      "path": "/icons/clickons/medal-solid.svg",
+      "style": "solid",
+      "sourceName": "Medal_solid",
+      "node": "173:194",
+      "paths": 2
+    },
+    {
+      "name": "menu",
+      "file": "menu.svg",
+      "path": "/icons/clickons/menu.svg",
+      "style": "outline",
+      "sourceName": "Menu",
+      "node": "164:365",
+      "paths": 4
+    },
+    {
+      "name": "menu-solid",
+      "file": "menu-solid.svg",
+      "path": "/icons/clickons/menu-solid.svg",
+      "style": "solid",
+      "sourceName": "Menu_solid",
+      "node": "164:387",
+      "paths": 4
+    },
+    {
+      "name": "message",
+      "file": "message.svg",
+      "path": "/icons/clickons/message.svg",
+      "style": "outline",
+      "sourceName": "Message",
+      "node": "172:144",
+      "paths": 3
+    },
+    {
+      "name": "message-solid",
+      "file": "message-solid.svg",
+      "path": "/icons/clickons/message-solid.svg",
+      "style": "solid",
+      "sourceName": "Message_solid",
+      "node": "172:160",
+      "paths": 3
+    },
+    {
+      "name": "mic",
+      "file": "mic.svg",
+      "path": "/icons/clickons/mic.svg",
+      "style": "outline",
+      "sourceName": "Mic",
+      "node": "164:407",
+      "paths": 1
+    },
+    {
+      "name": "mic-off",
+      "file": "mic-off.svg",
+      "path": "/icons/clickons/mic-off.svg",
+      "style": "outline",
+      "sourceName": "Mic off",
+      "node": "164:408",
+      "paths": 1
+    },
+    {
+      "name": "mic-off-solid",
+      "file": "mic-off-solid.svg",
+      "path": "/icons/clickons/mic-off-solid.svg",
+      "style": "solid",
+      "sourceName": "Mic off_solid",
+      "node": "164:423",
+      "paths": 3
+    },
+    {
+      "name": "mic-solid",
+      "file": "mic-solid.svg",
+      "path": "/icons/clickons/mic-solid.svg",
+      "style": "solid",
+      "sourceName": "Mic_solid",
+      "node": "164:422",
+      "paths": 2
+    },
+    {
+      "name": "microscope",
+      "file": "microscope.svg",
+      "path": "/icons/clickons/microscope.svg",
+      "style": "outline",
+      "sourceName": "Microscope",
+      "node": "173:187",
+      "paths": 2
+    },
+    {
+      "name": "microscope-2",
+      "file": "microscope-2.svg",
+      "path": "/icons/clickons/microscope-2.svg",
+      "style": "outline",
+      "sourceName": "Microscope",
+      "node": "173:202",
+      "paths": 2
+    },
+    {
+      "name": "middle-align",
+      "file": "middle-align.svg",
+      "path": "/icons/clickons/middle-align.svg",
+      "style": "outline",
+      "sourceName": "Middle align",
+      "node": "175:235",
+      "paths": 4
+    },
+    {
+      "name": "middle-align-solid",
+      "file": "middle-align-solid.svg",
+      "path": "/icons/clickons/middle-align-solid.svg",
+      "style": "solid",
+      "sourceName": "Middle align_solid",
+      "node": "175:251",
+      "paths": 4
+    },
+    {
+      "name": "minimize",
+      "file": "minimize.svg",
+      "path": "/icons/clickons/minimize.svg",
+      "style": "outline",
+      "sourceName": "minimize",
+      "node": "164:329",
+      "paths": 4
+    },
+    {
+      "name": "minimize-solid",
+      "file": "minimize-solid.svg",
+      "path": "/icons/clickons/minimize-solid.svg",
+      "style": "solid",
+      "sourceName": "minimize_solid",
+      "node": "164:350",
+      "paths": 4
+    },
+    {
+      "name": "mobile",
+      "file": "mobile.svg",
+      "path": "/icons/clickons/mobile.svg",
+      "style": "outline",
+      "sourceName": "Mobile",
+      "node": "178:419",
+      "paths": 2
+    },
+    {
+      "name": "mobile-solid",
+      "file": "mobile-solid.svg",
+      "path": "/icons/clickons/mobile-solid.svg",
+      "style": "solid",
+      "sourceName": "Mobile_solid",
+      "node": "178:438",
+      "paths": 2
+    },
+    {
+      "name": "modem",
+      "file": "modem.svg",
+      "path": "/icons/clickons/modem.svg",
+      "style": "outline",
+      "sourceName": "Modem",
+      "node": "178:425",
+      "paths": 6
+    },
+    {
+      "name": "modem-solid",
+      "file": "modem-solid.svg",
+      "path": "/icons/clickons/modem-solid.svg",
+      "style": "solid",
+      "sourceName": "Modem_solid",
+      "node": "178:444",
+      "paths": 6
+    },
+    {
+      "name": "money",
+      "file": "money.svg",
+      "path": "/icons/clickons/money.svg",
+      "style": "outline",
+      "sourceName": "Money",
+      "node": "178:1751",
+      "paths": 5
+    },
+    {
+      "name": "money-solid",
+      "file": "money-solid.svg",
+      "path": "/icons/clickons/money-solid.svg",
+      "style": "solid",
+      "sourceName": "Money_solid",
+      "node": "178:1763",
+      "paths": 5
+    },
+    {
+      "name": "monitor",
+      "file": "monitor.svg",
+      "path": "/icons/clickons/monitor.svg",
+      "style": "outline",
+      "sourceName": "Monitor",
+      "node": "178:420",
+      "paths": 2
+    },
+    {
+      "name": "monitor-solid",
+      "file": "monitor-solid.svg",
+      "path": "/icons/clickons/monitor-solid.svg",
+      "style": "solid",
+      "sourceName": "Monitor_solid",
+      "node": "178:439",
+      "paths": 2
+    },
+    {
+      "name": "moon",
+      "file": "moon.svg",
+      "path": "/icons/clickons/moon.svg",
+      "style": "outline",
+      "sourceName": "Moon",
+      "node": "178:364",
+      "paths": 1
+    },
+    {
+      "name": "moon-solid",
+      "file": "moon-solid.svg",
+      "path": "/icons/clickons/moon-solid.svg",
+      "style": "solid",
+      "sourceName": "Moon_solid",
+      "node": "178:380",
+      "paths": 1
+    },
+    {
+      "name": "mouse",
+      "file": "mouse.svg",
+      "path": "/icons/clickons/mouse.svg",
+      "style": "outline",
+      "sourceName": "Mouse",
+      "node": "178:421",
+      "paths": 2
+    },
+    {
+      "name": "mouse-solid",
+      "file": "mouse-solid.svg",
+      "path": "/icons/clickons/mouse-solid.svg",
+      "style": "solid",
+      "sourceName": "Mouse_solid",
+      "node": "178:440",
+      "paths": 2
+    },
+    {
+      "name": "move",
+      "file": "move.svg",
+      "path": "/icons/clickons/move.svg",
+      "style": "outline",
+      "sourceName": "Move",
+      "node": "178:352",
+      "paths": 1
+    },
+    {
+      "name": "move-solid",
+      "file": "move-solid.svg",
+      "path": "/icons/clickons/move-solid.svg",
+      "style": "solid",
+      "sourceName": "Move_solid",
+      "node": "178:362",
+      "paths": 1
+    },
+    {
+      "name": "music-note",
+      "file": "music-note.svg",
+      "path": "/icons/clickons/music-note.svg",
+      "style": "outline",
+      "sourceName": "Music note",
+      "node": "164:404",
+      "paths": 1
+    },
+    {
+      "name": "music-note-solid",
+      "file": "music-note-solid.svg",
+      "path": "/icons/clickons/music-note-solid.svg",
+      "style": "solid",
+      "sourceName": "Music note_solid",
+      "node": "164:419",
+      "paths": 1
+    },
+    {
+      "name": "navigation",
+      "file": "navigation.svg",
+      "path": "/icons/clickons/navigation.svg",
+      "style": "outline",
+      "sourceName": "Navigation",
+      "node": "171:110",
+      "paths": 1
+    },
+    {
+      "name": "navigation-solid",
+      "file": "navigation-solid.svg",
+      "path": "/icons/clickons/navigation-solid.svg",
+      "style": "solid",
+      "sourceName": "Navigation_solid",
+      "node": "178:1737",
+      "paths": 3
+    },
+    {
+      "name": "next",
+      "file": "next.svg",
+      "path": "/icons/clickons/next.svg",
+      "style": "outline",
+      "sourceName": "Next",
+      "node": "164:398",
+      "paths": 2
+    },
+    {
+      "name": "next-solid",
+      "file": "next-solid.svg",
+      "path": "/icons/clickons/next-solid.svg",
+      "style": "solid",
+      "sourceName": "Next_solid",
+      "node": "164:413",
+      "paths": 2
+    },
+    {
+      "name": "no-flash",
+      "file": "no-flash.svg",
+      "path": "/icons/clickons/no-flash.svg",
+      "style": "outline",
+      "sourceName": "No flash",
+      "node": "164:369",
+      "paths": 1
+    },
+    {
+      "name": "no-flash-solid",
+      "file": "no-flash-solid.svg",
+      "path": "/icons/clickons/no-flash-solid.svg",
+      "style": "solid",
+      "sourceName": "No flash_solid",
+      "node": "164:391",
+      "paths": 2
+    },
+    {
+      "name": "no-sound",
+      "file": "no-sound.svg",
+      "path": "/icons/clickons/no-sound.svg",
+      "style": "outline",
+      "sourceName": "No sound",
+      "node": "164:401",
+      "paths": 1
+    },
+    {
+      "name": "no-sound-solid",
+      "file": "no-sound-solid.svg",
+      "path": "/icons/clickons/no-sound-solid.svg",
+      "style": "solid",
+      "sourceName": "No sound_solid",
+      "node": "164:416",
+      "paths": 2
+    },
+    {
+      "name": "notebook",
+      "file": "notebook.svg",
+      "path": "/icons/clickons/notebook.svg",
+      "style": "outline",
+      "sourceName": "Notebook",
+      "node": "172:150",
+      "paths": 2
+    },
+    {
+      "name": "notebook-solid",
+      "file": "notebook-solid.svg",
+      "path": "/icons/clickons/notebook-solid.svg",
+      "style": "solid",
+      "sourceName": "Notebook_solid",
+      "node": "172:166",
+      "paths": 1
+    },
+    {
+      "name": "notifications",
+      "file": "notifications.svg",
+      "path": "/icons/clickons/notifications.svg",
+      "style": "outline",
+      "sourceName": "Notifications",
+      "node": "164:356",
+      "paths": 1
+    },
+    {
+      "name": "notifications-solid",
+      "file": "notifications-solid.svg",
+      "path": "/icons/clickons/notifications-solid.svg",
+      "style": "solid",
+      "sourceName": "Notifications_solid",
+      "node": "164:379",
+      "paths": 1
+    },
+    {
+      "name": "on-off",
+      "file": "on-off.svg",
+      "path": "/icons/clickons/on-off.svg",
+      "style": "outline",
+      "sourceName": "on\\off",
+      "node": "164:325",
+      "paths": 3
+    },
+    {
+      "name": "on-off-solid",
+      "file": "on-off-solid.svg",
+      "path": "/icons/clickons/on-off-solid.svg",
+      "style": "solid",
+      "sourceName": "on\\off_solid",
+      "node": "164:347",
+      "paths": 1
+    },
+    {
+      "name": "open",
+      "file": "open.svg",
+      "path": "/icons/clickons/open.svg",
+      "style": "outline",
+      "sourceName": "Open",
+      "node": "168:428",
+      "paths": 1
+    },
+    {
+      "name": "open-book",
+      "file": "open-book.svg",
+      "path": "/icons/clickons/open-book.svg",
+      "style": "outline",
+      "sourceName": "Open book",
+      "node": "173:174",
+      "paths": 2
+    },
+    {
+      "name": "open-book-solid",
+      "file": "open-book-solid.svg",
+      "path": "/icons/clickons/open-book-solid.svg",
+      "style": "solid",
+      "sourceName": "Open book_solid",
+      "node": "173:189",
+      "paths": 2
+    },
+    {
+      "name": "open-solid",
+      "file": "open-solid.svg",
+      "path": "/icons/clickons/open-solid.svg",
+      "style": "solid",
+      "sourceName": "Open_solid",
+      "node": "168:444",
+      "paths": 2
+    },
+    {
+      "name": "order",
+      "file": "order.svg",
+      "path": "/icons/clickons/order.svg",
+      "style": "outline",
+      "sourceName": "Order",
+      "node": "178:1749",
+      "paths": 2
+    },
+    {
+      "name": "order-solid",
+      "file": "order-solid.svg",
+      "path": "/icons/clickons/order-solid.svg",
+      "style": "solid",
+      "sourceName": "Order_solid",
+      "node": "178:1761",
+      "paths": 3
+    },
+    {
+      "name": "paint",
+      "file": "paint.svg",
+      "path": "/icons/clickons/paint.svg",
+      "style": "outline",
+      "sourceName": "Paint",
+      "node": "178:345",
+      "paths": 1
+    },
+    {
+      "name": "paint-solid",
+      "file": "paint-solid.svg",
+      "path": "/icons/clickons/paint-solid.svg",
+      "style": "solid",
+      "sourceName": "Paint_solid",
+      "node": "178:355",
+      "paths": 1
+    },
+    {
+      "name": "palette",
+      "file": "palette.svg",
+      "path": "/icons/clickons/palette.svg",
+      "style": "outline",
+      "sourceName": "Palette",
+      "node": "178:320",
+      "paths": 4
+    },
+    {
+      "name": "palette-solid",
+      "file": "palette-solid.svg",
+      "path": "/icons/clickons/palette-solid.svg",
+      "style": "solid",
+      "sourceName": "Palette_solid",
+      "node": "178:336",
+      "paths": 4
+    },
+    {
+      "name": "paragraph",
+      "file": "paragraph.svg",
+      "path": "/icons/clickons/paragraph.svg",
+      "style": "outline",
+      "sourceName": "Paragraph",
+      "node": "175:233",
+      "paths": 1
+    },
+    {
+      "name": "paragraph-solid",
+      "file": "paragraph-solid.svg",
+      "path": "/icons/clickons/paragraph-solid.svg",
+      "style": "solid",
+      "sourceName": "Paragraph_solid",
+      "node": "175:249",
+      "paths": 1
+    },
+    {
+      "name": "passport",
+      "file": "passport.svg",
+      "path": "/icons/clickons/passport.svg",
+      "style": "outline",
+      "sourceName": "Passport",
+      "node": "171:112",
+      "paths": 3,
+      "nativeSize": "22x24"
+    },
+    {
+      "name": "passport-solid",
+      "file": "passport-solid.svg",
+      "path": "/icons/clickons/passport-solid.svg",
+      "style": "solid",
+      "sourceName": "Passport_solid",
+      "node": "178:1739",
+      "paths": 3
+    },
+    {
+      "name": "pathfinder",
+      "file": "pathfinder.svg",
+      "path": "/icons/clickons/pathfinder.svg",
+      "style": "outline",
+      "sourceName": "Pathfinder",
+      "node": "178:316",
+      "paths": 1
+    },
+    {
+      "name": "pathfinder-solid",
+      "file": "pathfinder-solid.svg",
+      "path": "/icons/clickons/pathfinder-solid.svg",
+      "style": "solid",
+      "sourceName": "Pathfinder_solid",
+      "node": "178:332",
+      "paths": 1
+    },
+    {
+      "name": "pause",
+      "file": "pause.svg",
+      "path": "/icons/clickons/pause.svg",
+      "style": "outline",
+      "sourceName": "Pause",
+      "node": "164:395",
+      "paths": 2
+    },
+    {
+      "name": "pause-solid",
+      "file": "pause-solid.svg",
+      "path": "/icons/clickons/pause-solid.svg",
+      "style": "solid",
+      "sourceName": "Pause_solid",
+      "node": "164:410",
+      "paths": 2
+    },
+    {
+      "name": "pen",
+      "file": "pen.svg",
+      "path": "/icons/clickons/pen.svg",
+      "style": "outline",
+      "sourceName": "Pen",
+      "node": "178:349",
+      "paths": 1
+    },
+    {
+      "name": "pen-2",
+      "file": "pen-2.svg",
+      "path": "/icons/clickons/pen-2.svg",
+      "style": "outline",
+      "sourceName": "Pen",
+      "node": "172:151",
+      "paths": 2
+    },
+    {
+      "name": "pen-solid",
+      "file": "pen-solid.svg",
+      "path": "/icons/clickons/pen-solid.svg",
+      "style": "solid",
+      "sourceName": "Pen_solid",
+      "node": "172:167",
+      "paths": 3
+    },
+    {
+      "name": "pen-solid-2",
+      "file": "pen-solid-2.svg",
+      "path": "/icons/clickons/pen-solid-2.svg",
+      "style": "solid",
+      "sourceName": "Pen_solid",
+      "node": "178:359",
+      "paths": 1
+    },
+    {
+      "name": "pencil",
+      "file": "pencil.svg",
+      "path": "/icons/clickons/pencil.svg",
+      "style": "outline",
+      "sourceName": "Pencil",
+      "node": "178:351",
+      "paths": 1
+    },
+    {
+      "name": "pencil-solid",
+      "file": "pencil-solid.svg",
+      "path": "/icons/clickons/pencil-solid.svg",
+      "style": "solid",
+      "sourceName": "Pencil_solid",
+      "node": "178:361",
+      "paths": 2
+    },
+    {
+      "name": "perspective",
+      "file": "perspective.svg",
+      "path": "/icons/clickons/perspective.svg",
+      "style": "outline",
+      "sourceName": "Perspective",
+      "node": "178:312",
+      "paths": 2
+    },
+    {
+      "name": "perspective-solid",
+      "file": "perspective-solid.svg",
+      "path": "/icons/clickons/perspective-solid.svg",
+      "style": "solid",
+      "sourceName": "Perspective_solid",
+      "node": "178:328",
+      "paths": 2
+    },
+    {
+      "name": "pin",
+      "file": "pin.svg",
+      "path": "/icons/clickons/pin.svg",
+      "style": "outline",
+      "sourceName": "pin",
+      "node": "164:318",
+      "paths": 1
+    },
+    {
+      "name": "pin-solid",
+      "file": "pin-solid.svg",
+      "path": "/icons/clickons/pin-solid.svg",
+      "style": "solid",
+      "sourceName": "pin_solid",
+      "node": "164:340",
+      "paths": 1
+    },
+    {
+      "name": "pipette",
+      "file": "pipette.svg",
+      "path": "/icons/clickons/pipette.svg",
+      "style": "outline",
+      "sourceName": "Pipette",
+      "node": "178:343",
+      "paths": 1
+    },
+    {
+      "name": "pipette-solid",
+      "file": "pipette-solid.svg",
+      "path": "/icons/clickons/pipette-solid.svg",
+      "style": "solid",
+      "sourceName": "Pipette_solid",
+      "node": "178:353",
+      "paths": 2
+    },
+    {
+      "name": "play",
+      "file": "play.svg",
+      "path": "/icons/clickons/play.svg",
+      "style": "outline",
+      "sourceName": "Play",
+      "node": "164:394",
+      "paths": 1
+    },
+    {
+      "name": "play-solid",
+      "file": "play-solid.svg",
+      "path": "/icons/clickons/play-solid.svg",
+      "style": "solid",
+      "sourceName": "Play_solid",
+      "node": "164:409",
+      "paths": 1
+    },
+    {
+      "name": "print",
+      "file": "print.svg",
+      "path": "/icons/clickons/print.svg",
+      "style": "outline",
+      "sourceName": "Print",
+      "node": "178:436",
+      "paths": 3
+    },
+    {
+      "name": "print-solid",
+      "file": "print-solid.svg",
+      "path": "/icons/clickons/print-solid.svg",
+      "style": "solid",
+      "sourceName": "Print_solid",
+      "node": "178:455",
+      "paths": 4
+    },
+    {
+      "name": "program-code",
+      "file": "program-code.svg",
+      "path": "/icons/clickons/program-code.svg",
+      "style": "outline",
+      "sourceName": "Program code",
+      "node": "173:203",
+      "paths": 3
+    },
+    {
+      "name": "program-code-solid",
+      "file": "program-code-solid.svg",
+      "path": "/icons/clickons/program-code-solid.svg",
+      "style": "solid",
+      "sourceName": "Program code_solid",
+      "node": "174:215",
+      "paths": 4
+    },
+    {
+      "name": "puzzle",
+      "file": "puzzle.svg",
+      "path": "/icons/clickons/puzzle.svg",
+      "style": "outline",
+      "sourceName": "Puzzle",
+      "node": "174:213",
+      "paths": 1
+    },
+    {
+      "name": "puzzle-solid",
+      "file": "puzzle-solid.svg",
+      "path": "/icons/clickons/puzzle-solid.svg",
+      "style": "solid",
+      "sourceName": "Puzzle_solid",
+      "node": "174:225",
+      "paths": 1
+    },
+    {
+      "name": "quotes",
+      "file": "quotes.svg",
+      "path": "/icons/clickons/quotes.svg",
+      "style": "outline",
+      "sourceName": "Quotes",
+      "node": "175:250",
+      "paths": 2
+    },
+    {
+      "name": "quotes-2",
+      "file": "quotes-2.svg",
+      "path": "/icons/clickons/quotes-2.svg",
+      "style": "outline",
+      "sourceName": "Quotes",
+      "node": "175:234",
+      "paths": 2
+    },
+    {
+      "name": "rain",
+      "file": "rain.svg",
+      "path": "/icons/clickons/rain.svg",
+      "style": "outline",
+      "sourceName": "Rain",
+      "node": "178:374",
+      "paths": 4
+    },
+    {
+      "name": "rain-solid",
+      "file": "rain-solid.svg",
+      "path": "/icons/clickons/rain-solid.svg",
+      "style": "solid",
+      "sourceName": "Rain_solid",
+      "node": "178:390",
+      "paths": 4
+    },
+    {
+      "name": "rate",
+      "file": "rate.svg",
+      "path": "/icons/clickons/rate.svg",
+      "style": "outline",
+      "sourceName": "rate",
+      "node": "164:312",
+      "paths": 1
+    },
+    {
+      "name": "rate-solid",
+      "file": "rate-solid.svg",
+      "path": "/icons/clickons/rate-solid.svg",
+      "style": "solid",
+      "sourceName": "rate_solid",
+      "node": "164:334",
+      "paths": 1
+    },
+    {
+      "name": "read",
+      "file": "read.svg",
+      "path": "/icons/clickons/read.svg",
+      "style": "outline",
+      "sourceName": "Read",
+      "node": "172:142",
+      "paths": 2
+    },
+    {
+      "name": "read-solid",
+      "file": "read-solid.svg",
+      "path": "/icons/clickons/read-solid.svg",
+      "style": "solid",
+      "sourceName": "Read_solid",
+      "node": "172:158",
+      "paths": 2
+    },
+    {
+      "name": "receipt",
+      "file": "receipt.svg",
+      "path": "/icons/clickons/receipt.svg",
+      "style": "outline",
+      "sourceName": "Receipt",
+      "node": "178:1753",
+      "paths": 2
+    },
+    {
+      "name": "receipt-solid",
+      "file": "receipt-solid.svg",
+      "path": "/icons/clickons/receipt-solid.svg",
+      "style": "solid",
+      "sourceName": "Receipt_solid",
+      "node": "178:1765",
+      "paths": 2
+    },
+    {
+      "name": "reflect",
+      "file": "reflect.svg",
+      "path": "/icons/clickons/reflect.svg",
+      "style": "outline",
+      "sourceName": "Reflect",
+      "node": "178:321",
+      "paths": 5
+    },
+    {
+      "name": "reflect-solid",
+      "file": "reflect-solid.svg",
+      "path": "/icons/clickons/reflect-solid.svg",
+      "style": "solid",
+      "sourceName": "Reflect_solid",
+      "node": "178:337",
+      "paths": 5
+    },
+    {
+      "name": "rewind",
+      "file": "rewind.svg",
+      "path": "/icons/clickons/rewind.svg",
+      "style": "outline",
+      "sourceName": "Rewind",
+      "node": "164:397",
+      "paths": 2
+    },
+    {
+      "name": "rewind-solid",
+      "file": "rewind-solid.svg",
+      "path": "/icons/clickons/rewind-solid.svg",
+      "style": "solid",
+      "sourceName": "Rewind_solid",
+      "node": "164:412",
+      "paths": 2
+    },
+    {
+      "name": "right-align",
+      "file": "right-align.svg",
+      "path": "/icons/clickons/right-align.svg",
+      "style": "outline",
+      "sourceName": "Right align",
+      "node": "175:236",
+      "paths": 4
+    },
+    {
+      "name": "right-align-solid",
+      "file": "right-align-solid.svg",
+      "path": "/icons/clickons/right-align-solid.svg",
+      "style": "solid",
+      "sourceName": "Right align_solid",
+      "node": "175:252",
+      "paths": 4
+    },
+    {
+      "name": "right-indent",
+      "file": "right-indent.svg",
+      "path": "/icons/clickons/right-indent.svg",
+      "style": "outline",
+      "sourceName": "Right indent",
+      "node": "175:239",
+      "paths": 5
+    },
+    {
+      "name": "right-indent-solid",
+      "file": "right-indent-solid.svg",
+      "path": "/icons/clickons/right-indent-solid.svg",
+      "style": "solid",
+      "sourceName": "Right indent_solid",
+      "node": "175:255",
+      "paths": 5
+    },
+    {
+      "name": "rotate",
+      "file": "rotate.svg",
+      "path": "/icons/clickons/rotate.svg",
+      "style": "outline",
+      "sourceName": "Rotate",
+      "node": "178:322",
+      "paths": 4
+    },
+    {
+      "name": "rotate-solid",
+      "file": "rotate-solid.svg",
+      "path": "/icons/clickons/rotate-solid.svg",
+      "style": "solid",
+      "sourceName": "Rotate_solid",
+      "node": "178:338",
+      "paths": 4
+    },
+    {
+      "name": "route",
+      "file": "route.svg",
+      "path": "/icons/clickons/route.svg",
+      "style": "outline",
+      "sourceName": "Route",
+      "node": "171:111",
+      "paths": 3
+    },
+    {
+      "name": "route-solid",
+      "file": "route-solid.svg",
+      "path": "/icons/clickons/route-solid.svg",
+      "style": "solid",
+      "sourceName": "Route_solid",
+      "node": "178:1738",
+      "paths": 3
+    },
+    {
+      "name": "ruler",
+      "file": "ruler.svg",
+      "path": "/icons/clickons/ruler.svg",
+      "style": "outline",
+      "sourceName": "Ruler",
+      "node": "173:177",
+      "paths": 1
+    },
+    {
+      "name": "ruler-solid",
+      "file": "ruler-solid.svg",
+      "path": "/icons/clickons/ruler-solid.svg",
+      "style": "solid",
+      "sourceName": "Ruler_solid",
+      "node": "173:192",
+      "paths": 4
+    },
+    {
+      "name": "safe",
+      "file": "safe.svg",
+      "path": "/icons/clickons/safe.svg",
+      "style": "outline",
+      "sourceName": "Safe",
+      "node": "178:1754",
+      "paths": 5
+    },
+    {
+      "name": "safe-solid",
+      "file": "safe-solid.svg",
+      "path": "/icons/clickons/safe-solid.svg",
+      "style": "solid",
+      "sourceName": "Safe_solid",
+      "node": "178:1766",
+      "paths": 5
+    },
+    {
+      "name": "save-file",
+      "file": "save-file.svg",
+      "path": "/icons/clickons/save-file.svg",
+      "style": "outline",
+      "sourceName": "Save file",
+      "node": "168:441",
+      "paths": 1
+    },
+    {
+      "name": "save-file-solid",
+      "file": "save-file-solid.svg",
+      "path": "/icons/clickons/save-file-solid.svg",
+      "style": "solid",
+      "sourceName": "Save file_solid",
+      "node": "168:458",
+      "paths": 2
+    },
+    {
+      "name": "scale",
+      "file": "scale.svg",
+      "path": "/icons/clickons/scale.svg",
+      "style": "outline",
+      "sourceName": "Scale",
+      "node": "178:317",
+      "paths": 6
+    },
+    {
+      "name": "scale-solid",
+      "file": "scale-solid.svg",
+      "path": "/icons/clickons/scale-solid.svg",
+      "style": "solid",
+      "sourceName": "Scale_solid",
+      "node": "178:333",
+      "paths": 6
+    },
+    {
+      "name": "scan",
+      "file": "scan.svg",
+      "path": "/icons/clickons/scan.svg",
+      "style": "outline",
+      "sourceName": "Scan",
+      "node": "178:401",
+      "paths": 6
+    },
+    {
+      "name": "scan-solid",
+      "file": "scan-solid.svg",
+      "path": "/icons/clickons/scan-solid.svg",
+      "style": "solid",
+      "sourceName": "Scan_solid",
+      "node": "178:413",
+      "paths": 6
+    },
+    {
+      "name": "search-file",
+      "file": "search-file.svg",
+      "path": "/icons/clickons/search-file.svg",
+      "style": "outline",
+      "sourceName": "Search file",
+      "node": "168:438",
+      "paths": 3
+    },
+    {
+      "name": "search-file-solid",
+      "file": "search-file-solid.svg",
+      "path": "/icons/clickons/search-file-solid.svg",
+      "style": "solid",
+      "sourceName": "Search file_solid",
+      "node": "168:455",
+      "paths": 2
+    },
+    {
+      "name": "search-folder",
+      "file": "search-folder.svg",
+      "path": "/icons/clickons/search-folder.svg",
+      "style": "outline",
+      "sourceName": "Search folder",
+      "node": "168:432",
+      "paths": 3
+    },
+    {
+      "name": "search-folder-solid",
+      "file": "search-folder-solid.svg",
+      "path": "/icons/clickons/search-folder-solid.svg",
+      "style": "solid",
+      "sourceName": "Search folder_solid ",
+      "node": "168:449",
+      "paths": 2
+    },
+    {
+      "name": "secure",
+      "file": "secure.svg",
+      "path": "/icons/clickons/secure.svg",
+      "style": "outline",
+      "sourceName": "Secure",
+      "node": "174:222",
+      "paths": 2
+    },
+    {
+      "name": "secure-2",
+      "file": "secure-2.svg",
+      "path": "/icons/clickons/secure-2.svg",
+      "style": "outline",
+      "sourceName": "Secure",
+      "node": "174:210",
+      "paths": 2
+    },
+    {
+      "name": "send",
+      "file": "send.svg",
+      "path": "/icons/clickons/send.svg",
+      "style": "outline",
+      "sourceName": "Send",
+      "node": "172:143",
+      "paths": 1
+    },
+    {
+      "name": "send-solid",
+      "file": "send-solid.svg",
+      "path": "/icons/clickons/send-solid.svg",
+      "style": "solid",
+      "sourceName": "Send_solid",
+      "node": "172:159",
+      "paths": 1
+    },
+    {
+      "name": "settings",
+      "file": "settings.svg",
+      "path": "/icons/clickons/settings.svg",
+      "style": "outline",
+      "sourceName": "Settings",
+      "node": "164:355",
+      "paths": 1,
+      "nativeSize": "24x26"
+    },
+    {
+      "name": "settings-solid",
+      "file": "settings-solid.svg",
+      "path": "/icons/clickons/settings-solid.svg",
+      "style": "solid",
+      "sourceName": "Settings_solid",
+      "node": "164:378",
+      "paths": 1
+    },
+    {
+      "name": "share",
+      "file": "share.svg",
+      "path": "/icons/clickons/share.svg",
+      "style": "outline",
+      "sourceName": "Share",
+      "node": "172:149",
+      "paths": 1,
+      "nativeSize": "26x24"
+    },
+    {
+      "name": "share-2",
+      "file": "share-2.svg",
+      "path": "/icons/clickons/share-2.svg",
+      "style": "outline",
+      "sourceName": "Share",
+      "node": "172:153",
+      "paths": 3
+    },
+    {
+      "name": "share-solid",
+      "file": "share-solid.svg",
+      "path": "/icons/clickons/share-solid.svg",
+      "style": "solid",
+      "sourceName": "Share_solid",
+      "node": "172:165",
+      "paths": 1
+    },
+    {
+      "name": "share-solid-2",
+      "file": "share-solid-2.svg",
+      "path": "/icons/clickons/share-solid-2.svg",
+      "style": "solid",
+      "sourceName": "Share_solid",
+      "node": "172:169",
+      "paths": 3
+    },
+    {
+      "name": "shopping-bag",
+      "file": "shopping-bag.svg",
+      "path": "/icons/clickons/shopping-bag.svg",
+      "style": "outline",
+      "sourceName": "Shopping bag",
+      "node": "178:1747",
+      "paths": 2
+    },
+    {
+      "name": "shopping-bag-solid",
+      "file": "shopping-bag-solid.svg",
+      "path": "/icons/clickons/shopping-bag-solid.svg",
+      "style": "solid",
+      "sourceName": "Shopping bag_solid",
+      "node": "178:1759",
+      "paths": 2
+    },
+    {
+      "name": "sign-in",
+      "file": "sign-in.svg",
+      "path": "/icons/clickons/sign-in.svg",
+      "style": "outline",
+      "sourceName": "sign in",
+      "node": "164:322",
+      "paths": 3
+    },
+    {
+      "name": "sign-in-solid",
+      "file": "sign-in-solid.svg",
+      "path": "/icons/clickons/sign-in-solid.svg",
+      "style": "solid",
+      "sourceName": "sign in_solid",
+      "node": "164:344",
+      "paths": 3
+    },
+    {
+      "name": "snow",
+      "file": "snow.svg",
+      "path": "/icons/clickons/snow.svg",
+      "style": "outline",
+      "sourceName": "Snow",
+      "node": "178:367",
+      "paths": 1
+    },
+    {
+      "name": "snow-2",
+      "file": "snow-2.svg",
+      "path": "/icons/clickons/snow-2.svg",
+      "style": "outline",
+      "sourceName": "Snow",
+      "node": "178:373",
+      "paths": 6
+    },
+    {
+      "name": "snow-solid",
+      "file": "snow-solid.svg",
+      "path": "/icons/clickons/snow-solid.svg",
+      "style": "solid",
+      "sourceName": "Snow_solid",
+      "node": "178:389",
+      "paths": 6
+    },
+    {
+      "name": "snow-solid-2",
+      "file": "snow-solid-2.svg",
+      "path": "/icons/clickons/snow-solid-2.svg",
+      "style": "solid",
+      "sourceName": "Snow_solid",
+      "node": "178:383",
+      "paths": 1
+    },
+    {
+      "name": "speaker",
+      "file": "speaker.svg",
+      "path": "/icons/clickons/speaker.svg",
+      "style": "outline",
+      "sourceName": "Speaker",
+      "node": "172:148",
+      "paths": 2
+    },
+    {
+      "name": "speaker-solid",
+      "file": "speaker-solid.svg",
+      "path": "/icons/clickons/speaker-solid.svg",
+      "style": "solid",
+      "sourceName": "Speaker_solid",
+      "node": "172:164",
+      "paths": 2
+    },
+    {
+      "name": "speakers",
+      "file": "speakers.svg",
+      "path": "/icons/clickons/speakers.svg",
+      "style": "outline",
+      "sourceName": "Speakers",
+      "node": "164:403",
+      "paths": 3
+    },
+    {
+      "name": "speakers-solid",
+      "file": "speakers-solid.svg",
+      "path": "/icons/clickons/speakers-solid.svg",
+      "style": "solid",
+      "sourceName": "Speakers_solid",
+      "node": "164:418",
+      "paths": 3
+    },
+    {
+      "name": "stand",
+      "file": "stand.svg",
+      "path": "/icons/clickons/stand.svg",
+      "style": "outline",
+      "sourceName": "Stand",
+      "node": "173:178",
+      "paths": 1
+    },
+    {
+      "name": "stand-2",
+      "file": "stand-2.svg",
+      "path": "/icons/clickons/stand-2.svg",
+      "style": "outline",
+      "sourceName": "Stand",
+      "node": "173:193",
+      "paths": 1
+    },
+    {
+      "name": "stars",
+      "file": "stars.svg",
+      "path": "/icons/clickons/stars.svg",
+      "style": "outline",
+      "sourceName": "Stars",
+      "node": "178:375",
+      "paths": 2
+    },
+    {
+      "name": "stars-solid",
+      "file": "stars-solid.svg",
+      "path": "/icons/clickons/stars-solid.svg",
+      "style": "solid",
+      "sourceName": "Stars_solid",
+      "node": "178:391",
+      "paths": 2
+    },
+    {
+      "name": "sticker",
+      "file": "sticker.svg",
+      "path": "/icons/clickons/sticker.svg",
+      "style": "outline",
+      "sourceName": "sticker",
+      "node": "164:323",
+      "paths": 1
+    },
+    {
+      "name": "sticker-solid",
+      "file": "sticker-solid.svg",
+      "path": "/icons/clickons/sticker-solid.svg",
+      "style": "solid",
+      "sourceName": "sticker_solid",
+      "node": "164:345",
+      "paths": 2
+    },
+    {
+      "name": "stop",
+      "file": "stop.svg",
+      "path": "/icons/clickons/stop.svg",
+      "style": "outline",
+      "sourceName": "Stop",
+      "node": "164:396",
+      "paths": 1
+    },
+    {
+      "name": "stop-solid",
+      "file": "stop-solid.svg",
+      "path": "/icons/clickons/stop-solid.svg",
+      "style": "solid",
+      "sourceName": "Stop_solid",
+      "node": "164:411",
+      "paths": 1
+    },
+    {
+      "name": "storage",
+      "file": "storage.svg",
+      "path": "/icons/clickons/storage.svg",
+      "style": "outline",
+      "sourceName": "Storage",
+      "node": "174:207",
+      "paths": 3
+    },
+    {
+      "name": "storage-solid",
+      "file": "storage-solid.svg",
+      "path": "/icons/clickons/storage-solid.svg",
+      "style": "solid",
+      "sourceName": "Storage_solid",
+      "node": "174:219",
+      "paths": 4
+    },
+    {
+      "name": "store",
+      "file": "store.svg",
+      "path": "/icons/clickons/store.svg",
+      "style": "outline",
+      "sourceName": "Store",
+      "node": "178:1752",
+      "paths": 1
+    },
+    {
+      "name": "store-solid",
+      "file": "store-solid.svg",
+      "path": "/icons/clickons/store-solid.svg",
+      "style": "solid",
+      "sourceName": "Store_solid",
+      "node": "178:1764",
+      "paths": 2
+    },
+    {
+      "name": "strikethrough",
+      "file": "strikethrough.svg",
+      "path": "/icons/clickons/strikethrough.svg",
+      "style": "outline",
+      "sourceName": "Strikethrough",
+      "node": "175:231",
+      "paths": 2
+    },
+    {
+      "name": "strikethrough-solid",
+      "file": "strikethrough-solid.svg",
+      "path": "/icons/clickons/strikethrough-solid.svg",
+      "style": "solid",
+      "sourceName": "Strikethrough_solid",
+      "node": "175:247",
+      "paths": 2
+    },
+    {
+      "name": "sun",
+      "file": "sun.svg",
+      "path": "/icons/clickons/sun.svg",
+      "style": "outline",
+      "sourceName": "Sun",
+      "node": "178:363",
+      "paths": 9
+    },
+    {
+      "name": "sun-solid",
+      "file": "sun-solid.svg",
+      "path": "/icons/clickons/sun-solid.svg",
+      "style": "solid",
+      "sourceName": "Sun_solid",
+      "node": "178:379",
+      "paths": 9
+    },
+    {
+      "name": "sunset",
+      "file": "sunset.svg",
+      "path": "/icons/clickons/sunset.svg",
+      "style": "outline",
+      "sourceName": "Sunset",
+      "node": "178:376",
+      "paths": 5
+    },
+    {
+      "name": "sunset-solid",
+      "file": "sunset-solid.svg",
+      "path": "/icons/clickons/sunset-solid.svg",
+      "style": "solid",
+      "sourceName": "Sunset_solid",
+      "node": "178:392",
+      "paths": 5
+    },
+    {
+      "name": "switch",
+      "file": "switch.svg",
+      "path": "/icons/clickons/switch.svg",
+      "style": "outline",
+      "sourceName": "Switch",
+      "node": "164:366",
+      "paths": 2
+    },
+    {
+      "name": "switch-solid",
+      "file": "switch-solid.svg",
+      "path": "/icons/clickons/switch-solid.svg",
+      "style": "solid",
+      "sourceName": "Switch_solid",
+      "node": "164:388",
+      "paths": 2
+    },
+    {
+      "name": "temperature",
+      "file": "temperature.svg",
+      "path": "/icons/clickons/temperature.svg",
+      "style": "outline",
+      "sourceName": "Temperature",
+      "node": "178:366",
+      "paths": 2
+    },
+    {
+      "name": "temperature-solid",
+      "file": "temperature-solid.svg",
+      "path": "/icons/clickons/temperature-solid.svg",
+      "style": "solid",
+      "sourceName": "Temperature_solid",
+      "node": "178:382",
+      "paths": 2
+    },
+    {
+      "name": "text",
+      "file": "text.svg",
+      "path": "/icons/clickons/text.svg",
+      "style": "outline",
+      "sourceName": "Text",
+      "node": "178:348",
+      "paths": 5
+    },
+    {
+      "name": "text-2",
+      "file": "text-2.svg",
+      "path": "/icons/clickons/text-2.svg",
+      "style": "outline",
+      "sourceName": "Text",
+      "node": "175:227",
+      "paths": 1
+    },
+    {
+      "name": "text-block",
+      "file": "text-block.svg",
+      "path": "/icons/clickons/text-block.svg",
+      "style": "outline",
+      "sourceName": "Text block",
+      "node": "175:242",
+      "paths": 2
+    },
+    {
+      "name": "text-block-solid",
+      "file": "text-block-solid.svg",
+      "path": "/icons/clickons/text-block-solid.svg",
+      "style": "solid",
+      "sourceName": "Text block_solid",
+      "node": "175:258",
+      "paths": 2
+    },
+    {
+      "name": "text-solid",
+      "file": "text-solid.svg",
+      "path": "/icons/clickons/text-solid.svg",
+      "style": "solid",
+      "sourceName": "Text_solid",
+      "node": "175:243",
+      "paths": 1
+    },
+    {
+      "name": "text-solid-2",
+      "file": "text-solid-2.svg",
+      "path": "/icons/clickons/text-solid-2.svg",
+      "style": "solid",
+      "sourceName": "Text_solid",
+      "node": "178:358",
+      "paths": 5
+    },
+    {
+      "name": "thunder",
+      "file": "thunder.svg",
+      "path": "/icons/clickons/thunder.svg",
+      "style": "outline",
+      "sourceName": "Thunder",
+      "node": "178:372",
+      "paths": 2
+    },
+    {
+      "name": "thunder-solid",
+      "file": "thunder-solid.svg",
+      "path": "/icons/clickons/thunder-solid.svg",
+      "style": "solid",
+      "sourceName": "Thunder_solid",
+      "node": "178:388",
+      "paths": 1
+    },
+    {
+      "name": "time",
+      "file": "time.svg",
+      "path": "/icons/clickons/time.svg",
+      "style": "outline",
+      "sourceName": "Time",
+      "node": "178:426",
+      "paths": 2
+    },
+    {
+      "name": "time-solid",
+      "file": "time-solid.svg",
+      "path": "/icons/clickons/time-solid.svg",
+      "style": "solid",
+      "sourceName": "Time_solid",
+      "node": "178:445",
+      "paths": 2
+    },
+    {
+      "name": "time-solid-2",
+      "file": "time-solid-2.svg",
+      "path": "/icons/clickons/time-solid-2.svg",
+      "style": "solid",
+      "sourceName": "time_solid",
+      "node": "164:346",
+      "paths": 1
+    },
+    {
+      "name": "transform",
+      "file": "transform.svg",
+      "path": "/icons/clickons/transform.svg",
+      "style": "outline",
+      "sourceName": "Transform",
+      "node": "178:311",
+      "paths": 2
+    },
+    {
+      "name": "transform-solid",
+      "file": "transform-solid.svg",
+      "path": "/icons/clickons/transform-solid.svg",
+      "style": "solid",
+      "sourceName": "Transform_solid",
+      "node": "178:327",
+      "paths": 2
+    },
+    {
+      "name": "trash",
+      "file": "trash.svg",
+      "path": "/icons/clickons/trash.svg",
+      "style": "outline",
+      "sourceName": "Trash",
+      "node": "164:363",
+      "paths": 1
+    },
+    {
+      "name": "trash-solid",
+      "file": "trash-solid.svg",
+      "path": "/icons/clickons/trash-solid.svg",
+      "style": "solid",
+      "sourceName": "Trash_solid",
+      "node": "164:385",
+      "paths": 4
+    },
+    {
+      "name": "umbrella",
+      "file": "umbrella.svg",
+      "path": "/icons/clickons/umbrella.svg",
+      "style": "outline",
+      "sourceName": "Umbrella",
+      "node": "178:369",
+      "paths": 1
+    },
+    {
+      "name": "umbrella-solid",
+      "file": "umbrella-solid.svg",
+      "path": "/icons/clickons/umbrella-solid.svg",
+      "style": "solid",
+      "sourceName": "Umbrella_solid",
+      "node": "178:385",
+      "paths": 1
+    },
+    {
+      "name": "underline",
+      "file": "underline.svg",
+      "path": "/icons/clickons/underline.svg",
+      "style": "outline",
+      "sourceName": "Underline",
+      "node": "175:230",
+      "paths": 2
+    },
+    {
+      "name": "underline-solid",
+      "file": "underline-solid.svg",
+      "path": "/icons/clickons/underline-solid.svg",
+      "style": "solid",
+      "sourceName": "Underline_solid",
+      "node": "175:246",
+      "paths": 2
+    },
+    {
+      "name": "unlock",
+      "file": "unlock.svg",
+      "path": "/icons/clickons/unlock.svg",
+      "style": "outline",
+      "sourceName": "Unlock",
+      "node": "178:429",
+      "paths": 2
+    },
+    {
+      "name": "unlock-solid",
+      "file": "unlock-solid.svg",
+      "path": "/icons/clickons/unlock-solid.svg",
+      "style": "solid",
+      "sourceName": "Unlock_solid",
+      "node": "178:448",
+      "paths": 2
+    },
+    {
+      "name": "unsecure",
+      "file": "unsecure.svg",
+      "path": "/icons/clickons/unsecure.svg",
+      "style": "outline",
+      "sourceName": "Unsecure",
+      "node": "174:211",
+      "paths": 2
+    },
+    {
+      "name": "unsecure-solid",
+      "file": "unsecure-solid.svg",
+      "path": "/icons/clickons/unsecure-solid.svg",
+      "style": "solid",
+      "sourceName": "Unsecure_solid",
+      "node": "174:223",
+      "paths": 2
+    },
+    {
+      "name": "upload",
+      "file": "upload.svg",
+      "path": "/icons/clickons/upload.svg",
+      "style": "outline",
+      "sourceName": "upload",
+      "node": "164:331",
+      "paths": 1
+    },
+    {
+      "name": "upload-solid",
+      "file": "upload-solid.svg",
+      "path": "/icons/clickons/upload-solid.svg",
+      "style": "solid",
+      "sourceName": "upload_solid",
+      "node": "164:352",
+      "paths": 1
+    },
+    {
+      "name": "user",
+      "file": "user.svg",
+      "path": "/icons/clickons/user.svg",
+      "style": "outline",
+      "sourceName": "User",
+      "node": "178:395",
+      "paths": 1
+    },
+    {
+      "name": "user-2",
+      "file": "user-2.svg",
+      "path": "/icons/clickons/user-2.svg",
+      "style": "outline",
+      "sourceName": "User",
+      "node": "178:396",
+      "paths": 2
+    },
+    {
+      "name": "user-solid",
+      "file": "user-solid.svg",
+      "path": "/icons/clickons/user-solid.svg",
+      "style": "solid",
+      "sourceName": "User_solid",
+      "node": "178:407",
+      "paths": 1
+    },
+    {
+      "name": "user-solid-2",
+      "file": "user-solid-2.svg",
+      "path": "/icons/clickons/user-solid-2.svg",
+      "style": "solid",
+      "sourceName": "User_solid",
+      "node": "178:408",
+      "paths": 1
+    },
+    {
+      "name": "users",
+      "file": "users.svg",
+      "path": "/icons/clickons/users.svg",
+      "style": "outline",
+      "sourceName": "Users",
+      "node": "178:402",
+      "paths": 2
+    },
+    {
+      "name": "users-2",
+      "file": "users-2.svg",
+      "path": "/icons/clickons/users-2.svg",
+      "style": "outline",
+      "sourceName": "Users",
+      "node": "178:403",
+      "paths": 3
+    },
+    {
+      "name": "users-solid",
+      "file": "users-solid.svg",
+      "path": "/icons/clickons/users-solid.svg",
+      "style": "solid",
+      "sourceName": "Users_solid",
+      "node": "178:414",
+      "paths": 2
+    },
+    {
+      "name": "users-solid-2",
+      "file": "users-solid-2.svg",
+      "path": "/icons/clickons/users-solid-2.svg",
+      "style": "solid",
+      "sourceName": "Users_solid",
+      "node": "178:415",
+      "paths": 3
+    },
+    {
+      "name": "vertical-align",
+      "file": "vertical-align.svg",
+      "path": "/icons/clickons/vertical-align.svg",
+      "style": "outline",
+      "sourceName": "Vertical align",
+      "node": "178:324",
+      "paths": 2
+    },
+    {
+      "name": "vertical-align-bottom",
+      "file": "vertical-align-bottom.svg",
+      "path": "/icons/clickons/vertical-align-bottom.svg",
+      "style": "outline",
+      "sourceName": "Vertical align bottom",
+      "node": "178:325",
+      "paths": 2
+    },
+    {
+      "name": "vertical-align-bottom-solid",
+      "file": "vertical-align-bottom-solid.svg",
+      "path": "/icons/clickons/vertical-align-bottom-solid.svg",
+      "style": "solid",
+      "sourceName": "Vertical align bottom_solid",
+      "node": "178:341",
+      "paths": 2
+    },
+    {
+      "name": "vertical-align-solid",
+      "file": "vertical-align-solid.svg",
+      "path": "/icons/clickons/vertical-align-solid.svg",
+      "style": "solid",
+      "sourceName": "Vertical align_solid",
+      "node": "178:340",
+      "paths": 2
+    },
+    {
+      "name": "video",
+      "file": "video.svg",
+      "path": "/icons/clickons/video.svg",
+      "style": "outline",
+      "sourceName": "Video",
+      "node": "164:405",
+      "paths": 1
+    },
+    {
+      "name": "video-off",
+      "file": "video-off.svg",
+      "path": "/icons/clickons/video-off.svg",
+      "style": "outline",
+      "sourceName": "Video off",
+      "node": "164:406",
+      "paths": 1
+    },
+    {
+      "name": "video-off-solid",
+      "file": "video-off-solid.svg",
+      "path": "/icons/clickons/video-off-solid.svg",
+      "style": "solid",
+      "sourceName": "Video off_solid",
+      "node": "164:421",
+      "paths": 3
+    },
+    {
+      "name": "video-solid",
+      "file": "video-solid.svg",
+      "path": "/icons/clickons/video-solid.svg",
+      "style": "solid",
+      "sourceName": "Video_solid",
+      "node": "164:420",
+      "paths": 2
+    },
+    {
+      "name": "visibile",
+      "file": "visibile.svg",
+      "path": "/icons/clickons/visibile.svg",
+      "style": "outline",
+      "sourceName": "visibile",
+      "node": "164:314",
+      "paths": 2
+    },
+    {
+      "name": "visible-solid",
+      "file": "visible-solid.svg",
+      "path": "/icons/clickons/visible-solid.svg",
+      "style": "solid",
+      "sourceName": "visible_solid",
+      "node": "164:336",
+      "paths": 2
+    },
+    {
+      "name": "volume",
+      "file": "volume.svg",
+      "path": "/icons/clickons/volume.svg",
+      "style": "outline",
+      "sourceName": "Volume",
+      "node": "164:399",
+      "paths": 3
+    },
+    {
+      "name": "volume-solid",
+      "file": "volume-solid.svg",
+      "path": "/icons/clickons/volume-solid.svg",
+      "style": "solid",
+      "sourceName": "Volume_solid",
+      "node": "164:414",
+      "paths": 3
+    },
+    {
+      "name": "wallet",
+      "file": "wallet.svg",
+      "path": "/icons/clickons/wallet.svg",
+      "style": "outline",
+      "sourceName": "Wallet",
+      "node": "178:1746",
+      "paths": 1
+    },
+    {
+      "name": "wallet-solid",
+      "file": "wallet-solid.svg",
+      "path": "/icons/clickons/wallet-solid.svg",
+      "style": "solid",
+      "sourceName": "Wallet_solid",
+      "node": "178:1758",
+      "paths": 2
+    },
+    {
+      "name": "wifi",
+      "file": "wifi.svg",
+      "path": "/icons/clickons/wifi.svg",
+      "style": "outline",
+      "sourceName": "WIFI",
+      "node": "178:431",
+      "paths": 4
+    },
+    {
+      "name": "wifi-solid",
+      "file": "wifi-solid.svg",
+      "path": "/icons/clickons/wifi-solid.svg",
+      "style": "solid",
+      "sourceName": "WIFI_solid",
+      "node": "178:450",
+      "paths": 4
+    },
+    {
+      "name": "wind",
+      "file": "wind.svg",
+      "path": "/icons/clickons/wind.svg",
+      "style": "outline",
+      "sourceName": "Wind",
+      "node": "178:370",
+      "paths": 3
+    },
+    {
+      "name": "wind-solid",
+      "file": "wind-solid.svg",
+      "path": "/icons/clickons/wind-solid.svg",
+      "style": "solid",
+      "sourceName": "Wind_solid",
+      "node": "178:386",
+      "paths": 3
+    },
+    {
+      "name": "word-file",
+      "file": "word-file.svg",
+      "path": "/icons/clickons/word-file.svg",
+      "style": "outline",
+      "sourceName": "Word file",
+      "node": "168:439",
+      "paths": 3
+    },
+    {
+      "name": "word-file-solid",
+      "file": "word-file-solid.svg",
+      "path": "/icons/clickons/word-file-solid.svg",
+      "style": "solid",
+      "sourceName": "Word file_solid",
+      "node": "168:456",
+      "paths": 3
+    },
+    {
+      "name": "zoom",
+      "file": "zoom.svg",
+      "path": "/icons/clickons/zoom.svg",
+      "style": "outline",
+      "sourceName": "Zoom",
+      "node": "178:347",
+      "paths": 1
+    },
+    {
+      "name": "zoom-solid",
+      "file": "zoom-solid.svg",
+      "path": "/icons/clickons/zoom-solid.svg",
+      "style": "solid",
+      "sourceName": "Zoom_solid",
+      "node": "178:357",
+      "paths": 1
+    }
+  ]
+}
