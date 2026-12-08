@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.next-*/
+.output/
+.wxt/
+dist/
+data/
+*.db
+*.db-shm
+*.db-wal
+.env*
+!.env.example
+.DS_Store
+*.tsbuildinfo

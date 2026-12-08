@@ -1,0 +1,52 @@
+services:
+  - type: web
+    name: pond
+    runtime: node
+    plan: starter
+    numInstances: 1
+    autoDeploy: true
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @pinboard/web build
+    startCommand: pnpm --filter @pinboard/web start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_PATH
+        value: /data/pinboard.db
+      # Bearer-token auth; keep "*" for Chrome/Firefox extension clients until you pin origins.
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_SESSION_SECRET
+        sync: false
+      # Better Auth: set the deployed URL, a 32+ byte secret, and provider credentials.
+      - key: BETTER_AUTH_URL
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # WebAuthn RP ID must match the deployed hostname (no scheme or port).
+      - key: WEBAUTHN_RP_ID
+        sync: false
+      - key: WEBAUTHN_RP_NAME
+        value: pond
+      - key: WEBAUTHN_ORIGIN
+        sync: false
+      - key: NEXT_TELEMETRY_DISABLED
+        value: 1
+      - key: NODE_VERSION
+        value: 22
+    disk:
+      name: pond-data
+      mountPath: /data
+      sizeGB: 1
