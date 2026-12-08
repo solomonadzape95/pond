@@ -719,9 +719,22 @@ describe("account lifecycle", () => {
     );
     expect(devicesAsDevice.status).toBe(401);
 
+    // Devices may read their own board's opaque wraps, but never write them.
     const keysAsDevice = await keysRoute.GET(
       request("GET", "/api/ponds/keys", { token: issued.token }),
     );
-    expect(keysAsDevice.status).toBe(401);
+    expect(keysAsDevice.status).toBe(200);
+    expect(((await keysAsDevice.json()) as { boardId: string }).boardId).toBe(pond.id);
+
+    const putAsDevice = await keysRoute.PUT(
+      request("PUT", "/api/ponds/keys", { token: issued.token, body: { wraps: [{}] } }),
+    );
+    expect(putAsDevice.status).toBe(401);
+
+    devices.revokeDeviceToken("session_only_user", issued.device.id);
+    const keysAsRevoked = await keysRoute.GET(
+      request("GET", "/api/ponds/keys", { token: issued.token }),
+    );
+    expect(keysAsRevoked.status).toBe(401);
   });
 });

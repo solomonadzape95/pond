@@ -9,7 +9,12 @@ import {
 } from "@/lib/server/http";
 import { keyView, listPondKeys, putPondKeys } from "@/lib/server/keys";
 import { getAccountPond } from "@/lib/server/ponds";
-import { requireUser } from "@/lib/server/principal";
+import {
+  DEVICE_TOKEN_PREFIX,
+  getBearerToken,
+  requireUser,
+  resolvePrincipal,
+} from "@/lib/server/principal";
 import { rateLimit } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";
@@ -27,10 +32,25 @@ const accountPond = (userId: string) => {
   return board;
 };
 
+/**
+ * Reads the wrapped keys for the account pond. A board-scoped device token may
+ * read (never write) the wraps of its own board, so a connected extension can
+ * unwrap the DEK locally with the recovery code. Wraps are opaque ciphertext.
+ */
 export const GET = (request: Request) =>
   handle(async () => {
-    const userId = await requireUser(request);
-    const board = accountPond(userId);
+    const token = getBearerToken(request);
+    let board: ReturnType<typeof accountPond>;
+    if (token?.startsWith(DEVICE_TOKEN_PREFIX)) {
+      const principal = await resolvePrincipal(request);
+      if (!principal || principal.kind !== "device") throw new HttpError(401, "unauthorized");
+      board = accountPond(principal.userId);
+      if (board.id !== principal.boardId) {
+        throw new HttpError(403, "device token is scoped to another board");
+      }
+    } else {
+      board = accountPond(await requireUser(request));
+    }
     const keys = listPondKeys(board.id);
     return json({ boardId: board.id, keyVersion: board.key_version, keys: keys.map(keyView) });
   });
