@@ -11,3 +11,4 @@ export * from "./graph";
 export * from "./store";
 export * from "./merge";
 export * from "./sync";
+export * from "./keyring";
