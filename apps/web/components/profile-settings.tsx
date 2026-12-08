@@ -14,6 +14,7 @@ import {
   type ThemeId,
 } from "@/lib/client/theme";
 import { AppNameField } from "./app-name-field";
+import { DevicesSection } from "./devices-section";
 import { Clickon } from "./icon";
 import type { ProfileSyncKind, ProfileSyncState } from "./profile-view";
 import styles from "./profile-settings.module.css";
@@ -390,6 +391,10 @@ export const ProfileSettings = ({
               : "This is a legacy sync-code pond. The code is the only key; account sign-in does not change it."}
         </p>
       </section>
+
+      {syncKind === "account" && account ? (
+        <DevicesSection index="05" headingId={`${baseId}-devices`} />
+      ) : null}
     </div>
   );
 };

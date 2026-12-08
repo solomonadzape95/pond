@@ -444,3 +444,129 @@
     text-align: left;
   }
 }
+
+/* Devices and account lifecycle ------------------------------------- */
+
+.errorNote {
+  max-width: 62ch;
+  margin: 12px 0 0;
+  color: var(--wall-rose);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.inlineButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: none;
+  color: var(--wall-muted);
+  padding: 2px 0;
+  font-family: var(--wall-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.inlineButton:hover:not(:disabled) {
+  color: var(--wall-ink);
+}
+
+.deviceList {
+  margin: 16px 0 0;
+  border-top: 1px solid var(--wall-line);
+  padding: 0;
+  list-style: none;
+}
+
+.device {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 1px solid var(--wall-line);
+  padding: 10px 0;
+}
+
+.deviceText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.deviceLabel {
+  overflow: hidden;
+  color: var(--wall-ink);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deviceMeta {
+  color: var(--wall-muted);
+  font-family: var(--wall-mono);
+  font-size: 11px;
+}
+
+.deviceConfirm {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.dangerButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--wall-rose);
+  background: var(--wall-rose);
+  color: var(--wall-bg);
+  padding: 9px 13px;
+  font-family: var(--wall-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.dangerButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.inlineButton:focus-visible,
+.dangerButton:focus-visible {
+  outline: 1px solid var(--wall-rose);
+  outline-offset: 2px;
+}
+
+.confirmField {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.confirmInput {
+  min-width: 180px;
+  border: 0;
+  border-bottom: 1px solid var(--wall-line-strong);
+  background: transparent;
+  color: var(--wall-ink);
+  padding: 8px 0;
+  font-family: var(--wall-mono);
+  font-size: 12px;
+}
+
+.confirmInput:focus {
+  border-color: var(--wall-rose);
+  outline: 0;
+}
