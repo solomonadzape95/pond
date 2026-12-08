@@ -282,7 +282,9 @@ export class SyncClient {
     // Session mode relies on the HTTP-only cookie and must never use a bearer
     // header. Device mode is cross-origin and deliberately does not opt into
     // cookie credentials.
-    if (this.auth.mode === "session") init.credentials = "same-origin";
+    // Legacy and device requests omit cookies entirely, so a signed-in browser
+    // can never turn a legacy request into an implicit account claim.
+    init.credentials = this.auth.mode === "session" ? "same-origin" : "omit";
     return init;
   }
 
@@ -315,6 +317,9 @@ export class SyncClient {
         method: "PUT",
         headers: jsonHeaders,
         body: JSON.stringify({ authHash }),
+        // Claiming a legacy board is an explicit account action, never a
+        // side effect of syncing while signed in.
+        credentials: "omit",
         signal: signal(),
       });
     } catch (cause) {

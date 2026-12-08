@@ -122,6 +122,7 @@ describe("legacy sync auth", () => {
     await new SyncClient(auth, API_BASE, identity.encryptionKey).register();
 
     expect(bodyOf(callOf(fetchMock).init)).toEqual({ authHash });
+    expect(callOf(fetchMock).init.credentials).toBe("omit");
   });
 
   it("pulls and pushes with the legacy bearer token", async () => {
@@ -138,7 +139,7 @@ describe("legacy sync auth", () => {
     const pull = callOf(fetchMock, 0);
     expect(pull.url).toBe(`${API_BASE}/api/boards/${identity.boardId}/records?sinceSeq=2`);
     expect(headersOf(pull.init).get("authorization")).toBe(`Bearer ${identity.authToken}`);
-    expect(pull.init.credentials).toBeUndefined();
+    expect(pull.init.credentials).toBe("omit");
 
     const push = callOf(fetchMock, 1);
     expect(push.url).toBe(`${API_BASE}/api/boards/${identity.boardId}/records`);
@@ -240,7 +241,7 @@ describe("device sync auth", () => {
     const pull = callOf(fetchMock, 0);
     expect(pull.url).toBe(`${API_BASE}/api/boards/${identity.boardId}/records?sinceSeq=0`);
     expect(headersOf(pull.init).get("authorization")).toBe("Bearer pond_dev_token");
-    expect(pull.init.credentials).toBeUndefined();
+    expect(pull.init.credentials).toBe("omit");
 
     const push = callOf(fetchMock, 1);
     expect(push.init.method).toBe("POST");
