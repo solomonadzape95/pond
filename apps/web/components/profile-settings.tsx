@@ -31,6 +31,7 @@ export type ProfileSettingsProps = {
   onSync: () => Promise<void>;
   onUnlock: () => void;
   onSyncThisPond: () => void;
+  onClaimLegacy: () => Promise<void>;
   onExport: () => void;
 };
 
@@ -70,12 +71,23 @@ export const ProfileSettings = ({
   onSync,
   onUnlock,
   onSyncThisPond,
+  onClaimLegacy,
   onExport,
 }: ProfileSettingsProps) => {
   const baseId = useId();
   const theme = useTheme();
   const grid = useGridPreference();
   const [copied, setCopied] = useState(false);
+  const [claiming, setClaiming] = useState(false);
+
+  const claim = async () => {
+    setClaiming(true);
+    try {
+      await onClaimLegacy();
+    } finally {
+      setClaiming(false);
+    }
+  };
 
   const copy = async () => {
     if (!identity) return;
@@ -231,6 +243,14 @@ export const ProfileSettings = ({
               : "This is a legacy sync-code pond. Treat the code like a password; anyone who has it can open the same drops."}
         </p>
 
+        {syncKind === "legacy" ? (
+          <p className={styles.note}>
+            Moving it into an account keeps every drop and the same encryption key, gives you a
+            recovery code, and lets the extension connect without a sync code. Devices that still
+            use the old code stop syncing until they sign in.
+          </p>
+        ) : null}
+
         {syncKind === "account" ? (
           <>
             <p className={styles.note}>
@@ -284,6 +304,21 @@ export const ProfileSettings = ({
             </button>
           ) : (
             <>
+              {syncKind === "legacy" ? (
+                <button
+                  type="button"
+                  className="wall-button"
+                  onClick={() => void claim()}
+                  disabled={claiming}
+                >
+                  {claiming ? (
+                    <Loader2 size={15} className="spin" />
+                  ) : (
+                    <KeyRound size={15} strokeWidth={1.5} />
+                  )}
+                  {account ? "move into my account" : "sign in to move into an account"}
+                </button>
+              ) : null}
               {locked ? (
                 <button type="button" className="wall-button" onClick={onUnlock}>
                   <KeyRound size={15} strokeWidth={1.5} />

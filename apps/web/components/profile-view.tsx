@@ -27,6 +27,7 @@ type ProfileViewProps = {
   onSync: () => Promise<void>;
   onUnlock: () => void;
   onSyncThisPond: () => void;
+  onClaimLegacy: () => Promise<void>;
   onExport: () => void;
   onSignOut: (() => Promise<void>) | null;
   onOpenPin: (pin: Pin) => void;
@@ -95,6 +96,7 @@ export const ProfileView = ({
   onSync,
   onUnlock,
   onSyncThisPond,
+  onClaimLegacy,
   onExport,
   onSignOut,
   onOpenPin,
@@ -501,6 +503,7 @@ export const ProfileView = ({
             onSync={onSync}
             onUnlock={onUnlock}
             onSyncThisPond={onSyncThisPond}
+            onClaimLegacy={onClaimLegacy}
             onExport={onExport}
           />
         </section>

@@ -1,6 +1,7 @@
 import {
   bytesToBase64Url,
   generatePondDek,
+  hashAuthToken,
   generateRecoveryCode,
   normalizeRecoveryCode,
   unwrapDekWithRecovery,
@@ -10,6 +11,7 @@ import {
 } from "@pinboard/core";
 import {
   ApiError,
+  claimLegacyBoard,
   createPond,
   getAccountPond,
   listPondKeys,
@@ -260,6 +262,68 @@ export const unlockWithRecovery = async (
     "invalid_recovery_code",
     "That recovery code does not unlock this pond.",
   );
+};
+
+/**
+ * Moves a legacy sync-code pond into the signed-in account.
+ *
+ * The legacy sync secret is already 32 random bytes and is the HKDF input for
+ * the board's encryption key, so it becomes the account DEK unchanged and no
+ * record is re-encrypted. A fresh recovery code wraps it; the caller shows
+ * that code once and should then forget the sync code on this device.
+ *
+ * Safe to retry: if the board is already this account's pond, the claim is
+ * skipped. An existing wrap is never replaced, so a retry after a successful
+ * wrap returns `recoveryCode: null`.
+ */
+export const claimLegacyPond = async (
+  localPondId: string,
+  boardId: string,
+  syncSecret: string,
+  authToken: string,
+): Promise<{ boardId: string; dek: string; recoveryCode: string | null; sealed: boolean }> => {
+  requireId(localPondId, "Local pond id");
+  requireId(boardId, "Board id");
+
+  const existing = await getAccountPond();
+  if (existing && existing.id !== boardId) {
+    throw new PondFlowError(
+      "board_mismatch",
+      "This account already has a pond. Merge this pond into it from the pond switcher instead.",
+    );
+  }
+  if (!existing) {
+    try {
+      await claimLegacyBoard(boardId, await hashAuthToken(authToken));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        throw new PondFlowError(
+          "board_mismatch",
+          "This account already has a pond, or the pond belongs to another account.",
+        );
+      }
+      if (error instanceof ApiError && error.status === 401) {
+        throw new PondFlowError("invalid_input", "The sync code no longer matches this pond.");
+      }
+      throw error;
+    }
+  }
+
+  const keys = await listPondKeys();
+  if (keys.boardId !== boardId) {
+    throw new PondFlowError("board_mismatch", "The account pond does not match this pond.");
+  }
+  const hasRecovery = keys.keys.some(
+    (key) => key.kdf === "recovery-hkdf-sha256" && key.revokedAt === null,
+  );
+
+  let recoveryCode: string | null = null;
+  if (!hasRecovery) {
+    recoveryCode = generateRecoveryCode();
+    await putPondKeys([await wrapDekWithRecovery(syncSecret, recoveryCode, boardId)]);
+  }
+  const sealed = await sealDek(localPondId, syncSecret);
+  return { boardId, dek: syncSecret, recoveryCode, sealed };
 };
 
 /** Drops the sealed DEK for one local pond. Other ponds are untouched. */

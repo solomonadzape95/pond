@@ -34,6 +34,7 @@ import { useDocumentTitle } from "@/lib/client/app-name";
 import { ApiError, getAccountPond, listPondKeys, type AccountPond } from "@/lib/client/api";
 import { authClient, useSession } from "@/lib/client/auth-client";
 import {
+  claimLegacyPond,
   createPondKey,
   ensureAccountPond,
   PondFlowError,
@@ -42,7 +43,7 @@ import {
   type CreatedPondKey,
 } from "@/lib/client/pond-flow";
 import { createLocalPond, loadOrNull, writeRegistry } from "@/lib/client/pond-registry";
-import { loadSyncCode, saveSyncCode } from "@/lib/client/storage";
+import { clearSyncCode, loadSyncCode, saveSyncCode } from "@/lib/client/storage";
 import { DropCard } from "./drop-card";
 import { DropLinkForm, type DropLinkInput } from "./drop-link-form";
 import { DropSheet } from "./drop-sheet";
@@ -1603,6 +1604,66 @@ export const PinboardApp = () => {
     }
   }, [rememberUnlocked, refetchSession]);
 
+  /**
+   * Explicitly moves the active legacy sync-code pond into the signed-in
+   * account. Same pond id and pins; the sync secret becomes the account DEK,
+   * a recovery code is shown once, and the sync code is forgotten here.
+   */
+  const claimActiveLegacyPond = useCallback(async (): Promise<void> => {
+    if (!session?.user.id) {
+      setShowLanding(true);
+      return;
+    }
+    const pond = active;
+    const currentIdentity = identityRef.current;
+    if (!isLegacyPond(pond) || !currentIdentity || currentIdentity.boardId !== pond.link.boardId) {
+      showFlash("Open the legacy pond with its sync code first.", "error");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Move this pond into your account? Other browsers and the extension that still use this sync code will stop syncing until they sign in or connect. Your drops are not changed.",
+    );
+    if (!confirmed) return;
+
+    try {
+      const claimed = await claimLegacyPond(
+        pond.id,
+        pond.link.boardId,
+        currentIdentity.syncSecret,
+        currentIdentity.authToken,
+      );
+      const current = registryRef.current;
+      if (!current) throw new Error("The pond registry is unavailable.");
+      const next = linkPondInRegistry(current, pond.id, {
+        mode: "synced",
+        boardId: claimed.boardId,
+        ownerUserId: session.user.id,
+      });
+      await persistRegistry(next);
+      // The code is the old credential and also key material. The recovery
+      // code now protects the same key, so keep no plaintext copy here.
+      clearSyncCode();
+      rememberIdentity(null);
+      syncStoppedRef.current = null;
+      setSyncError(null);
+
+      if (claimed.recoveryCode) {
+        setRecoveryNotice({
+          code: claimed.recoveryCode,
+          dek: claimed.dek,
+          pondId: pond.id,
+          sealed: claimed.sealed,
+        });
+      } else {
+        rememberUnlocked({ pondId: pond.id, dek: claimed.dek });
+        showFlash("This pond is now your account pond.");
+      }
+    } catch (cause) {
+      showFlash(safeMessage(cause, "Could not move this pond into the account."), "error");
+    }
+  }, [active, persistRegistry, rememberIdentity, rememberUnlocked, session, showFlash]);
+
   const requestSyncLocalPond = useCallback(() => {
     if (session?.user.id) {
       void startAccountFlow(session.user.id);
@@ -1970,6 +2031,7 @@ export const PinboardApp = () => {
           onSync={manualSync}
           onUnlock={manualUnlock}
           onSyncThisPond={requestSyncLocalPond}
+          onClaimLegacy={claimActiveLegacyPond}
           onExport={exportBoard}
           onSignOut={session ? signOut : null}
           onOpenPin={openPinFromProfile}

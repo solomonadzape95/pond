@@ -158,6 +158,18 @@ export const createPond = async (name?: string): Promise<AccountPond> => {
   return response.pond;
 };
 
+/**
+ * Claims an unowned legacy board for the signed-in account. `authHash` proves
+ * the caller holds the sync code. After a claim, the legacy bearer stops
+ * working for every device that still uses the code.
+ */
+export const claimLegacyBoard = async (boardId: string, authHash: string): Promise<void> => {
+  await apiFetch<void>(
+    `/api/boards/${encodeURIComponent(boardId)}`,
+    jsonBody("PUT", { authHash }),
+  );
+};
+
 export const listPondKeys = (): Promise<PondKeysResponse> =>
   apiFetch<PondKeysResponse>("/api/ponds/keys");
 
