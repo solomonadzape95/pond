@@ -1,7 +1,7 @@
 "use client";
 
 import type { BoardIdentity, Pond } from "@pinboard/core";
-import { Check, KeyRound, Loader2, RefreshCw } from "lucide-react";
+import { Check, KeyRound, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { relativeTime } from "@/lib/client/format";
@@ -13,6 +13,7 @@ import {
   useTheme,
   type ThemeId,
 } from "@/lib/client/theme";
+import { AccountLifecycleSection } from "./account-lifecycle-section";
 import { AppNameField } from "./app-name-field";
 import { DevicesSection } from "./devices-section";
 import { Clickon } from "./icon";
@@ -32,6 +33,9 @@ export type ProfileSettingsProps = {
   onUnlock: () => void;
   onSyncThisPond: () => void;
   onClaimLegacy: () => Promise<void>;
+  onDeleteLocalCopy: () => Promise<void>;
+  onExportAccount: (() => Promise<void>) | null;
+  onDeleteAccount: (() => Promise<void>) | null;
   onExport: () => void;
 };
 
@@ -72,6 +76,9 @@ export const ProfileSettings = ({
   onUnlock,
   onSyncThisPond,
   onClaimLegacy,
+  onDeleteLocalCopy,
+  onExportAccount,
+  onDeleteAccount,
   onExport,
 }: ProfileSettingsProps) => {
   const baseId = useId();
@@ -366,10 +373,21 @@ export const ProfileSettings = ({
             <Clickon name="download" size={13} />
             export json
           </button>
+          <button
+            type="button"
+            className="wall-button"
+            onClick={() => void onDeleteLocalCopy()}
+          >
+            <Trash2 size={15} strokeWidth={1.5} />
+            {syncKind === "local" ? "delete this pond" : "delete local copy"}
+          </button>
         </div>
         <p className={styles.note}>
-          A plain copy of this device&apos;s drops. It contains no sync code, recovery code, or
-          encryption keys.
+          Export is a plain copy of this device&apos;s drops. It contains no sync code, recovery
+          code, or encryption keys.{" "}
+          {syncKind === "local"
+            ? "Deleting a local pond removes it for good; it exists nowhere else."
+            : "Deleting the local copy only clears this browser. The synced copy stays on the server."}
         </p>
 
         <Link className={styles.adminLink} href="/admin" target="_blank" rel="noreferrer">
@@ -429,6 +447,16 @@ export const ProfileSettings = ({
 
       {syncKind === "account" && account ? (
         <DevicesSection index="05" headingId={`${baseId}-devices`} />
+      ) : null}
+
+      {account && onExportAccount && onDeleteAccount ? (
+        <AccountLifecycleSection
+          index={syncKind === "account" ? "06" : "05"}
+          headingId={`${baseId}-lifecycle`}
+          email={account.email}
+          onExportAccount={onExportAccount}
+          onDeleteAccount={onDeleteAccount}
+        />
       ) : null}
     </div>
   );

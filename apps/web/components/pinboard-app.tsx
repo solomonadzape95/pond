@@ -9,7 +9,9 @@ import {
   createPinboardDb,
   createPondStore,
   createSearchIndex,
+  deletePondData,
   deriveEncryptionKey,
+  detachPondData,
   emptyRegistry,
   enrichPin,
   enrichPins,
@@ -18,6 +20,7 @@ import {
   linkPond as linkPondInRegistry,
   makePin,
   mergeLocalIntoPond,
+  removePond,
   restoreBoardIdentity,
   searchPins,
   setActivePond,
@@ -31,11 +34,19 @@ import {
   type PondRegistry,
 } from "@pinboard/core";
 import { useDocumentTitle } from "@/lib/client/app-name";
-import { ApiError, getAccountPond, listPondKeys, type AccountPond } from "@/lib/client/api";
+import {
+  ApiError,
+  deleteAccount,
+  exportAccount,
+  getAccountPond,
+  listPondKeys,
+  type AccountPond,
+} from "@/lib/client/api";
 import { authClient, useSession } from "@/lib/client/auth-client";
 import {
   claimLegacyPond,
   createPondKey,
+  deleteLocalPondKeys,
   ensureAccountPond,
   PondFlowError,
   unlockPond,
@@ -1574,35 +1585,39 @@ export const PinboardApp = () => {
   // Sign out
   // -------------------------------------------------------------------------
 
+  /** Clears in-memory account state. Registry, pins, and sealed keys stay. */
+  const clearSessionState = useCallback(async (): Promise<void> => {
+    accountFlowSessionRef.current = null;
+    setFlowSessionId(null);
+    unlockDismissedRef.current = null;
+    syncStoppedRef.current = null;
+    setMergeState(null);
+    setUnlockRequest(null);
+    setRecoveryNotice(null);
+    setKeyWarning(null);
+    rememberUnlocked(null);
+    setSyncState("off");
+    setSyncError(null);
+    setLastSync(null);
+    setAccountFlowError(null);
+    setView("home");
+    setShowLanding(false);
+    setLandingNotice(null);
+    window.history.replaceState(null, "", window.location.pathname);
+    await refetchSession();
+  }, [rememberUnlocked, refetchSession]);
+
   const signOut = useCallback(async (): Promise<void> => {
     try {
       const result = await authClient.signOut();
       const message = readAuthError(result);
       if (message) throw new Error(message);
-
-      accountFlowSessionRef.current = null;
-      setFlowSessionId(null);
-      unlockDismissedRef.current = null;
-      syncStoppedRef.current = null;
-      setMergeState(null);
-      setUnlockRequest(null);
-      setRecoveryNotice(null);
-      setKeyWarning(null);
-      rememberUnlocked(null);
-      setSyncState("off");
-      setSyncError(null);
-      setLastSync(null);
-      setAccountFlowError(null);
-      setView("home");
-      setShowLanding(false);
-      setLandingNotice(null);
-      window.history.replaceState(null, "", window.location.pathname);
-      await refetchSession();
+      await clearSessionState();
     } catch (cause) {
       setSyncError(safeMessage(cause, "Could not sign out. Check your connection and try again."));
       setView("home");
     }
-  }, [rememberUnlocked, refetchSession]);
+  }, [clearSessionState]);
 
   /**
    * Explicitly moves the active legacy sync-code pond into the signed-in
@@ -1663,6 +1678,94 @@ export const PinboardApp = () => {
       showFlash(safeMessage(cause, "Could not move this pond into the account."), "error");
     }
   }, [active, persistRegistry, rememberIdentity, rememberUnlocked, session, showFlash]);
+
+  /**
+   * Deletes the active pond's drops and sealed key from this browser and
+   * removes it from the registry. Server copies are never touched.
+   */
+  const deleteActiveLocalCopy = useCallback(async (): Promise<void> => {
+    const pond = active;
+    if (!pond) return;
+    const pondStore = createPondStore(db, pond.id);
+    const pondPins = await pondStore.all();
+    const count = pondPins.filter((pin) => !pin.deleted).length;
+    const unsynced = pondPins.filter((pin) => pin.dirty === 1).length;
+    const name = pond.name.trim() || "this pond";
+
+    const message = isAccountPond(pond)
+      ? `Delete ${name} from this browser? The account copy stays on the server and can be unlocked again with the recovery code.${
+          unsynced ? ` ${countText(unsynced)} have not synced yet and will be lost.` : ""
+        }`
+      : isLegacyPond(pond)
+        ? `Delete ${name} from this browser? Its sync code is also removed from here, so copy it first if you still need it. Drops already synced stay on the server.`
+        : `Delete ${name}? It only exists on this device, so its ${countText(count)} will be gone for good.`;
+    if (!window.confirm(message)) return;
+
+    try {
+      await deletePondData(db, pond.id);
+      await deleteLocalPondKeys(pond.id);
+      if (isLegacyPond(pond)) {
+        clearSyncCode();
+        rememberIdentity(null);
+      }
+      if (unlockedRef.current?.pondId === pond.id) rememberUnlocked(null);
+      const current = registryRef.current;
+      if (current) await persistRegistry(removePond(current, pond.id));
+      syncStoppedRef.current = null;
+      setSyncState("off");
+      setSyncError(null);
+      setLastSync(null);
+      resetPanels();
+      go("home");
+      showFlash(`${name} was deleted from this browser.`);
+    } catch (cause) {
+      showFlash(safeMessage(cause, "Could not delete the local copy."), "error");
+    }
+  }, [active, db, go, persistRegistry, rememberIdentity, rememberUnlocked, resetPanels, showFlash]);
+
+  /** Downloads the server-side account export: metadata plus ciphertext only. */
+  const exportAccountData = useCallback(async (): Promise<void> => {
+    try {
+      const data = await exportAccount();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const anchor = document.createElement("a");
+      anchor.href = URL.createObjectURL(blob);
+      anchor.download = `pond-account-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+    } catch (cause) {
+      showFlash(safeMessage(cause, "Could not export the account."), "error");
+    }
+  }, [showFlash]);
+
+  /**
+   * Deletes the account and its server data. Drops cached in this browser
+   * are kept as local ponds, detached from the deleted board.
+   */
+  const deleteAccountAndData = useCallback(async (): Promise<void> => {
+    const userId = session?.user.id;
+    if (!userId) return;
+    await deleteAccount();
+
+    const current = registryRef.current;
+    if (current) {
+      let next = current;
+      for (const pond of current.ponds) {
+        if (pond.link.mode !== "synced" || pond.link.ownerUserId !== userId) continue;
+        await detachPondData(db, pond.id);
+        await deleteLocalPondKeys(pond.id);
+        next = linkPondInRegistry(next, pond.id, { mode: "local" });
+      }
+      if (next !== current) await persistRegistry(next);
+    }
+
+    // The server already removed every session; this only clears the cookie.
+    await authClient.signOut().catch(() => undefined);
+    await clearSessionState();
+    showFlash("Your account was deleted. Drops on this device are kept as a local pond.");
+  }, [clearSessionState, db, persistRegistry, session?.user.id, showFlash]);
 
   const requestSyncLocalPond = useCallback(() => {
     if (session?.user.id) {
@@ -2032,6 +2135,9 @@ export const PinboardApp = () => {
           onUnlock={manualUnlock}
           onSyncThisPond={requestSyncLocalPond}
           onClaimLegacy={claimActiveLegacyPond}
+          onDeleteLocalCopy={deleteActiveLocalCopy}
+          onExportAccount={session ? exportAccountData : null}
+          onDeleteAccount={session ? deleteAccountAndData : null}
           onExport={exportBoard}
           onSignOut={session ? signOut : null}
           onOpenPin={openPinFromProfile}
