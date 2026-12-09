@@ -1,7 +1,7 @@
 "use client";
 
 import type { BoardIdentity, Pond } from "@pinboard/core";
-import { Check, KeyRound, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { Check, Fingerprint, KeyRound, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { relativeTime } from "@/lib/client/format";
@@ -33,6 +33,7 @@ export type ProfileSettingsProps = {
   onUnlock: () => void;
   onSyncThisPond: () => void;
   onClaimLegacy: () => Promise<void>;
+  onAddPasskey: (() => Promise<void>) | null;
   onDeleteLocalCopy: () => Promise<void>;
   onExportAccount: (() => Promise<void>) | null;
   onDeleteAccount: (() => Promise<void>) | null;
@@ -76,6 +77,7 @@ export const ProfileSettings = ({
   onUnlock,
   onSyncThisPond,
   onClaimLegacy,
+  onAddPasskey,
   onDeleteLocalCopy,
   onExportAccount,
   onDeleteAccount,
@@ -86,6 +88,17 @@ export const ProfileSettings = ({
   const grid = useGridPreference();
   const [copied, setCopied] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [addingPasskey, setAddingPasskey] = useState(false);
+
+  const addPasskey = async () => {
+    if (!onAddPasskey) return;
+    setAddingPasskey(true);
+    try {
+      await onAddPasskey();
+    } finally {
+      setAddingPasskey(false);
+    }
+  };
 
   const claim = async () => {
     setClaiming(true);
@@ -346,9 +359,32 @@ export const ProfileSettings = ({
                   sync now
                 </button>
               )}
+              {onAddPasskey ? (
+                <button
+                  type="button"
+                  className="wall-button"
+                  onClick={() => void addPasskey()}
+                  disabled={addingPasskey}
+                >
+                  {addingPasskey ? (
+                    <Loader2 size={15} className="spin" />
+                  ) : (
+                    <Fingerprint size={15} strokeWidth={1.5} />
+                  )}
+                  add a passkey
+                </button>
+              ) : null}
             </>
           )}
         </div>
+
+        {onAddPasskey ? (
+          <p className={styles.note}>
+            A passkey can unlock this pond on a new device instead of typing the recovery code. It
+            needs a browser and passkey provider with PRF support; the recovery code keeps working
+            either way.
+          </p>
+        ) : null}
       </section>
 
       <section className={styles.section} aria-labelledby={`${baseId}-data`}>

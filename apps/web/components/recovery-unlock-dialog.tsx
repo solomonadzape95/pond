@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, Loader2 } from "lucide-react";
+import { Fingerprint, KeyRound, Loader2 } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -19,6 +19,8 @@ export type RecoveryUnlockDialogProps = {
   busy?: boolean;
   error?: string | null;
   onSubmit: (code: string) => Promise<void> | void;
+  /** Shown when the pond has a passkey wrap this browser may be able to use. */
+  onPasskey?: () => Promise<void>;
   onCancel?: () => void;
 };
 
@@ -36,6 +38,7 @@ const RecoveryUnlockPanel = ({
   busy = false,
   error = null,
   onSubmit,
+  onPasskey,
   onCancel,
 }: PanelProps) => {
   const titleId = useId();
@@ -52,7 +55,9 @@ const RecoveryUnlockPanel = ({
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const pending = busy || submitting;
+  const [usingPasskey, setUsingPasskey] = useState(false);
+
+  const pending = busy || submitting || usingPasskey;
   const shownError = error ?? localError;
   const label = pondName?.trim() || "this pond";
 
@@ -114,6 +119,23 @@ const RecoveryUnlockPanel = ({
       );
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const passkey = async () => {
+    if (pending || !onPasskey) return;
+    setLocalError(null);
+    setUsingPasskey(true);
+    try {
+      await onPasskey();
+    } catch (cause) {
+      setLocalError(
+        cause instanceof Error && cause.message
+          ? `${cause.message} You can still use the recovery code.`
+          : "The passkey did not unlock this pond. Use the recovery code instead.",
+      );
+    } finally {
+      setUsingPasskey(false);
     }
   };
 
@@ -182,6 +204,25 @@ const RecoveryUnlockPanel = ({
           that was shown when this pond was created. It is checked here and never sent to the
           server.
         </p>
+
+        {onPasskey ? (
+          <div className={styles.passkey}>
+            <button
+              type="button"
+              className="wall-button"
+              onClick={() => void passkey()}
+              disabled={pending}
+            >
+              {usingPasskey ? (
+                <Loader2 size={13} className="spin" aria-hidden="true" />
+              ) : (
+                <Fingerprint size={14} strokeWidth={1.6} aria-hidden="true" />
+              )}
+              {usingPasskey ? "waiting for passkey…" : "unlock with a passkey"}
+            </button>
+            <span className={styles.hint}>or enter the recovery code below.</span>
+          </div>
+        ) : null}
 
         <form className={styles.form} onSubmit={(event) => void submit(event)} noValidate>
           <div className={styles.field}>

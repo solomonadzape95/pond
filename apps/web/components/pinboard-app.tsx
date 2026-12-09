@@ -53,6 +53,13 @@ import {
   unlockWithRecovery,
   type CreatedPondKey,
 } from "@/lib/client/pond-flow";
+import {
+  addPasskeyWrap,
+  hasPasskeyWraps,
+  PasskeyError,
+  passkeysAvailable,
+  unlockWithPasskey,
+} from "@/lib/client/passkey-wrap";
 import { createLocalPond, loadOrNull, writeRegistry } from "@/lib/client/pond-registry";
 import { clearSyncCode, loadSyncCode, saveSyncCode } from "@/lib/client/storage";
 import { DropCard } from "./drop-card";
@@ -1225,6 +1232,69 @@ export const PinboardApp = () => {
   // Recovery
   // -------------------------------------------------------------------------
 
+  // Offer passkey unlock only when the pond has a PRF wrap and the browser
+  // has WebAuthn. The recovery code always stays available.
+  const [passkeyUnlockFor, setPasskeyUnlockFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!unlockRequest || !passkeysAvailable()) return;
+    let cancelled = false;
+    const boardId = unlockRequest.boardId;
+    void hasPasskeyWraps(boardId).then((available) => {
+      if (!cancelled) setPasskeyUnlockFor(available ? boardId : null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [unlockRequest]);
+
+  const finishUnlock = useCallback(
+    async (request: NonNullable<typeof unlockRequest>, dek: string): Promise<void> => {
+      rememberUnlocked({ pondId: request.pond.id, dek });
+      unlockDismissedRef.current = null;
+      syncStoppedRef.current = null;
+      setUnlockRequest(null);
+      if (request.merge) {
+        await performMerge(dek, request.merge);
+        return;
+      }
+      if (activeIdRef.current === request.pond.id) {
+        await syncPond(request.pond, { dek });
+      }
+    },
+    [performMerge, rememberUnlocked, syncPond],
+  );
+
+  const handlePasskeyUnlock = useCallback(async (): Promise<void> => {
+    const request = unlockRequest;
+    if (!request) return;
+    setUnlockError(null);
+    const dek = await unlockWithPasskey(request.pond.id, request.boardId);
+    await finishUnlock(request, dek);
+  }, [finishUnlock, unlockRequest]);
+
+  const sessionEmail = session?.user.email ?? null;
+  const addPasskeyToActivePond = useCallback(async (): Promise<void> => {
+    const pond = active;
+    const current = unlockedRef.current;
+    if (!isAccountPond(pond) || !current || current.pondId !== pond.id) {
+      showFlash("Unlock this pond before adding a passkey.", "error");
+      return;
+    }
+    try {
+      await addPasskeyWrap(
+        pond.link.boardId,
+        current.dek,
+        sessionEmail || pond.name.trim() || "pond",
+      );
+      showFlash("Passkey added. It can unlock this pond on devices where it is available.");
+    } catch (cause) {
+      showFlash(
+        cause instanceof PasskeyError ? cause.message : safeMessage(cause, "Could not add a passkey."),
+        "error",
+      );
+    }
+  }, [active, sessionEmail, showFlash]);
+
   const handleRecoveryUnlock = useCallback(
     async (code: string): Promise<void> => {
       const request = unlockRequest;
@@ -1963,6 +2033,11 @@ export const PinboardApp = () => {
         busy={unlockBusy}
         error={unlockError}
         onSubmit={handleRecoveryUnlock}
+        onPasskey={
+          unlockRequest && passkeyUnlockFor === unlockRequest.boardId
+            ? handlePasskeyUnlock
+            : undefined
+        }
         onCancel={cancelRecoveryUnlock}
       />
 
@@ -2135,6 +2210,7 @@ export const PinboardApp = () => {
           onUnlock={manualUnlock}
           onSyncThisPond={requestSyncLocalPond}
           onClaimLegacy={claimActiveLegacyPond}
+          onAddPasskey={syncKind === "account" && !accountLocked ? addPasskeyToActivePond : null}
           onDeleteLocalCopy={deleteActiveLocalCopy}
           onExportAccount={session ? exportAccountData : null}
           onDeleteAccount={session ? deleteAccountAndData : null}

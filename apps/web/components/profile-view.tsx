@@ -28,6 +28,7 @@ type ProfileViewProps = {
   onUnlock: () => void;
   onSyncThisPond: () => void;
   onClaimLegacy: () => Promise<void>;
+  onAddPasskey: (() => Promise<void>) | null;
   onDeleteLocalCopy: () => Promise<void>;
   onExportAccount: (() => Promise<void>) | null;
   onDeleteAccount: (() => Promise<void>) | null;
@@ -100,6 +101,7 @@ export const ProfileView = ({
   onUnlock,
   onSyncThisPond,
   onClaimLegacy,
+  onAddPasskey,
   onDeleteLocalCopy,
   onExportAccount,
   onDeleteAccount,
@@ -510,6 +512,7 @@ export const ProfileView = ({
             onUnlock={onUnlock}
             onSyncThisPond={onSyncThisPond}
             onClaimLegacy={onClaimLegacy}
+            onAddPasskey={onAddPasskey}
             onDeleteLocalCopy={onDeleteLocalCopy}
             onExportAccount={onExportAccount}
             onDeleteAccount={onDeleteAccount}
