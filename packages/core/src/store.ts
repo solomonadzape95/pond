@@ -189,6 +189,32 @@ export const createPinStore = (name = "pinboard"): PondPinStore => {
   return createScopedStore(db, LEGACY_POND_ID, false);
 };
 
+/**
+ * Permanently deletes one pond's pins and scoped meta from this device. Other
+ * ponds in the same database are untouched. Server copies are not affected.
+ */
+export const deletePondData = async (db: PinboardDatabase, pondId: string): Promise<number> => {
+  if (!pondId) throw new Error("A pond id is required");
+  return db.transaction("rw", db.pins, db.meta, async () => {
+    const removed = await db.pins.where("pondId").equals(pondId).delete();
+    await db.meta.where("key").startsWith(metaKeyFor(pondId, "")).delete();
+    return removed;
+  });
+};
+
+/**
+ * Detaches a pond from its server board without losing drops: the sync
+ * cursor and board binding are cleared and every pin is marked dirty, so a
+ * later link to a new board starts clean and pushes everything.
+ */
+export const detachPondData = async (db: PinboardDatabase, pondId: string): Promise<void> => {
+  if (!pondId) throw new Error("A pond id is required");
+  await db.transaction("rw", db.pins, db.meta, async () => {
+    await db.meta.where("key").startsWith(metaKeyFor(pondId, "")).delete();
+    await db.pins.where("pondId").equals(pondId).modify({ dirty: 1 });
+  });
+};
+
 /** Local edits must always beat the version they are replacing, even with clock skew. */
 export const touch = (pin: Pick<Pin, "updatedAt">): number => Math.max(Date.now(), pin.updatedAt + 1);
 

@@ -154,3 +154,20 @@ export const unarchivePond = (
   const activePondId = activePond(registry) ? registry.activePondId : pondId;
   return { ...registry, activePondId, ponds };
 };
+
+/**
+ * Removes a pond from the registry. Pin data is not touched here; callers
+ * delete it separately. If the removed pond was active, the first remaining
+ * non-archived pond becomes active, or `""` when none is left.
+ */
+export const removePond = (registry: PondRegistry, pondId: string): PondRegistry => {
+  if (!registry.ponds.some((pond) => pond.id === pondId)) {
+    throw new Error(`Unknown pond: ${pondId}`);
+  }
+  const ponds = registry.ponds.filter((pond) => pond.id !== pondId);
+  const activePondId =
+    registry.activePondId === pondId
+      ? (ponds.find((pond) => !pond.archivedAt)?.id ?? "")
+      : registry.activePondId;
+  return { ...registry, activePondId, ponds };
+};
