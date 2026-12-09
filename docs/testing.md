@@ -42,15 +42,7 @@ sendMessage response ok: true
 pins: [{ url: "https://example.com/", title: "Example Domain", note: "action-popup" }]
 ```
 
-Settings are stored under the namespaced key `pinboard.settings`:
-
-```js
-chrome.storage.local.set({
-  "pinboard.settings": { syncCode: "pinboard://...", webUrl: "http://localhost:3000" },
-});
-```
-
-A flat `{ syncCode, webUrl }` object is ignored by design.
+Settings are stored under the namespaced key `pinboard.settings` as `{ webUrl, syncCode, localPondId, account }`. Older `{ syncCode, webUrl }` settings load unchanged. The pond key is never in settings; it is sealed in the extension's own keyring database.
 
 ### Current extension test
 
@@ -66,10 +58,12 @@ Chrome / Edge:
 
 1. Open `chrome://extensions`, enable Developer mode.
 2. Load unpacked: `apps/extension/.output/chrome-mv3`.
-3. Pin the extension, open its popup, open settings.
-4. Paste a **legacy sync code** from the web profile and set the dashboard URL to `http://localhost:3000`.
-5. Open a normal `https://` page, click **drop this page** (or use `Cmd/Ctrl+Shift+S` / the context menu).
-6. Check the popup receipt, then open the legacy pond in the web app and wait for sync/reload.
+3. Pin the extension and open its popup. With nothing connected, the save view says `saving to this device only`.
+4. Drop a page. The receipt says it was saved on this device; nothing is sent to the server.
+5. In the web app, sign in, open the account pond, then **profile → settings → devices → connect the extension**. Copy the connect code.
+6. In the extension settings, set the dashboard URL, paste the connect code and the pond's recovery code, and click **connect**.
+7. The account group shows `connected`. If local drops exist, use **move N local drops into the account pond**.
+8. Drop a page. The card appears in the web account pond after sync; the device shows up in the web devices list with a recent `last seen`.
 
 Firefox:
 
@@ -77,18 +71,29 @@ Firefox:
 2. Load Temporary Add-on: `apps/extension/.output/firefox-mv2/manifest.json`.
 3. Use the same settings and capture flow.
 
-Important: the extension still uses the **legacy sync-code path**. It does not yet support the new account/device-token flow. Use the existing legacy pond for this test; new local/account ponds cannot be connected to the extension yet.
+Legacy sync codes still work under **settings → use a legacy sync code** while no account is connected. Each code gets its own pond store, so changing or clearing a code never deletes drops.
 
 What a passing test looks like:
 
 - popup shows `saved.` with tags and a receipt
-- the card appears in the legacy pond after sync
+- the card appears in the account (or legacy) pond after sync
 - a second capture of the same URL updates instead of duplicating
-- disabling the sync code stops sync but keeps local extension data
+- disconnecting revokes the device in the web devices list and keeps the extension's drops
 
 Check failure states:
 
-- no sync code: capture should stay local and show no account/sync claim
+- nothing connected: capture stays local; the receipt suggests connecting an account
+- used or expired connect code: `That connect code is wrong, used, or expired`
+- wrong recovery code on connect: the extension connects but stays `connected · locked`; unlock it from settings
+- revoking the device from the web app: the next sync shows `access revoked`; captures still save locally
 - wrong dashboard URL: receipt shows `dropped locally — sync failed`
 - `chrome://` / browser-internal pages: capture is rejected
 - loading `chrome-extension://<id>/popup.html` as a normal tab does not grant `activeTab`
+
+## Account and pond lifecycle (web)
+
+- Sign up with no pond on the device: a **local** pond is created and the "sync this local pond?" dialog opens. Cancelling keeps it local; nothing is created on the server.
+- Legacy pond + signed in: **settings → sync → move into my account** shows a recovery code once and clears the sync code from the browser. The same drops keep syncing as the account pond.
+- **settings → data → delete local copy** removes only this browser's copy of a synced pond; for a local pond it deletes the pond.
+- **settings → account → delete account** requires typing `delete`. Cached drops stay on the device as a local pond.
+- Passkeys: **settings → sync → add a passkey**, then on another device the unlock dialog offers **unlock with a passkey**. Needs PRF support (Chrome 116+, Firefox 139+ desktop); Safari and synced passkeys still need real-device checks.

@@ -22,19 +22,13 @@ Design preview: `/preview` (noindex).
 ## How it works
 
 1. The extension reads the active page only after you click save: URL, title, meta description, OG image, favicon, and any selected text.
-2. It creates a drop locally, writes it to IndexedDB, and auto-tags it.
-3. The drop is encrypted on-device with a key derived from your sync code.
+2. It creates a drop locally, writes it to IndexedDB, and auto-tags it. Ponds are local first: with no account connected, drops stay on the device and nothing is sent anywhere.
+3. When you choose to sync, the drop is encrypted on-device with the pond key (a random 256-bit DEK).
 4. The ciphertext is pushed to the sync API.
-5. Another browser enters the same sync code, pulls the ciphertext, decrypts it locally, and sees the same pond.
+5. Another browser signs in, unlocks the pond key with a passkey or the recovery code, pulls the ciphertext, and decrypts it locally.
 6. The dashboard searches titles/tags/notes with MiniSearch and searches meaning with embeddings. Related drops connect by shared tags and nearby embeddings.
 
-The sync code is the only key:
-
-```
-pinboard://<boardId>.<syncSecret>
-```
-
-The server gets a pond id and an auth token hash. It cannot derive the encryption key.
+The server stores ciphertext and wrapped copies of the pond key: one wrapped with the recovery code (shown once) and one per passkey. It never sees the unwrapped key, the recovery code, or passkey PRF output. Older ponds that use a `pinboard://<boardId>.<syncSecret>` sync code still work and can be moved into an account from settings.
 
 ## Run locally
 
@@ -48,14 +42,15 @@ pnpm dev:web
 pnpm dev:extension
 ```
 
-Open `http://localhost:3000`, create a pond, and copy the sync code.
+Open `http://localhost:3000` and dive in. You get a local pond; sign in and choose "sync this pond" when you want it on other devices.
 
 For the extension:
 
 1. Build it with `pnpm --filter @pinboard/extension build` (or run the dev server).
 2. Open `chrome://extensions`, enable Developer mode, and load `.output/chrome-mv3` (or the dev build WXT prints).
-3. Open the extension popup → settings, paste the sync code, and set the dashboard URL to `http://localhost:3000`.
-4. Drop a page. Open the dashboard and watch it arrive.
+3. In the web app, open profile → settings → devices → connect the extension, and copy the connect code.
+4. In the extension popup → settings, set the dashboard URL to `http://localhost:3000`, paste the connect code and your recovery code, and connect. Until then, drops stay in the extension's local pond.
+5. Drop a page. Open the dashboard and watch it arrive.
 
 ## Production
 
@@ -84,7 +79,7 @@ You can still override it in the extension settings after install.
 - **Embeddings** are a fast local hashed bag-of-words model (`hash-v1`, 384 dimensions). This keeps the MVP offline and instant. The interface is deliberately isolated in `packages/core/src/embedding.ts`; swap in Transformers.js + a small ONNX model when you want neural similarity.
 - **Search** uses MiniSearch for keyword recall, cosine similarity for semantic recall, and reciprocal rank fusion.
 - **Related drops** use shared tags and k-nearest embedding neighbours. The old Sigma graph view has been removed from the app; the core helpers remain.
-- **Sync** uses a server sequence cursor (`changes.seq`) so clock skew cannot silently skip records. Local state is pond-scoped: switching sync codes clears the old pond cache and resets the cursor.
+- **Sync** uses a server sequence cursor (`changes.seq`) so clock skew cannot silently skip records. Local state is pond-scoped: switching ponds or sync codes never clears another pond.
 - **Drop IDs** are deterministic from `boardId + canonical URL`, so the same URL captured on two devices converges instead of duplicating.
 - **Delete** is a minimal tombstone, so deletes sync too.
 
@@ -94,8 +89,9 @@ You can still override it in the extension settings after install.
 - The extension reads the live DOM only on a user gesture.
 - Page metadata is attacker-controlled. Render it as text, validate URLs, never use `innerHTML`.
 - Favicons are not hot-linked from third-party services. The current UI uses a letter avatar instead.
-- The sync API stores ciphertext only. The encryption key is derived with HKDF-SHA-256 from the sync secret and never leaves the device.
-- The sync code is a password. Lose it and the pond is unrecoverable by design.
+- The sync API stores ciphertext and wrapped keys only. The pond key never leaves the device unwrapped; each device seals it with a non-extractable local key.
+- The extension syncs with a revocable, board-scoped device token, never the web session cookie.
+- The recovery code is a password. Lose it and every passkey and the pond is unrecoverable by design.
 
 ## Limitations
 

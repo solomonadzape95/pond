@@ -1,6 +1,6 @@
 # Auth implementation plan
 
-Status: first vertical slice implemented. Pairs with `docs/auth-gaps.md`.
+Status: account, extension, and key-wrap flows implemented; deploy pending. Pairs with `docs/auth-gaps.md`.
 
 ## Implemented
 
@@ -12,14 +12,20 @@ Status: first vertical slice implemented. Pairs with `docs/auth-gaps.md`.
 - Account pond creation, recovery-code display, device-key sealing, recovery unlock, session sync.
 - Legacy sync preserved; sign-out no longer clears local pins.
 - Recovery-code unlock verified end to end; merge into an existing account pond verified.
+- Local first everywhere: signing in with no pond creates a local pond and offers the upgrade dialog; the extension saves to a device-only pond until it is connected.
+- Legacy and device sync requests omit cookies, so a legacy board is never claimed implicitly.
+- Extension account connect: one-time connect code plus recovery code, DEK sealed in the extension keyring, device-token sync, revoked state, "move local drops into the account pond", and disconnect (self-revoke). Pre-pond extension data is migrated without deleting anything.
+- `GET /api/ponds/keys` accepts a board-scoped device token (read only); `GET/DELETE /api/devices/current`.
+- Web settings: devices (connect code, list, revoke), explicit legacy claim, delete local copy, account export and delete.
+- Passkey PRF wrap and unlock UI (feature-detected; the recovery code always remains).
+- Dead `settings-view.tsx` / `setup-view.tsx` removed.
 
 ## Remaining
 
-- Passkey/PRF registration and unlock UI (recovery code is the only unlock UI today).
-- Extension account/device connect; it still uses the legacy sync-code settings.
-- Claiming an existing legacy sync-code pond into an account.
-- Account device list/revocation UI and a separate delete-local-copy action.
-- Real OAuth/Resend credentials, production domain, and browser E2E coverage.
+- Real-device PRF matrix (Safari 18+, iCloud Keychain and Google Password Manager synced passkeys) before promising passkey unlock everywhere.
+- Passkey wrap listing/removal UI (wraps can be added, not yet revoked one by one).
+- ECDH key handoff so the extension does not need the recovery code.
+- Real OAuth/Resend credentials, production domain, and browser E2E coverage (web and extension).
 - Render deploy remains paused.
 
 ## Research confirmed (2026-12-01)

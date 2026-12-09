@@ -16,10 +16,11 @@ It does not run a persistent content script, read pages in the background, or tr
 
 ## What leaves the device
 
-Drops are encrypted on-device with a key derived from your sync code. The sync server receives:
+Local ponds never leave the device. When you sync a pond, drops are encrypted on-device with the pond key. The sync server receives:
 
 - the pond id
-- a hash of the auth token
+- your account (email, name, sign-in method) and connected device labels
+- the pond key wrapped by your recovery code or passkeys (never the key itself)
 - encrypted drop blobs
 - per-record timestamps and a deleted flag
 
@@ -34,8 +35,9 @@ No analytics, advertising identifiers, telemetry, or third-party tracking. No da
 - The dashboard uses IndexedDB for the local cache.
 - The extension uses IndexedDB and `browser.storage.local` for its settings.
 - The sync server uses SQLite for encrypted records.
-- The sync code is stored locally. It is the only decryption key.
+- The pond key is sealed on each device with a non-extractable local key. The recovery code is shown once and is not stored.
+- The extension stores a revocable device token in `browser.storage.local`.
 
 ## Deleting data
 
-Disconnect a browser from settings to delete its local cache. Delete the server database or pond records to remove the encrypted server copy.
+Use profile → settings → data → delete local copy to remove a pond from one browser. Use settings → account → delete account to remove your account, synced pond, history, wrapped keys, and devices from the server. Disconnecting the extension revokes its device token; its cached drops stay until you remove the extension.

@@ -1,8 +1,9 @@
 # Passkey / PRF follow-up
 
-Status: not implemented in the account/key flow slice. `pond-flow.ts` ships the
-recovery-code path plus the PRF filters and wrapping primitives the passkey flow
-needs. No WebAuthn ceremony runs from this slice.
+Status: implemented in `apps/web/lib/client/passkey-wrap.ts` (add a passkey
+from settings → sync; unlock from the unlock dialog). The flows below describe
+what it does. Still open: the real-device PRF matrix and per-passkey removal UI.
+These key-wrapping credentials are separate from Better Auth sign-in passkeys.
 
 ## What already exists
 
