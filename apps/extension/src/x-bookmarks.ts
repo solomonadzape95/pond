@@ -4,7 +4,10 @@ import { importCaptures, type ImportResult } from "./capture";
 export const X_IMPORT_MAX = 1000;
 export const X_IMPORT_DEFAULT = 100;
 
-/** True for the signed-in X bookmarks timeline (x.com or twitter.com). */
+/**
+ * True for the signed-in X bookmarks timeline (x.com or twitter.com). X now
+ * serves bookmarks at /i/history; /i/bookmarks is kept for older layouts.
+ */
 export const isXBookmarksUrl = (raw: string | undefined): boolean => {
   if (!raw) return false;
   try {
@@ -13,7 +16,7 @@ export const isXBookmarksUrl = (raw: string | undefined): boolean => {
     return (
       url.protocol === "https:" &&
       (host === "x.com" || host === "twitter.com") &&
-      /^\/i\/bookmarks\/?$/.test(url.pathname)
+      /^\/i\/(bookmarks|history)(\/[A-Za-z0-9_-]+)?\/?$/.test(url.pathname)
     );
   } catch {
     return false;
@@ -110,7 +113,7 @@ export type XImportResult = ImportResult & { found: number };
 export const importXBookmarks = async (tabId: number, limit: number): Promise<XImportResult> => {
   const tab = await browser.tabs.get(tabId);
   if (!isXBookmarksUrl(tab.url)) {
-    throw new Error("Open x.com/i/bookmarks in this tab first.");
+    throw new Error("Open your X bookmarks page (x.com/i/history) in this tab first.");
   }
   const capped = Math.min(Math.max(Math.floor(limit) || X_IMPORT_DEFAULT, 1), X_IMPORT_MAX);
 
