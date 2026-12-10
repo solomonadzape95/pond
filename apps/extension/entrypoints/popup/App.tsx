@@ -1,14 +1,29 @@
 import { useCallback, useEffect, useState } from "react";
 import { parseSyncCode } from "@pinboard/core/sync-code";
 import {
+  LAST_IMPORT_KEY,
   send,
   type ActionResult,
   type CaptureResult,
   type ExtensionStatus,
+  type XImportResponse,
 } from "@/src/messages";
 import { getSettings, normalizeWebUrl, updateSettings } from "@/src/settings";
+import { isXBookmarksUrl, X_IMPORT_DEFAULT, X_IMPORT_MAX } from "@/src/x-bookmarks";
 
-type TabInfo = { title: string; url: string };
+const importSummary = (result: XImportResponse): string => {
+  if (!result.ok) return result.error ?? "Could not import bookmarks.";
+  const added = result.added ?? 0;
+  const skipped = result.skipped ?? 0;
+  const where =
+    result.target === "local" ? "this device" : result.target === "legacy" ? "the sync-code pond" : "the account pond";
+  const parts = [`added ${added} ${added === 1 ? "bookmark" : "bookmarks"} to ${where}`];
+  if (skipped) parts.push(`${skipped} already there`);
+  if (result.syncError) parts.push(`sync failed: ${result.syncError}`);
+  return parts.join(" · ");
+};
+
+type TabInfo = { id?: number; title: string; url: string };
 
 const hostOf = (url: string): string => {
   try {
@@ -53,6 +68,21 @@ function App() {
   const [recoveryCode, setRecoveryCode] = useState("");
   const [confirmingMove, setConfirmingMove] = useState(false);
   const [confirmingDisconnect, setConfirmingDisconnect] = useState(false);
+  const [importLimit, setImportLimit] = useState(String(X_IMPORT_DEFAULT));
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<XImportResponse | null>(null);
+
+  // Pick up a running import's result if the popup stays open.
+  useEffect(() => {
+    if (!importing) return;
+    const onChange = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+      if (area !== "local" || !changes[LAST_IMPORT_KEY]?.newValue) return;
+      setImportResult(changes[LAST_IMPORT_KEY].newValue as XImportResponse);
+      setImporting(false);
+    };
+    browser.storage.onChanged.addListener(onChange);
+    return () => browser.storage.onChanged.removeListener(onChange);
+  }, [importing]);
 
   const refresh = useCallback(async () => {
     setStatus(await send<ExtensionStatus>({ type: "pinboard:status" }));
@@ -61,7 +91,12 @@ function App() {
   useEffect(() => {
     void (async () => {
       const [active] = await browser.tabs.query({ active: true, currentWindow: true });
-      if (active) setTab({ title: active.title ?? "", url: active.url ?? "" });
+      if (active) setTab({ id: active.id, title: active.title ?? "", url: active.url ?? "" });
+      const stored = await browser.storage.local.get([LAST_IMPORT_KEY, "pinboard.importRunning"]);
+      if (stored["pinboard.importRunning"]) setImporting(true);
+      const last = stored[LAST_IMPORT_KEY] as XImportResponse | undefined;
+      // Show an import that finished after the popup was closed.
+      if (last && Date.now() - last.finishedAt < 10 * 60 * 1000) setImportResult(last);
       const settings = await getSettings();
       setWebUrl(settings.webUrl);
       setSyncCode(settings.syncCode);
@@ -165,6 +200,28 @@ function App() {
     setWebUrl(url);
     setNotice("saved.");
     await refresh();
+  };
+
+  const importBookmarks = async () => {
+    if (!tab?.id) return;
+    const limit = Math.min(Math.max(Number.parseInt(importLimit, 10) || X_IMPORT_DEFAULT, 1), X_IMPORT_MAX);
+    setImportLimit(String(limit));
+    setImporting(true);
+    setImportResult(null);
+    await browser.storage.local.remove(LAST_IMPORT_KEY);
+    try {
+      const result = await send<XImportResponse>({ type: "pinboard:import-x", tabId: tab.id, limit });
+      setImportResult(result);
+      void refresh();
+    } catch (cause) {
+      setImportResult({
+        ok: false,
+        error: cause instanceof Error ? cause.message : "Could not import bookmarks.",
+        finishedAt: Date.now(),
+      });
+    } finally {
+      setImporting(false);
+    }
   };
 
   const openWall = () => {
@@ -447,6 +504,39 @@ function App() {
             <p className="page-url" title={tab?.url}>{tab?.url ?? ""}</p>
           </div>
           <div className="rule" />
+          {isXBookmarksUrl(tab?.url) ? (
+            <div className="import" aria-label="Import X bookmarks">
+              <div className="import-row">
+                <label className="field-label" htmlFor="import-limit">import the latest</label>
+                <input
+                  id="import-limit"
+                  className="url-field import-limit"
+                  inputMode="numeric"
+                  value={importLimit}
+                  onChange={(event) => setImportLimit(event.target.value.replace(/\D/g, "").slice(0, 4))}
+                  disabled={importing}
+                />
+                <span className="field-label">bookmarks</span>
+              </div>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => void importBookmarks()}
+                disabled={importing || !tab?.id}
+              >
+                {importing ? "scrolling your bookmarks…" : "import bookmarks"}
+              </button>
+              {importing ? (
+                <p className="hint">Keep this tab open. You can close the popup; the import keeps going.</p>
+              ) : null}
+              {importResult ? (
+                <p className={importResult.ok ? "notice" : "error"} role="status">
+                  {importSummary(importResult)}
+                </p>
+              ) : null}
+              <div className="rule" />
+            </div>
+          ) : null}
           <div className="note">
             <button
               type="button"

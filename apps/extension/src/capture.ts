@@ -124,3 +124,50 @@ export const captureActiveTab = async (note?: string, tabId?: number): Promise<C
 
   return { ok: true, pin, target: target.kind, outcome, syncError };
 };
+
+export type ImportResult = {
+  added: number;
+  skipped: number;
+  target: CaptureTarget["kind"];
+  outcome?: SyncOutcome;
+  syncError?: string;
+};
+
+/**
+ * Saves many pages at once into the current target pond. URLs already in the
+ * pond are skipped rather than overwritten, and sync runs once at the end.
+ */
+export const importCaptures = async (captures: CapturedPage[]): Promise<ImportResult> => {
+  await ensureMigrated();
+  const target = resolveTarget(await getSettings());
+  const { store } = target;
+
+  const fresh: LocalPin[] = [];
+  const queued = new Set<string>();
+  let skipped = 0;
+  for (const capture of captures) {
+    if (!isHttpUrl(capture.url)) {
+      skipped += 1;
+      continue;
+    }
+    const url = canonicalizeUrl(capture.url);
+    if (queued.has(url) || (await store.findByUrl(url))) {
+      skipped += 1;
+      continue;
+    }
+    queued.add(url);
+    fresh.push(enrichPin(await makePin(capture, target.idScope)));
+  }
+  if (fresh.length) await store.bulkPut(fresh);
+
+  let syncError: string | undefined;
+  let outcome: SyncOutcome | undefined;
+  if (fresh.length) {
+    try {
+      outcome = await syncExtension();
+    } catch (cause) {
+      syncError = cause instanceof Error ? cause.message : "Sync failed.";
+    }
+  }
+  return { added: fresh.length, skipped, target: target.kind, outcome, syncError };
+};

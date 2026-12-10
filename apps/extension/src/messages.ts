@@ -8,7 +8,8 @@ export type ExtensionRequest =
   | { type: "pinboard:unlock"; recoveryCode: string }
   | { type: "pinboard:disconnect" }
   | { type: "pinboard:move-local" }
-  | { type: "pinboard:sync" };
+  | { type: "pinboard:sync" }
+  | { type: "pinboard:import-x"; tabId: number; limit: number };
 
 export type ExtensionStatus = {
   target: "local" | "legacy" | "account";
@@ -30,6 +31,20 @@ export type ActionResult = {
   status?: ExtensionStatus;
 };
 
+/** Result of an X bookmarks import; also kept as the last import in storage. */
+export type XImportResponse = {
+  ok: boolean;
+  error?: string;
+  found?: number;
+  added?: number;
+  skipped?: number;
+  target?: "local" | "legacy" | "account";
+  syncError?: string;
+  finishedAt: number;
+};
+
+export const LAST_IMPORT_KEY = "pinboard.lastImport";
+
 export type { CaptureResult };
 
 const REQUEST_TYPES = new Set<ExtensionRequest["type"]>([
@@ -40,6 +55,7 @@ const REQUEST_TYPES = new Set<ExtensionRequest["type"]>([
   "pinboard:disconnect",
   "pinboard:move-local",
   "pinboard:sync",
+  "pinboard:import-x",
 ]);
 
 export const isExtensionRequest = (value: unknown): value is ExtensionRequest =>

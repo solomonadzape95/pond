@@ -708,3 +708,26 @@ button:disabled {
 .view-title {
   letter-spacing: -0.02em;
 }
+
+/* X bookmarks import */
+.import {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.import-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.import-limit {
+  width: 56px;
+  padding: 4px 0;
+  text-align: center;
+}
+
+.import .rule {
+  margin-top: 4px;
+}
