@@ -54,7 +54,7 @@ export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
       setDevices(await listDeviceTokens());
       setLoadError(null);
     } catch (cause) {
-      setLoadError(errorText(cause, "Could not load devices."));
+      setLoadError(errorText(cause, "Couldn't load your devices."));
     }
   }, []);
 
@@ -67,7 +67,7 @@ export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
         setLoadError(null);
       })
       .catch((cause: unknown) => {
-        if (!cancelled) setLoadError(errorText(cause, "Could not load devices."));
+        if (!cancelled) setLoadError(errorText(cause, "Couldn't load your devices."));
       });
     return () => {
       cancelled = true;
@@ -98,7 +98,7 @@ export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
       setConnect(await issueConnectCode());
       setNow(Date.now());
     } catch (cause) {
-      setError(errorText(cause, "Could not create a connect code."));
+      setError(errorText(cause, "Couldn't create a connect code."));
     } finally {
       setBusy(null);
     }
@@ -123,7 +123,7 @@ export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
       setConfirmRevoke(null);
       await load();
     } catch (cause) {
-      setError(errorText(cause, "Could not revoke that device."));
+      setError(errorText(cause, "Couldn't remove that device."));
     } finally {
       setBusy(null);
     }
@@ -145,9 +145,8 @@ export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
       </header>
 
       <p className={styles.note}>
-        Connect the browser extension to save straight into this pond. Make a connect code here,
-        then paste it into the extension&apos;s settings with your recovery code. The recovery
-        code unlocks the pond key inside the extension and is never sent to the server.
+        Create a connect code, then paste it into the extension&apos;s settings along with your recovery
+        code. The recovery code stays in the extension and is never sent anywhere.
       </p>
 
       {connect ? (
@@ -182,7 +181,7 @@ export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
           ) : (
             <AnimatedIcon name="link" size={18} />
           )}
-          {connect ? "make a new code" : "connect the extension"}
+          {connect ? "new code" : "connect the extension"}
         </button>
       </div>
 
@@ -221,7 +220,7 @@ export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
                     disabled={busy !== null}
                   >
                     {busy === device.id ? <Loader2 size={13} className="spin" /> : null}
-                    revoke
+                    remove
                   </button>
                   <button
                     type="button"
@@ -237,22 +236,22 @@ export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
                   type="button"
                   className={styles.inlineButton}
                   onClick={() => setConfirmRevoke(device.id)}
-                  aria-label={`Revoke ${device.label}`}
+                  aria-label={`Remove ${device.label}`}
                 >
                   <X size={13} strokeWidth={1.6} aria-hidden="true" />
-                  revoke
+                  remove
                 </button>
               )}
             </li>
           ))}
         </ul>
       ) : (
-        <p className={styles.note}>No devices are connected.</p>
+        <p className={styles.note}>No browsers connected yet.</p>
       )}
 
       {inactive > 0 ? (
         <p className={styles.note}>
-          {inactive} revoked or expired {inactive === 1 ? "device is" : "devices are"} hidden.
+          {inactive} removed or expired {inactive === 1 ? "device is" : "devices are"} hidden.
         </p>
       ) : null}
     </section>

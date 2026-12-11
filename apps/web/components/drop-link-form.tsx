@@ -202,13 +202,12 @@ const DropLinkPanel = ({ onClose, onSubmit, busy = false, error = null }: PanelP
         aria-labelledby={headingId}
         onKeyDown={handlePanelKeyDown}
       >
-        <span className={styles.eyebrow}>add a drop</span>
+        <span className={styles.eyebrow}>save</span>
         <h2 id={headingId} ref={titleRef} className={styles.title} tabIndex={-1}>
-          drop a link
+          save a link
         </h2>
         <p className={styles.description}>
-          Keep a link by its address. You can add a title and a note if the page gives you
-          nothing to go on.
+          Paste a link to keep it. Add a title or note if you like.
         </p>
 
         {shownError ? (
@@ -295,8 +294,7 @@ const DropLinkPanel = ({ onClose, onSubmit, busy = false, error = null }: PanelP
           </div>
 
           <p className={styles.notice}>
-            Only the URL, title, and note are saved. Nothing is fetched from the page, so
-            previews may stay blank.
+            The page itself isn&apos;t fetched, so it may not have a preview.
           </p>
 
           <div className={styles.footer}>

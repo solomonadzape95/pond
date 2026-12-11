@@ -76,7 +76,7 @@ const syncLabelOf = (
   state: ProfileSyncState,
   lastSync: number | null,
 ): string => {
-  if (kind === "local") return "local only";
+  if (kind === "local") return "not synced";
   if (locked) return "locked";
   if (state === "error") return "offline";
   if (state === "syncing") return "syncing";
@@ -197,13 +197,13 @@ export const ProfileView = ({
           type="button"
           className={styles.back}
           onClick={onBack}
-          aria-label="Back to the pond"
+          aria-label="Back to your pond"
         >
           <ArrowLeft size={15} strokeWidth={1.5} aria-hidden="true" />
-          <span className={styles.backLabel}>back to the pond</span>
+          <span className={styles.backLabel}>back to your pond</span>
         </button>
 
-        <button type="button" className={styles.brand} onClick={onBack} aria-label="Back to the pond">
+        <button type="button" className={styles.brand} onClick={onBack} aria-label="Back to your pond">
           <Wordmark compact />
         </button>
       </header>
@@ -297,7 +297,7 @@ export const ProfileView = ({
                   ))}
                 </ol>
               ) : (
-                <p className={styles.empty}>no domains yet — drop something into the pond.</p>
+                <p className={styles.empty}>no sites yet. save something first.</p>
               )}
             </section>
 
@@ -347,22 +347,19 @@ export const ProfileView = ({
 
               {syncKind === "local" ? (
                 <p className={styles.syncNote}>
-                  Saved on this device only. Nothing is sent anywhere until you choose to sync
-                  this pond with an account.
+                  Your pond lives in this browser. Nothing leaves it until you sign in and sync.
                 </p>
               ) : null}
 
               {syncKind === "account" && locked ? (
                 <p className={styles.syncNote}>
-                  This browser cannot remember the pond key. Unlock it with the recovery code to
-                  sync again. Your drops are still on this device.
+                  Your pond is locked on this browser. Unlock it with your recovery code to sync. Your drops are still here.
                 </p>
               ) : null}
 
               {syncKind === "legacy" ? (
                 <p className={styles.syncNote}>
-                  This is a legacy sync-code pond. It keeps working with its code; account sync
-                  is a separate path.
+                  This pond opens with a sync code. You can move it into your account from settings.
                 </p>
               ) : null}
 
@@ -370,14 +367,14 @@ export const ProfileView = ({
                 {syncKind === "local" ? (
                   <button type="button" className="wall-button" onClick={onSyncThisPond}>
                     <AnimatedIcon name="lock" size={18} />
-                    sync this pond
+                    sync
                   </button>
                 ) : null}
 
                 {syncKind === "account" && locked ? (
                   <button type="button" className="wall-button" onClick={onUnlock}>
                     <AnimatedIcon name="lock" size={18} />
-                    unlock with recovery code
+                    unlock
                   </button>
                 ) : null}
 
@@ -407,7 +404,7 @@ export const ProfileView = ({
               {syncKind === "legacy" ? (
                 <>
                   <dt>sync code</dt>
-                  <dd>{identity ? "loaded from this browser" : "missing"}</dd>
+                  <dd>{identity ? "saved in this browser" : "missing"}</dd>
                 </>
               ) : null}
               <dt>{syncKind === "local" ? "storage" : "last sync"}</dt>
@@ -443,7 +440,7 @@ export const ProfileView = ({
                 ))}
               </ul>
             ) : (
-              <p className={styles.empty}>nothing kept yet — the pond is still and waiting.</p>
+              <p className={styles.empty}>nothing saved yet.</p>
             )}
           </section>
 
@@ -457,14 +454,14 @@ export const ProfileView = ({
                   {syncKind === "account"
                     ? "Sign out of this account on this browser. Your local ponds and every drop stay on this device. This synced pond's local cache stays here, locked, until you sign in again or enter its recovery code."
                     : syncKind === "local"
-                      ? "Sign out of the account on this browser. This local pond and every drop stay on this device. Your account pond stays on the server, untouched."
-                      : "Sign out of the account on this browser. This legacy pond, its sync code, and every drop stay exactly as they are on this device."}
+                      ? "Sign out on this browser. Your drops stay here."
+                      : "Sign out on this browser. Your drops and sync code stay here."}
                 </p>
               </div>
 
               {confirmingLeave ? (
                 <div className={styles.leaveConfirm} role="group" aria-labelledby="profile-leave">
-                  <p>Sign out on this browser? Nothing is deleted.</p>
+                  <p>Sign out? Nothing is deleted.</p>
                   <button
                     type="button"
                     className={styles.dangerButton}

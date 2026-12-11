@@ -49,7 +49,7 @@ export const AccountLifecycleSection = ({
       setError(
         cause instanceof ApiError && cause.status === 429
           ? "Too many attempts. Try again later."
-          : "Could not delete the account. Nothing was changed on this device.",
+          : "Couldn't delete your account. Nothing changed.",
       );
       setDeleting(false);
     }
@@ -67,8 +67,7 @@ export const AccountLifecycleSection = ({
       </header>
 
       <p className={styles.note}>
-        The account export holds your account details, device list, wrapped keys, and every
-        record as ciphertext. It is useless without your recovery code, which is not included.
+        Download your account details and an encrypted copy of your pond. It can only be read with your recovery code, which isn&apos;t included.
       </p>
 
       <div className={styles.actions}>

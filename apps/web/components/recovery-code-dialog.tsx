@@ -30,8 +30,8 @@ const RECOVERY_FILE = (code: string): string =>
     "",
     code,
     "",
-    "This is the only recovery key for this pond.",
-    "Your account login does not decrypt the pond. Use this code to unlock it on a new device.",
+    "It's the only way to recover your pond.",
+    "You'll need it to unlock your pond on a new device.",
     "It was shown once. If you lose this code and your passkeys, the pond cannot be recovered.",
     "",
   ].join("\n");
@@ -221,7 +221,7 @@ const RecoveryCodePanel = ({ code, onDone }: PanelProps) => {
 
         <ul className={styles.facts}>
           <li>It is shown once. We cannot show it to you again.</li>
-          <li>Account sign-in restores access to the account, not the pond key.</li>
+          <li>Signing in opens your account. This code unlocks your drops.</li>
           <li>Lose this code and your passkeys, and the pond cannot be recovered.</li>
         </ul>
 

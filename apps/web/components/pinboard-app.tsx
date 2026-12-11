@@ -194,7 +194,7 @@ const ensureSyncedEntry = (
       // derived from the code, not from the account's wrapped DEK, so adopting
       // it here would risk syncing the same board with two different keys.
       throw new Error(
-        "This device's legacy pond points at the account board. Keep it separate from account sync.",
+        "This pond uses a sync code for the same pond as your account. Move it into your account from settings.",
       );
     }
     if (existing.link.ownerUserId !== userId) {
@@ -233,19 +233,19 @@ const classifySyncError = (error: unknown): SyncFailure => {
         };
       case "revoked":
         return {
-          message: "This device was disconnected. Sign in again to reconnect it.",
+          message: "This browser was signed out. Sign in again to sync.",
           stop: true,
           auth: true,
         };
       case "min-seq":
         return {
-          message: "This device is ahead of the server. Sync stopped; your local drops are safe.",
+          message: "Sync paused because this browser is ahead of the server. Your drops are safe.",
           stop: true,
           auth: false,
         };
       case "network":
         return {
-          message: "Network unavailable. Your local drops are safe; sync will retry.",
+          message: "You're offline. Your drops are safe and will sync when you're back.",
           stop: false,
           auth: false,
         };
@@ -486,7 +486,7 @@ export const PinboardApp = () => {
         const storedBoard = await pondStore.metaGet<string>("boardId");
         if (storedBoard && storedBoard !== pond.link.boardId) {
           throw new Error(
-            "This device's pond points to a different server board. Sync stopped to protect local drops.",
+            "This browser's pond doesn't match the server. Sync stopped to keep your drops safe.",
           );
         }
 
@@ -688,7 +688,7 @@ export const PinboardApp = () => {
 
     if (active.link.ownerUserId) {
       if (active.link.ownerUserId !== session?.user.id) {
-        setSyncError("Sign in to the account that owns this pond.");
+        setSyncError("Sign in with the account this pond belongs to.");
         return;
       }
       const current = unlockedRef.current;
@@ -857,7 +857,7 @@ export const PinboardApp = () => {
 
           if (isAccountPond(currentActive)) {
             setAccountFlowError(
-              "The account pond could not be found on the server. Your local copy is still here.",
+              "We couldn't find your pond on the server. Your drops are still here.",
             );
             return;
           }
@@ -925,8 +925,8 @@ export const PinboardApp = () => {
         }
         const message =
           cause instanceof ApiError && cause.status === 401
-            ? "Sign in again to open the account pond."
-            : safeMessage(cause, "Could not open the account pond.");
+            ? "Sign in again to open your pond."
+            : safeMessage(cause, "Couldn't open your pond.");
         if (activeIdRef.current) {
           showFlash(message, "error");
         } else {
@@ -1015,7 +1015,7 @@ export const PinboardApp = () => {
         offerMerge({
           ...dialog,
           busy: false,
-          error: safeMessage(cause, "Could not merge the local pond."),
+          error: safeMessage(cause, "Couldn't merge your drops."),
         });
       }
     },
@@ -1031,7 +1031,7 @@ export const PinboardApp = () => {
           offerMerge({
             ...dialog,
             busy: false,
-            error: "The account pond changed. Refresh and try again.",
+            error: "Your pond changed in another tab. Refresh and try again.",
           });
           return;
         }
@@ -1135,7 +1135,7 @@ export const PinboardApp = () => {
         offerMerge({
           ...dialog,
           busy: false,
-          error: safeMessage(cause, "Could not sync this local pond."),
+          error: safeMessage(cause, "Couldn't sync your pond."),
         });
       }
     },
@@ -1221,7 +1221,7 @@ export const PinboardApp = () => {
         current.dek,
         sessionEmail || pond.name.trim() || "pond",
       );
-      showFlash("Passkey added. It can unlock this pond on devices where it is available.");
+      showFlash("Passkey added. Use it to unlock your pond on other devices.");
     } catch (cause) {
       showFlash(
         cause instanceof PasskeyError ? cause.message : safeMessage(cause, "Could not add a passkey."),
@@ -1284,7 +1284,7 @@ export const PinboardApp = () => {
     }
 
     unlockDismissedRef.current = `${request.pond.id}:${request.boardId}`;
-    showFlash("The pond is still locked. You can unlock it from profile.", "error");
+    showFlash("Your pond is still locked. Press sync to unlock it.", "error");
   }, [showFlash, unlockBusy, unlockRequest]);
 
   const handleRecoveryDone = useCallback(() => {
@@ -1298,15 +1298,15 @@ export const PinboardApp = () => {
 
     if (!notice.sealed) {
       setKeyWarning(
-        "This browser could not remember the pond key. Keep your recovery code safe and enter it again next time.",
+        "This browser can't stay unlocked. Keep your recovery code handy for next time.",
       );
       showFlash(
-        "This browser could not remember the key. Keep your recovery code safe and use it again next time.",
+        "This browser can't stay unlocked. Keep your recovery code handy for next time.",
         "error",
       );
     } else {
       setKeyWarning(null);
-      showFlash("Pond key sealed on this device. Sync is on.");
+      showFlash("Your pond is unlocked on this browser.");
     }
 
     const pond = registryRef.current?.ponds.find((item) => item.id === notice.pondId);
@@ -1359,7 +1359,7 @@ export const PinboardApp = () => {
       const message = readAuthError(result);
       if (message) {
         if (/verif/i.test(message)) {
-          setLandingNotice("Check your email and verify the account before signing in.");
+          setLandingNotice("Check your inbox and confirm your email, then sign in.");
         }
         throw new Error(message);
       }
@@ -1385,7 +1385,7 @@ export const PinboardApp = () => {
       await refetchSession();
       const token = (result.data as { token?: string | null } | null | undefined)?.token;
       if (!token) {
-        setLandingNotice("Check your email to verify the account, then come back and sign in.");
+        setLandingNotice("Check your inbox and confirm your email, then sign in.");
       }
     },
     [refetchSession, rememberUnlocked],
@@ -1406,7 +1406,7 @@ export const PinboardApp = () => {
     async (code: string): Promise<void> => {
       if (!code.trim().startsWith("pinboard://")) {
         setLandingNotice(
-          "Account recovery codes unlock after signing in. Sign in above, then enter the code when the pond asks for it.",
+          "Recovery codes are entered after you sign in. Sign in first, and your pond will ask for it.",
         );
         throw new Error("Not a legacy sync code.");
       }
@@ -1495,7 +1495,7 @@ export const PinboardApp = () => {
         const title = input.title?.trim();
         const note = input.note?.trim();
         if (!title && !note) {
-          showFlash("already in the pond.");
+          showFlash("already saved.");
           return;
         }
 
@@ -1506,10 +1506,10 @@ export const PinboardApp = () => {
           dirty: 1,
         });
         await store.put(next);
-        showFlash("updated the drop already in this pond.");
+        showFlash("updated the drop you already had.");
       } else {
         await store.put(enrichPin(draft));
-        showFlash("dropped into the pond.");
+        showFlash("saved.");
       }
 
       if (active.link.mode === "synced" && autoSync) void manualSync();
@@ -1568,12 +1568,12 @@ export const PinboardApp = () => {
     const pond = active;
     const currentIdentity = identityRef.current;
     if (!isLegacyPond(pond) || !currentIdentity || currentIdentity.boardId !== pond.link.boardId) {
-      showFlash("Open the legacy pond with its sync code first.", "error");
+      showFlash("Open this pond with its sync code first.", "error");
       return;
     }
 
     const confirmed = window.confirm(
-      "Move this pond into your account? Other browsers and the extension that still use this sync code will stop syncing until they sign in or connect. Your drops are not changed.",
+      "Move this pond into your account? Browsers that still use the sync code will stop syncing until they sign in. Your drops stay as they are.",
     );
     if (!confirmed) return;
 
@@ -1608,10 +1608,10 @@ export const PinboardApp = () => {
         });
       } else {
         rememberUnlocked({ pondId: pond.id, dek: claimed.dek });
-        showFlash("This pond is now your account pond.");
+        showFlash("This pond is now in your account.");
       }
     } catch (cause) {
-      showFlash(safeMessage(cause, "Could not move this pond into the account."), "error");
+      showFlash(safeMessage(cause, "Couldn't move this pond into your account."), "error");
     }
   }, [active, persistRegistry, rememberIdentity, rememberUnlocked, session, showFlash]);
 
@@ -1700,7 +1700,7 @@ export const PinboardApp = () => {
     // The server already removed every session; this only clears the cookie.
     await authClient.signOut().catch(() => undefined);
     await clearSessionState();
-    showFlash("Your account was deleted. Drops on this device are kept as a local pond.");
+    showFlash("Your account is deleted. Drops on this browser are still here.");
   }, [clearSessionState, db, persistRegistry, session?.user.id, showFlash]);
 
   const requestSyncLocalPond = useCallback(() => {
@@ -1776,7 +1776,7 @@ export const PinboardApp = () => {
         if (merged) showFlash(`Moved ${countText(merged)} from other ponds on this browser into this one.`);
       } catch (cause) {
         consolidatedRef.current = false;
-        showFlash(safeMessage(cause, "Could not combine the ponds on this browser."), "error");
+        showFlash(safeMessage(cause, "Couldn't combine the drops on this browser."), "error");
       }
     })();
   }, [booting, db, persistRegistry, registry, showFlash]);
@@ -1894,14 +1894,14 @@ export const PinboardApp = () => {
       ) : null}
       {isAccountActive && !session ? (
         <div className={styles.lockedNote} role="status">
-          <span>this pond is locked.</span>
-          <span>sign in to unlock it, or create a local pond below.</span>
+          <span>your pond is locked.</span>
+          <span>sign in to unlock it.</span>
         </div>
       ) : null}
       {isLegacyActive && !identity ? (
         <div className={styles.lockedNote} role="status">
-          <span>this legacy pond needs its sync code.</span>
-          <span>import the code below to open its local drops.</span>
+          <span>this pond needs its sync code.</span>
+          <span>enter it below to open it.</span>
         </div>
       ) : null}
       {showLanding ? (
@@ -1919,7 +1919,7 @@ export const PinboardApp = () => {
   const bootNode = (
     <main className="boot wall-grid-bg">
       <Wordmark />
-      <p className="wall-mono">opening the pond…</p>
+      <p className="wall-mono">opening your pond…</p>
     </main>
   );
 
@@ -1997,7 +1997,7 @@ export const PinboardApp = () => {
 
       {isAccountActive && accountLocked && !unlockRequest ? (
         <div className={styles.lockToast} role="status">
-          <span>this pond is locked. drops stay local until you unlock it.</span>
+          <span>your pond is locked. new drops stay here until you unlock it.</span>
           <button type="button" className="wall-button wall-button--quiet" onClick={manualUnlock}>
             unlock
           </button>
@@ -2033,10 +2033,10 @@ export const PinboardApp = () => {
       <main className={`${styles.onboarding} wall-grid-bg`}>
         <div className={styles.onboardingPanel}>
           <Wordmark />
-          <h1 className={styles.onboardingTitle}>no pond is open.</h1>
+          <h1 className={styles.onboardingTitle}>no pond yet.</h1>
           <p className={styles.onboardingCopy}>
             {accountFlowError ??
-              "Every pond on this device is archived. Restore one, start a fresh local pond, or sign in to use your account pond."}
+              "There's no pond on this browser yet. Start one here, or sign in to open yours."}
           </p>
 
           <div className={styles.onboardingActions}>
@@ -2046,7 +2046,7 @@ export const PinboardApp = () => {
               onClick={() => void handleCreateLocal()}
             >
               <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-              create a local pond
+              start a pond
             </button>
             {accountFlowError && session ? (
               <button
@@ -2135,7 +2135,7 @@ export const PinboardApp = () => {
         <button
           type="button"
           onClick={() => setDropOpen(true)}
-          aria-label="Drop a link into this pond"
+          aria-label="Save a link"
           title="Drop a link"
         >
           <AnimatedIcon name="link" size={20} />
@@ -2163,7 +2163,7 @@ export const PinboardApp = () => {
               ))}
             </div>
           ) : (
-            <p className="pond-results__empty">nothing in the pond for that.</p>
+            <p className="pond-results__empty">nothing matches that.</p>
           )}
         </section>
       ) : (

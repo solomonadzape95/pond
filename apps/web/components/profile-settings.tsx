@@ -58,7 +58,7 @@ const statusLabelOf = (
   state: ProfileSyncState,
   lastSync: number | null,
 ): string => {
-  if (kind === "local") return "local only";
+  if (kind === "local") return "not synced";
   if (locked) return "locked";
   if (state === "syncing") return "syncing";
   if (state === "error") return "sync failed";
@@ -204,8 +204,7 @@ export const ProfileSettings = ({
               background grid
             </span>
             <p className={styles.note} id={`${baseId}-grid-note`}>
-              The faint 88px grid under the pond and landing. Turn it off for a
-              quieter ground.
+              The faint grid behind your pond. Turn it off for a plainer background.
             </p>
           </div>
           <button
@@ -260,30 +259,27 @@ export const ProfileSettings = ({
 
         <p className={styles.note}>
           {syncKind === "local"
-            ? "This pond is saved on this device only. Syncing needs an account and a sealed pond key."
+            ? "Your pond lives in this browser. Sign in to sync it across devices."
             : syncKind === "account"
-              ? "This device holds a sealed copy of the pond key. Account sign-in restores access to the account, not the pond key."
-              : "This is a legacy sync-code pond. Treat the code like a password; anyone who has it can open the same drops."}
+              ? "Your drops are encrypted before they leave this browser. Only your recovery code or a passkey can unlock them."
+              : "This pond opens with a sync code. Keep it private, like a password."}
         </p>
 
         {syncKind === "legacy" ? (
           <p className={styles.note}>
-            Moving it into an account keeps every drop and the same encryption key, gives you a
-            recovery code, and lets the extension connect without a sync code. Devices that still
-            use the old code stop syncing until they sign in.
+            Moving it into your account keeps every drop and gives you a recovery code. Browsers that still use the code stop syncing until they sign in.
           </p>
         ) : null}
 
         {syncKind === "account" ? (
           <>
             <p className={styles.note}>
-              A recovery code was shown once when this pond was created. Keep it somewhere safe;
-              password resets never change the pond key.
+              Your recovery code was shown once, when you set up sync. Keep it somewhere safe.
             </p>
             <p className={styles.note}>
               {locked
-                ? "The key is locked on this browser. Use the recovery code to unlock it."
-                : "The key is unlocked for this session, so sync can run."}
+                ? "Locked on this browser. Unlock it with your recovery code."
+                : "Unlocked on this browser."}
             </p>
           </>
         ) : null}
@@ -325,7 +321,7 @@ export const ProfileSettings = ({
             <dt>last sync</dt>
             <dd>
               {syncKind === "local" ? (
-                "never — local only"
+                "not yet"
               ) : lastSync !== null ? (
                 <span title={new Date(lastSync).toLocaleString()}>
                   {relativeTime(lastSync)}
@@ -349,7 +345,7 @@ export const ProfileSettings = ({
               onClick={onSyncThisPond}
             >
               <AnimatedIcon name="lock" size={18} />
-              sync this pond
+              sync
             </button>
           ) : (
             <>
@@ -365,13 +361,13 @@ export const ProfileSettings = ({
                   ) : (
                     <AnimatedIcon name="lock" size={18} />
                   )}
-                  {account ? "move into my account" : "sign in to move into an account"}
+                  {account ? "move into my account" : "sign in to move it into an account"}
                 </button>
               ) : null}
               {locked ? (
                 <button type="button" className="wall-button" onClick={onUnlock}>
                   <AnimatedIcon name="lock" size={18} />
-                  unlock with recovery code
+                  unlock
                 </button>
               ) : (
                 <button
@@ -428,7 +424,7 @@ export const ProfileSettings = ({
 
         <dl className={styles.rows}>
           <div className={styles.row}>
-            <dt>drops on this device</dt>
+            <dt>drops</dt>
             <dd>{pinCount}</dd>
           </div>
         </dl>
@@ -444,15 +440,15 @@ export const ProfileSettings = ({
             onClick={() => void onDeleteLocalCopy()}
           >
             <Trash2 size={15} strokeWidth={1.5} />
-            {syncKind === "local" ? "delete this pond" : "delete local copy"}
+            {syncKind === "local" ? "delete pond" : "delete from this browser"}
           </button>
         </div>
         <p className={styles.note}>
           Export is a plain copy of this device&apos;s drops. It contains no sync code, recovery
           code, or encryption keys.{" "}
           {syncKind === "local"
-            ? "Deleting a local pond removes it for good; it exists nowhere else."
-            : "Deleting the local copy only clears this browser. The synced copy stays on the server."}
+            ? "Deleting it removes every drop for good."
+            : "Deleting it only clears this browser. Your synced pond stays safe."}
         </p>
 
         <Link className={styles.adminLink} href="/admin" target="_blank" rel="noreferrer">
@@ -466,7 +462,7 @@ export const ProfileSettings = ({
             04
           </span>
           <h2 className={styles.title} id={`${baseId}-account`}>
-            account / device
+            account
           </h2>
         </header>
 
@@ -485,28 +481,28 @@ export const ProfileSettings = ({
             <dt>this browser</dt>
             <dd>
               {syncKind === "local"
-                ? "local copy"
+                ? "this browser only"
                 : syncKind === "account"
                   ? locked
-                    ? "sealed key (locked)"
-                    : "sealed key (unlocked)"
-                  : "legacy local copy"}
+                    ? "locked"
+                    : "unlocked"
+                  : "sync code"}
             </dd>
           </div>
           {syncKind === "account" ? (
             <div className={styles.row}>
               <dt>recovery code</dt>
-              <dd>shown once at creation</dd>
+              <dd>shown once, when you set up sync</dd>
             </div>
           ) : null}
         </dl>
 
         <p className={styles.note}>
           {syncKind === "local"
-            ? "There is no account attached to this pond. Use “sync this pond” when you want to upgrade it or merge it into an account pond."
+            ? "Not connected to an account. Press sync to sign in and sync it."
             : syncKind === "account"
-              ? "Sign out lives on the overview tab. It leaves every pin and this device's sealed key in place; the synced pond stays locked until you sign in again or enter the recovery code."
-              : "This is a legacy sync-code pond. The code is the only key; account sign-in does not change it."}
+              ? "Sign out from the overview tab. Your drops stay on this browser."
+              : "This pond opens with a sync code. Anyone with the code can open it."}
         </p>
       </section>
 

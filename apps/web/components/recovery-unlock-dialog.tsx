@@ -195,15 +195,13 @@ const RecoveryUnlockPanel = ({
       >
         <span className={styles.eyebrow}>
           <AnimatedIcon name="lock" size={16} play="once" />
-          locked pond
+          locked
         </span>
         <h2 id={titleId} ref={titleRef} className={styles.title} tabIndex={-1}>
           unlock {label}
         </h2>
         <p id={descriptionId} className={styles.description}>
-          Your account signs you in, but it does not decrypt the pond. Enter the recovery code
-          that was shown when this pond was created. It is checked here and never sent to the
-          server.
+          Enter the recovery code you saved when you set up sync. It&apos;s checked in this browser and never sent anywhere.
         </p>
 
         {onPasskey ? (
@@ -250,8 +248,7 @@ const RecoveryUnlockPanel = ({
               disabled={pending}
             />
             <p id={hintId} className={styles.hint}>
-              Not the account password. The code looks like eight groups of four letters and
-              numbers.
+              Not your password. It&apos;s eight groups of four letters and numbers.
             </p>
             {shownError ? (
               <p id={codeErrorId} className={styles.error} role="alert">

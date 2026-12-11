@@ -92,7 +92,10 @@ Check failure states:
 
 ## Account and pond lifecycle (web)
 
-- Sign up with no pond on the device: a **local** pond is created and the "sync this local pond?" dialog opens. Cancelling keeps it local; nothing is created on the server.
+- One pond per browser: there is no pond switcher. Any extra local ponds in the browser are combined into the open one on load.
+- The top-right **sync** button signs you in, links your pond, unlocks it, or syncs, depending on what is needed. Signing in links or merges the pond automatically.
+- **settings → sync → sync automatically** (on by default). Turn it off and nothing syncs until you press the sync button.
+- Extension without an account: drops saved in the extension appear in the web app in the same browser within a second or two (toast: "1 drop from the extension.").
 - Legacy pond + signed in: **settings → sync → move into my account** shows a recovery code once and clears the sync code from the browser. The same drops keep syncing as the account pond.
 - **settings → data → delete local copy** removes only this browser's copy of a synced pond; for a local pond it deletes the pond.
 - **settings → account → delete account** requires typing `delete`. Cached drops stay on the device as a local pond.

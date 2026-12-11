@@ -315,8 +315,7 @@ export const LandingView = ({
           aria-hidden={editing || authOpen ? true : undefined}
         >
           <p className="landing-sub">
-            A quiet pond for the drops you want to keep. Save once, tag automatically, and find it
-            again by meaning.
+            A quiet place for the links you want to keep. Save once, and find them again by meaning.
           </p>
 
           <div className="landing-actions">
@@ -357,7 +356,7 @@ export const LandingView = ({
               ) : (
                 <div className="landing-auth__intro">
                   <h2 id="landing-auth-title">Open your pond</h2>
-                  <p>Create a new pond, or use the sync code that holds its key.</p>
+                  <p>Start a new pond, or open one with its sync code.</p>
                 </div>
               )}
 
@@ -487,7 +486,7 @@ export const LandingView = ({
                   onSubmit={(event) => void syncSignIn(event)}
                 >
                   <label className="landing-auth__label" htmlFor="landing-sync-code">
-                    recovery or sync code
+                    sync code
                   </label>
                   <textarea
                     ref={codeRef}
@@ -551,7 +550,7 @@ export const LandingView = ({
                   <span className="landing-auth__secondary-copy">
                     <span className="landing-auth__secondary-kicker">on this device</span>
                     <span className="landing-auth__secondary-label">
-                      {busy === "create" ? "creating…" : "create a local pond"}
+                      {busy === "create" ? "creating…" : "start without an account"}
                     </span>
                   </span>
                 </button>
@@ -565,8 +564,8 @@ export const LandingView = ({
                   >
                     <KeyRound size={14} strokeWidth={1.75} aria-hidden="true" />
                     <span className="landing-auth__secondary-copy">
-                      <span className="landing-auth__secondary-kicker">recovery / import</span>
-                      <span className="landing-auth__secondary-label">use a recovery code</span>
+                      <span className="landing-auth__secondary-kicker">have a sync code?</span>
+                      <span className="landing-auth__secondary-label">open with a sync code</span>
                     </span>
                   </button>
                 ) : null}
@@ -574,8 +573,7 @@ export const LandingView = ({
 
               {showLocalNote ? (
                 <p className="landing-auth__local-note">
-                  A local pond is saved in this browser only. Syncing across devices needs an
-                  account.
+                  Your pond lives in this browser. Sign in any time to sync it across devices.
                 </p>
               ) : null}
             </section>
