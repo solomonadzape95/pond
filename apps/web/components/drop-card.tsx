@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import type { Pin } from "@pinboard/core";
+import { DropPlaceholder } from "./drop-placeholder";
 import styles from "./drop-card.module.css";
 
 type DropCardProps = {
@@ -48,12 +49,10 @@ export const dropInitial = (pin: Pick<Pin, "domain" | "url" | "title">): string 
 
 export const DropCard = ({ pin, onOpen, variant = "grid", duplicate = false }: DropCardProps) => {
   const [brokenImage, setBrokenImage] = useState<string | null>(null);
-  const [brokenIcon, setBrokenIcon] = useState<string | null>(null);
+  const [loadedImage, setLoadedImage] = useState<string | null>(null);
 
   const image = pin.image?.trim() ?? "";
-  const icon = pin.favicon?.trim() ?? "";
   const showImage = Boolean(image) && brokenImage !== image;
-  const showIcon = Boolean(icon) && brokenIcon !== icon;
   const className = [styles.card, styles[variant]].filter(Boolean).join(" ");
 
   const style = {
@@ -64,33 +63,21 @@ export const DropCard = ({ pin, onOpen, variant = "grid", duplicate = false }: D
   const body = (
     <>
       <div className={styles.media} aria-hidden="true">
+        <DropPlaceholder seed={dropSeed(pin)} />
         {showImage ? (
           <img
             className={styles.image}
+            data-loaded={loadedImage === image ? "true" : undefined}
             src={image}
             alt=""
             loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
+            onLoad={() => setLoadedImage(image)}
             onError={() => setBrokenImage(image)}
           />
-        ) : (
-          <div className={styles.fallback}>
-            {showIcon ? (
-              <img
-                className={styles.fallbackIcon}
-                src={icon}
-                alt=""
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                onError={() => setBrokenIcon(icon)}
-              />
-            ) : (
-              <span className={styles.fallbackInitial}>{dropInitial(pin)}</span>
-            )}
-          </div>
-        )}
+        ) : null}
       </div>
-
       <span className={styles.scrim} aria-hidden="true" />
       <span className={styles.accent} aria-hidden="true" />
       <span className={styles.name}>{dropName(pin)}</span>

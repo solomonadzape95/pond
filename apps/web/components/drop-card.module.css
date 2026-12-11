@@ -55,81 +55,28 @@
   transition: transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* The image sits over the placeholder and fades in once it has loaded, so a
+   slow or broken preview never shows an empty box. */
 .image {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
-  background: var(--wall-raised, #141718);
+  opacity: 0;
+  transition: opacity 240ms linear;
 }
 
-/* Designed fallback: tinted ground, faint grid, and the site's mark or initial. */
-.fallback {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background-color: var(--wall-raised, #141718);
-  background-image:
-    radial-gradient(
-      85% 100% at 20% 0%,
-      hsl(var(--drop-hue, 220) 50% 34% / 0.52),
-      transparent 62%
-    ),
-    linear-gradient(
-      152deg,
-      hsl(var(--drop-hue, 220) 25% 18%) 0%,
-      hsl(calc(var(--drop-hue, 220) + 36) 30% 8%) 100%
-    );
+.image[data-loaded="true"] {
+  opacity: 1;
 }
 
-.fallback::before {
-  content: "";
-  position: absolute;
-  inset: 14px;
-  border: 1px solid hsl(var(--drop-hue, 220) 55% 76% / 0.18);
-  pointer-events: none;
-}
 
-.fallback::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(hsl(var(--drop-hue, 220) 60% 78% / 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, hsl(var(--drop-hue, 220) 60% 78% / 0.06) 1px, transparent 1px);
-  background-size: 24px 24px;
-  pointer-events: none;
-}
 
-.fallbackIcon {
-  position: relative;
-  z-index: 1;
-  width: 44px;
-  height: 44px;
-  padding: 9px;
-  border: 1px solid hsl(var(--drop-hue, 220) 60% 78% / 0.28);
-  border-radius: 0;
-  background: hsl(var(--drop-hue, 220) 30% 8% / 0.55);
-  object-fit: contain;
-  box-shadow: 0 14px 34px rgb(0 0 0 / 0.35);
-}
 
-.fallbackInitial {
-  position: relative;
-  z-index: 1;
-  color: hsl(var(--drop-hue, 220) 58% 84% / 0.92);
-  font-family: var(--wall-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 56px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.06em;
-  text-transform: uppercase;
-  user-select: none;
-  text-shadow: 0 14px 42px hsl(var(--drop-hue, 220) 60% 50% / 0.42);
-}
+
 
 .scrim {
   position: absolute;
@@ -195,23 +142,9 @@
   line-height: 1.3;
 }
 
-.mini .fallback::before {
-  inset: 8px;
-}
 
-.mini .fallback::after {
-  background-size: 16px 16px;
-}
 
-.mini .fallbackIcon {
-  width: 28px;
-  height: 28px;
-  padding: 5px;
-}
 
-.mini .fallbackInitial {
-  font-size: 28px;
-}
 
 .mini .accent {
   top: 7px;
