@@ -9,7 +9,11 @@ import {
 } from "@pinboard/core";
 import { getSettings } from "./settings";
 import { ensureMigrated, resolveTarget, type CaptureTarget } from "./store";
+import { BRIDGE_TICK_KEY } from "./messages";
 import { syncExtension, type SyncOutcome } from "./sync";
+
+/** Tells an open pond tab in this browser that local drops changed. */
+const tickBridge = () => void browser.storage.local.set({ [BRIDGE_TICK_KEY]: Date.now() });
 
 type ExtractedPage = {
   url: string;
@@ -113,6 +117,7 @@ export const captureActiveTab = async (note?: string, tabId?: number): Promise<C
       : await makePin(capture, target.idScope),
   );
   await store.put(pin);
+  if (target.kind === "local") tickBridge();
 
   let syncError: string | undefined;
   let outcome: SyncOutcome | undefined;
@@ -159,6 +164,7 @@ export const importCaptures = async (captures: CapturedPage[]): Promise<ImportRe
     fresh.push(enrichPin(await makePin(capture, target.idScope)));
   }
   if (fresh.length) await store.bulkPut(fresh);
+  if (fresh.length && target.kind === "local") tickBridge();
 
   let syncError: string | undefined;
   let outcome: SyncOutcome | undefined;

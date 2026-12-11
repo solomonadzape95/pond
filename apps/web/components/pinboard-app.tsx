@@ -61,6 +61,7 @@ import {
   unlockWithPasskey,
 } from "@/lib/client/passkey-wrap";
 import { useAutoSync } from "@/lib/client/auto-sync";
+import { connectExtensionBridge } from "@/lib/client/extension-bridge";
 import { relativeTime } from "@/lib/client/format";
 import { createLocalPond, loadOrNull, writeRegistry } from "@/lib/client/pond-registry";
 import { clearSyncCode, loadSyncCode, saveSyncCode } from "@/lib/client/storage";
@@ -1730,6 +1731,17 @@ export const PinboardApp = () => {
     }
     void manualSync();
   }, [active, manualSync, manualUnlock, requestSyncLocalPond, session]);
+
+  // Device-only drops from the pond extension in this browser arrive here,
+  // so the extension and the web app share one pond without an account.
+  useEffect(() => {
+    if (!active || !store || isLegacyPond(active)) return;
+    const idScope = active.link.mode === "synced" ? active.link.boardId : active.id;
+    return connectExtensionBridge(store, idScope, (count) => {
+      showFlash(`${countText(count)} from the extension.`);
+      if (active.link.mode === "synced" && autoSync) void manualSync();
+    });
+  }, [active, autoSync, manualSync, showFlash, store]);
 
   // One pond per browser: fold any other local ponds into the open one. The
   // merge is local (no key needed) and dedupes by URL; sources are archived,

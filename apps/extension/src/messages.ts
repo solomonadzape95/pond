@@ -9,7 +9,8 @@ export type ExtensionRequest =
   | { type: "pinboard:disconnect" }
   | { type: "pinboard:move-local" }
   | { type: "pinboard:sync" }
-  | { type: "pinboard:import-x"; tabId: number; limit: number };
+  | { type: "pinboard:import-x"; tabId: number; limit: number }
+  | { type: "pinboard:bridge-pull" };
 
 export type ExtensionStatus = {
   target: "local" | "legacy" | "account";
@@ -45,6 +46,24 @@ export type XImportResponse = {
 
 export const LAST_IMPORT_KEY = "pinboard.lastImport";
 
+/** Bumped after local captures so an open pond tab pulls new drops. */
+export const BRIDGE_TICK_KEY = "pinboard.bridgeTick";
+
+/** What the extension hands the web app. The page rebuilds pins from it. */
+export type BridgeDrop = {
+  id: string;
+  url: string;
+  title: string;
+  description: string;
+  image?: string;
+  favicon?: string;
+  note?: string;
+  selection?: string;
+  tags: string[];
+  createdAt: number;
+  updatedAt: number;
+};
+
 export type { CaptureResult };
 
 const REQUEST_TYPES = new Set<ExtensionRequest["type"]>([
@@ -56,6 +75,7 @@ const REQUEST_TYPES = new Set<ExtensionRequest["type"]>([
   "pinboard:move-local",
   "pinboard:sync",
   "pinboard:import-x",
+  "pinboard:bridge-pull",
 ]);
 
 export const isExtensionRequest = (value: unknown): value is ExtensionRequest =>

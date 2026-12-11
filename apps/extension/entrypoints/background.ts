@@ -11,6 +11,7 @@ import {
   isExtensionRequest,
   LAST_IMPORT_KEY,
   type ActionResult,
+  type BridgeDrop,
   type ExtensionRequest,
   type ExtensionStatus,
   type XImportResponse,
@@ -48,6 +49,31 @@ const runXImport = (tabId: number, limit: number): Promise<XImportResponse> => {
     importing = null;
   });
   return importing;
+};
+
+/**
+ * Device-only drops for the pond web app in this browser. With an account or
+ * sync code connected, drops travel through the server instead.
+ */
+const bridgeDrops = async (): Promise<BridgeDrop[]> => {
+  await ensureMigrated();
+  const target = resolveTarget(await getSettings());
+  if (target.kind !== "local") return [];
+  return (await target.store.all())
+    .filter((pin) => !pin.deleted)
+    .map((pin) => ({
+      id: pin.id,
+      url: pin.url,
+      title: pin.title,
+      description: pin.description,
+      image: pin.image,
+      favicon: pin.favicon,
+      note: pin.note,
+      selection: pin.selection,
+      tags: pin.tags,
+      createdAt: pin.createdAt,
+      updatedAt: pin.updatedAt,
+    }));
 };
 
 const readStatus = async (): Promise<ExtensionStatus> => {
@@ -118,6 +144,8 @@ const handle = async (request: ExtensionRequest): Promise<unknown> => {
       }, "Could not move the local drops.");
     case "pinboard:import-x":
       return runXImport(request.tabId, request.limit);
+    case "pinboard:bridge-pull":
+      return { drops: await bridgeDrops() };
     case "pinboard:sync":
       return action(async () => {
         const outcome = await syncExtension();
