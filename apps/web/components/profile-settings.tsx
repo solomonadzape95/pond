@@ -14,6 +14,7 @@ import {
   type ThemeId,
 } from "@/lib/client/theme";
 import { AnimatedIcon } from "./animated-icon";
+import { setAutoSync, useAutoSync } from "@/lib/client/auto-sync";
 import { AccountLifecycleSection } from "./account-lifecycle-section";
 import { AppNameField } from "./app-name-field";
 import { DevicesSection } from "./devices-section";
@@ -87,6 +88,7 @@ export const ProfileSettings = ({
   const baseId = useId();
   const theme = useTheme();
   const grid = useGridPreference();
+  const autoSync = useAutoSync();
   const [copied, setCopied] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [addingPasskey, setAddingPasskey] = useState(false);
@@ -285,6 +287,32 @@ export const ProfileSettings = ({
             </p>
           </>
         ) : null}
+
+        <div className={`${styles.gridRow} ${styles.fieldSpaced}`}>
+          <div className={styles.gridCopy}>
+            <span className={styles.fieldLabel} id={`${baseId}-autosync`}>
+              sync automatically
+            </span>
+            <p className={styles.note} id={`${baseId}-autosync-note`}>
+              When you&apos;re signed in, new drops sync in the background. Turn it off to sync
+              only when you press sync.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoSync}
+            aria-labelledby={`${baseId}-autosync`}
+            aria-describedby={`${baseId}-autosync-note`}
+            className={styles.switch}
+            onClick={() => setAutoSync(!autoSync)}
+          >
+            <span className={styles.switchTrack} aria-hidden="true">
+              <span className={styles.switchThumb} />
+            </span>
+            <span className={styles.switchLabel}>{autoSync ? "on" : "off"}</span>
+          </button>
+        </div>
 
         <dl className={styles.rows}>
           {account ? (

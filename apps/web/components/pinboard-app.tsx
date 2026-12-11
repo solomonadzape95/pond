@@ -60,6 +60,8 @@ import {
   passkeysAvailable,
   unlockWithPasskey,
 } from "@/lib/client/passkey-wrap";
+import { useAutoSync } from "@/lib/client/auto-sync";
+import { relativeTime } from "@/lib/client/format";
 import { createLocalPond, loadOrNull, writeRegistry } from "@/lib/client/pond-registry";
 import { clearSyncCode, loadSyncCode, saveSyncCode } from "@/lib/client/storage";
 import { AnimatedIcon } from "./animated-icon";
@@ -67,10 +69,8 @@ import { DropCard } from "./drop-card";
 import { DropLinkForm, type DropLinkInput } from "./drop-link-form";
 import { DropSheet } from "./drop-sheet";
 import { LandingView } from "./landing-view";
-import { LocalMergeDialog, type MergeChoice } from "./local-merge-dialog";
 import { PondMarquee } from "./pond-marquee";
 import { PondSearch } from "./pond-search";
-import { PondSwitcher } from "./pond-switcher";
 import { ProfileView } from "./profile-view";
 import { RecoveryCodeDialog } from "./recovery-code-dialog";
 import { RecoveryUnlockDialog } from "./recovery-unlock-dialog";
@@ -315,6 +315,11 @@ export const PinboardApp = () => {
   const [activePinId, setActivePinId] = useState<string | null>(null);
   const [dropOpen, setDropOpen] = useState(false);
   const [mergeState, setMergeState] = useState<MergeState | null>(null);
+  const autoSync = useAutoSync();
+  // True when the user pressed sync; overrides "sync automatically: off".
+  const explicitSyncRef = useRef(false);
+  // Resolves a pending link/merge without a dialog (one pond per person).
+  const mergeRunnerRef = useRef<(dialog: MergeState) => void>(() => undefined);
   const [unlockRequest, setUnlockRequest] = useState<UnlockRequest | null>(null);
   const [unlockBusy, setUnlockBusy] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
@@ -553,6 +558,7 @@ export const PinboardApp = () => {
     if (mergeState || unlockRequest || recoveryNotice) return;
     if (accountFlowBusy && active.link.ownerUserId) return;
     if (syncStoppedRef.current === active.id) return;
+    if (!autoSync) return;
 
     const ready = active.link.ownerUserId
       ? Boolean(session) &&
@@ -589,6 +595,7 @@ export const PinboardApp = () => {
     unlockRequest,
     recoveryNotice,
     accountFlowBusy,
+    autoSync,
     syncActiveIfReady,
   ]);
 
@@ -779,6 +786,12 @@ export const PinboardApp = () => {
     [hasActivePondKey],
   );
 
+  /** Records the pending link/merge and resolves it right away. */
+  const offerMerge = useCallback((dialog: MergeState) => {
+    setMergeState(dialog);
+    mergeRunnerRef.current(dialog);
+  }, []);
+
   const startAccountFlow = useCallback(
     async (userId: string): Promise<void> => {
       // Mark this session as handled before any await so the render gate can
@@ -831,7 +844,7 @@ export const PinboardApp = () => {
           if (currentActive?.link.mode === "local") {
             const localStore = createPondStore(db, currentActive.id);
             const localPins = await localStore.all();
-            setMergeState({
+            offerMerge({
               mode: "upgrade",
               local: currentActive,
               localCount: localPins.filter((pin) => !pin.deleted).length,
@@ -858,7 +871,7 @@ export const PinboardApp = () => {
           resetPanels();
           const created = activePond(next);
           if (created) {
-            setMergeState({
+            offerMerge({
               mode: "upgrade",
               local: created,
               localCount: 0,
@@ -876,7 +889,7 @@ export const PinboardApp = () => {
           if (ensured.registry !== base) await persistRegistry(ensured.registry);
           const localStore = createPondStore(db, currentActive.id);
           const localPins = await localStore.all();
-          setMergeState({
+          offerMerge({
             mode: "merge",
             local: currentActive,
             localCount: localPins.filter((pin) => !pin.deleted).length,
@@ -924,6 +937,7 @@ export const PinboardApp = () => {
       }
     },
     [
+      offerMerge,
       db,
       mintSyncedPondEntry,
       persistRegistry,
@@ -944,6 +958,7 @@ export const PinboardApp = () => {
       return;
     }
     if (accountFlowSessionRef.current === userId) return;
+    explicitSyncRef.current = false;
     void startAccountFlow(userId);
   }, [booting, sessionPending, session?.user.id, startAccountFlow]);
 
@@ -996,14 +1011,14 @@ export const PinboardApp = () => {
         );
         await syncPond(dialog.synced, { dek });
       } catch (cause) {
-        setMergeState({
+        offerMerge({
           ...dialog,
           busy: false,
           error: safeMessage(cause, "Could not merge the local pond."),
         });
       }
     },
-    [db, persistRegistry, rememberUnlocked, resetPanels, showFlash, syncPond],
+    [offerMerge, db, persistRegistry, rememberUnlocked, resetPanels, showFlash, syncPond],
   );
 
   const chooseMerge = useCallback(
@@ -1012,7 +1027,7 @@ export const PinboardApp = () => {
       try {
         const remote = await getAccountPond();
         if (!remote || remote.id !== dialog.remote.id) {
-          setMergeState({
+          offerMerge({
             ...dialog,
             busy: false,
             error: "The account pond changed. Refresh and try again.",
@@ -1034,14 +1049,14 @@ export const PinboardApp = () => {
           merge: dialog,
         });
       } catch (cause) {
-        setMergeState({
+        offerMerge({
           ...dialog,
           busy: false,
           error: safeMessage(cause, "Could not unlock the account pond."),
         });
       }
     },
-    [performMerge],
+    [offerMerge, performMerge],
   );
 
   const chooseUpgrade = useCallback(
@@ -1060,7 +1075,7 @@ export const PinboardApp = () => {
           const ensured = ensureSyncedEntry(current, remote, userId);
           const next = ensured.registry !== current ? ensured.registry : current;
           if (next !== current) await persistRegistry(next);
-          setMergeState({
+          offerMerge({
             mode: "merge",
             local: dialog.local,
             localCount: dialog.localCount,
@@ -1077,7 +1092,7 @@ export const PinboardApp = () => {
         if (hasKey) {
           const ensured = ensureSyncedEntry(current, remote, userId);
           if (ensured.registry !== current) await persistRegistry(ensured.registry);
-          setMergeState({
+          offerMerge({
             mode: "merge",
             local: dialog.local,
             localCount: dialog.localCount,
@@ -1116,118 +1131,36 @@ export const PinboardApp = () => {
           sealed: created.sealed,
         });
       } catch (cause) {
-        setMergeState({
+        offerMerge({
           ...dialog,
           busy: false,
           error: safeMessage(cause, "Could not sync this local pond."),
         });
       }
     },
-    [db, hasActivePondKey, persistRegistry],
+    [offerMerge, db, hasActivePondKey, persistRegistry],
   );
 
-  const chooseSeparate = useCallback(
-    async (dialog: MergeState, userId: string): Promise<void> => {
-      setMergeState({ ...dialog, busy: true, error: null });
-
-      try {
-        const current = registryRef.current;
-        if (!current) throw new Error("The pond registry is unavailable.");
-
-        if (dialog.mode === "merge") {
-          const remote = await getAccountPond();
-          if (!remote || remote.id !== dialog.remote.id) {
-            setMergeState({
-              ...dialog,
-              busy: false,
-              error: "The account pond changed. Refresh and try again.",
-            });
-            return;
-          }
-
-          const next = activateInRegistry(current, dialog.synced.id);
-          await persistRegistry(next);
-          resetPanels();
-          setMergeState(null);
-          setView("home");
-          const synced = next.ponds.find((pond) => pond.id === dialog.synced.id);
-          if (synced) {
-            unlockDismissedRef.current = null;
-            await unlockAccountPond(synced, dialog.remote.id);
-          }
-          return;
-        }
-
-        const remote = await ensureAccountPond();
-        const latest = registryRef.current ?? current;
-        const minted = await mintSyncedPondEntry(
-          latest,
-          remote,
-          userId,
-          remote.name?.trim() || "Synced pond",
-        );
-        await persistRegistry(minted.registry);
-        resetPanels();
-        setMergeState(null);
-        setView("home");
-
-        if (minted.recovery) {
-          setRecoveryNotice({
-            code: minted.recovery.recoveryCode,
-            dek: minted.recovery.dek,
-            pondId: minted.recovery.localPondId,
-            sealed: minted.recovery.sealed,
-          });
-          return;
-        }
-
-        const synced = minted.registry.ponds.find((pond) => pond.id === minted.pond.id);
-        if (synced) {
-          unlockDismissedRef.current = null;
-          await unlockAccountPond(synced, remote.id);
-        }
-      } catch (cause) {
-        setMergeState({
-          ...dialog,
-          busy: false,
-          error: safeMessage(cause, "Could not finish the pond choice."),
-        });
-      }
-    },
-    [mintSyncedPondEntry, persistRegistry, resetPanels, unlockAccountPond],
-  );
-
-  const handleMergeChoice = useCallback(
-    (choice: MergeChoice): void => {
-      const dialog = mergeState;
+  // One pond per person: a pending link or merge runs automatically when
+  // "sync automatically" is on or the user pressed sync. Errors become a
+  // notice; the local drops are never touched until a merge succeeds.
+  useEffect(() => {
+    mergeRunnerRef.current = (dialog) => {
+      if (dialog.busy) return;
       const userId = session?.user.id;
-      if (!dialog || dialog.busy) return;
-      if (!userId) {
-        setMergeState({
-          ...dialog,
-          busy: false,
-          error: "Sign in again to finish this choice.",
-        });
+      if (dialog.error || !userId) {
+        setMergeState(null);
+        showFlash(dialog.error ?? "Sign in again to sync this pond.", "error");
         return;
       }
-
-      if (dialog.mode === "upgrade") {
-        if (choice === "upgrade") void chooseUpgrade(dialog, userId);
-        else if (choice === "separate") void chooseSeparate(dialog, userId);
+      if (!autoSync && !explicitSyncRef.current) {
+        setMergeState(null);
         return;
       }
-
-      if (choice === "merge") void chooseMerge(dialog);
-      else if (choice === "separate") void chooseSeparate(dialog, userId);
-    },
-    [chooseMerge, chooseSeparate, chooseUpgrade, mergeState, session?.user.id],
-  );
-
-  const cancelMerge = useCallback(() => {
-    if (mergeState?.busy) return;
-    setMergeState(null);
-    showFlash("No drops were moved. Your local pond is still here.");
-  }, [mergeState?.busy, showFlash]);
+      if (dialog.mode === "upgrade") void chooseUpgrade(dialog, userId);
+      else void chooseMerge(dialog);
+    };
+  }, [autoSync, chooseMerge, chooseUpgrade, session?.user.id, showFlash]);
 
   // -------------------------------------------------------------------------
   // Recovery
@@ -1344,11 +1277,8 @@ export const PinboardApp = () => {
     if (!request) return;
 
     if (request.merge) {
-      setMergeState({
-        ...request.merge,
-        busy: false,
-        error: "Unlock with the recovery code before merging.",
-      });
+      setMergeState(null);
+      showFlash("Your drops are still here. Press sync and enter the recovery code to merge them.");
       return;
     }
 
@@ -1404,74 +1334,8 @@ export const PinboardApp = () => {
     resetPanels();
   }, [rememberIdentity, resetPanels]);
 
-  const handleSelectPond = useCallback(
-    async (pondId: string): Promise<void> => {
-      const current = registryRef.current;
-      if (!current) return;
-      try {
-        const next = setActivePond(current, pondId);
-        await persistRegistry(next);
-        const target = next.ponds.find((pond) => pond.id === pondId);
-        if (!isLegacyPond(target)) rememberIdentity(null);
-        setShowLanding(false);
-        setLandingNotice(null);
-        setView("home");
-        setAccountFlowError(null);
-        setSyncState("off");
-        setSyncError(null);
-        setLastSync(null);
-        resetPanels();
-      } catch (cause) {
-        showFlash(safeMessage(cause, "Could not switch ponds."), "error");
-      }
-    },
-    [persistRegistry, rememberIdentity, resetPanels, showFlash],
-  );
 
-  const handleArchivePond = useCallback(
-    async (pondId: string): Promise<void> => {
-      const current = registryRef.current;
-      if (!current) return;
-      const pond = current.ponds.find((item) => item.id === pondId);
-      if (!pond) return;
 
-      const confirmed = window.confirm(
-        `Archive ${pond.name.trim() || "this pond"}? Its drops stay on this device and can be restored from the pond switcher.`,
-      );
-      if (!confirmed) return;
-
-      try {
-        const wasActive = activeIdRef.current === pondId;
-        const next = archivePond(current, pondId);
-        await persistRegistry(next);
-        if (wasActive) rememberIdentity(null);
-        setView("home");
-        setSyncState("off");
-        setSyncError(null);
-        setLastSync(null);
-        resetPanels();
-      } catch (cause) {
-        showFlash(safeMessage(cause, "Could not archive the pond."), "error");
-      }
-    },
-    [persistRegistry, rememberIdentity, resetPanels, showFlash],
-  );
-
-  const handleUnarchivePond = useCallback(
-    async (pondId: string): Promise<void> => {
-      const current = registryRef.current;
-      if (!current) return;
-      try {
-        const next = unarchivePond(current, pondId);
-        await persistRegistry(next);
-        setLastSync(null);
-        resetPanels();
-      } catch (cause) {
-        showFlash(safeMessage(cause, "Could not restore the pond."), "error");
-      }
-    },
-    [persistRegistry, resetPanels, showFlash],
-  );
 
   // -------------------------------------------------------------------------
   // Landing handlers
@@ -1647,9 +1511,9 @@ export const PinboardApp = () => {
         showFlash("dropped into the pond.");
       }
 
-      if (active.link.mode === "synced") void manualSync();
+      if (active.link.mode === "synced" && autoSync) void manualSync();
     },
-    [active, manualSync, showFlash, store],
+    [active, autoSync, manualSync, showFlash, store],
   );
 
   // -------------------------------------------------------------------------
@@ -1840,11 +1704,70 @@ export const PinboardApp = () => {
 
   const requestSyncLocalPond = useCallback(() => {
     if (session?.user.id) {
+      explicitSyncRef.current = true;
       void startAccountFlow(session.user.id);
       return;
     }
     setShowLanding(true);
   }, [session, startAccountFlow]);
+
+  /** The one sync control: sign in, link, unlock, or sync, as needed. */
+  const handleSyncButton = useCallback(() => {
+    if (!active) return;
+    if (active.link.mode === "local") {
+      requestSyncLocalPond();
+      return;
+    }
+    if (isAccountPond(active)) {
+      if (!session) {
+        setShowLanding(true);
+        return;
+      }
+      if (unlockedRef.current?.pondId !== active.id) {
+        manualUnlock();
+        return;
+      }
+    }
+    void manualSync();
+  }, [active, manualSync, manualUnlock, requestSyncLocalPond, session]);
+
+  // One pond per browser: fold any other local ponds into the open one. The
+  // merge is local (no key needed) and dedupes by URL; sources are archived,
+  // not deleted, so nothing is lost if it is interrupted.
+  const consolidatedRef = useRef(false);
+  useEffect(() => {
+    if (booting || consolidatedRef.current) return;
+    const current = registryRef.current;
+    const target = activePond(current);
+    if (!current || !target || isLegacyPond(target)) return;
+    const sources = current.ponds.filter(
+      (pond) => pond.id !== target.id && !pond.archivedAt && pond.link.mode === "local",
+    );
+    consolidatedRef.current = true;
+    if (!sources.length) return;
+    void (async () => {
+      try {
+        const targetStore = createPondStore(db, target.id);
+        const scope = target.link.mode === "synced" ? target.link.boardId : target.id;
+        let next = current;
+        let merged = 0;
+        for (const source of sources) {
+          const result = await mergeLocalIntoPond({
+            source: createPondStore(db, source.id),
+            target: targetStore,
+            targetBoardId: scope,
+          });
+          merged += result.merged;
+          next = archivePond(next, source.id);
+        }
+        await persistRegistry(next);
+        if (merged) showFlash(`Moved ${countText(merged)} from other ponds on this browser into this one.`);
+      } catch (cause) {
+        consolidatedRef.current = false;
+        showFlash(safeMessage(cause, "Could not combine the ponds on this browser."), "error");
+      }
+    })();
+  }, [booting, db, persistRegistry, registry, showFlash]);
 
   // -------------------------------------------------------------------------
   // Derived view state
@@ -1919,37 +1842,22 @@ export const PinboardApp = () => {
   const awaitingSessionFlow = Boolean(
     session && !accountFlowError && flowSessionId !== session.user.id,
   );
-  const showSwitcher = Boolean(
-    registry && (registry.ponds.length > 1 || registry.ponds.some((pond) => pond.archivedAt)),
-  );
-  const statusLabel = !active
-    ? ""
-    : active.link.mode === "local"
-      ? "local"
-      : active.link.ownerUserId
-        ? accountLocked
-          ? "locked"
+  const syncBusy =
+    Boolean(mergeState?.busy) || accountFlowBusy || (active?.link.mode === "synced" && syncState === "syncing");
+  const syncButton: { label: string; state: "idle" | "syncing" | "error" | "off" } = !active
+    ? { label: "Sync", state: "off" }
+    : syncBusy
+      ? { label: "Syncing…", state: "syncing" }
+      : active.link.mode === "local"
+        ? { label: session ? "Sync this pond" : "Sign in to sync", state: "off" }
+        : accountLocked
+          ? { label: session ? "Unlock to sync" : "Sign in to sync", state: "off" }
           : syncState === "error"
-            ? "sync error"
-            : syncState === "syncing"
-              ? "syncing"
-              : lastSync
-                ? "synced"
-                : "ready"
-        : "legacy";
-  const statusKind = !active
-    ? "local"
-    : active.link.mode === "local"
-      ? "local"
-      : active.link.ownerUserId
-        ? accountLocked
-          ? "locked"
-          : syncState === "error"
-            ? "error"
-            : syncState === "syncing"
-              ? "syncing"
-              : "synced"
-        : "legacy";
+            ? { label: "Sync failed. Try again", state: "error" }
+            : lastSync
+              ? { label: `Synced ${relativeTime(lastSync)}. Sync now`, state: "idle" }
+              : { label: "Sync now", state: "idle" };
+
   const effectiveSyncState: SyncState =
     !active || active.link.mode === "local" ? "off" : syncState;
   const effectiveSyncError =
@@ -2011,22 +1919,6 @@ export const PinboardApp = () => {
         onSubmit={handleDropLink}
       />
 
-      {mergeState ? (
-        <LocalMergeDialog
-          mode={mergeState.mode}
-          localName={mergeState.local.name}
-          localCount={mergeState.localCount}
-          remoteName={
-            mergeState.mode === "merge"
-              ? mergeState.remote.name?.trim() || mergeState.synced.name
-              : undefined
-          }
-          busy={mergeState.busy}
-          error={mergeState.error}
-          onChoice={handleMergeChoice}
-          onCancel={cancelMerge}
-        />
-      ) : null}
 
       <RecoveryUnlockDialog
         open={Boolean(unlockRequest)}
@@ -2168,18 +2060,6 @@ export const PinboardApp = () => {
             )}
           </div>
 
-          {showSwitcher && registry ? (
-            <div className={styles.onboardingSwitcher}>
-              <PondSwitcher
-                ponds={registry.ponds}
-                activePondId={registry.activePondId}
-                onSelect={(pondId) => void handleSelectPond(pondId)}
-                onCreateLocal={() => void handleCreateLocal()}
-                onArchive={(pondId) => void handleArchivePond(pondId)}
-                onUnarchive={(pondId) => void handleUnarchivePond(pondId)}
-              />
-            </div>
-          ) : null}
         </div>
         {toasts}
         {overlays}
@@ -2227,23 +2107,18 @@ export const PinboardApp = () => {
 
   return (
     <main className="pond-home">
-      {showSwitcher && registry ? (
-        <div className={styles.switcherDock}>
-          <PondSwitcher
-            ponds={registry.ponds}
-            activePondId={registry.activePondId}
-            onSelect={(pondId) => void handleSelectPond(pondId)}
-            onCreateLocal={() => void handleCreateLocal()}
-            onArchive={(pondId) => void handleArchivePond(pondId)}
-            onUnarchive={(pondId) => void handleUnarchivePond(pondId)}
-          />
-        </div>
-      ) : null}
 
       <div className="pond-utility">
-        <span className={styles.statusBadge} data-kind={statusKind}>
-          {statusLabel}
-        </span>
+        <button
+          type="button"
+          onClick={handleSyncButton}
+          aria-label={syncButton.label}
+          title={syncButton.label}
+          data-sync={syncButton.state}
+          aria-busy={syncButton.state === "syncing"}
+        >
+          <AnimatedIcon name="sync" size={20} />
+        </button>
 
         <button
           type="button"
