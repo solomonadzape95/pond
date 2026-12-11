@@ -8,6 +8,7 @@ import {
   type ExtensionStatus,
   type XImportResponse,
 } from "@/src/messages";
+import { Icon } from "@/src/icon";
 import { getSettings, normalizeWebUrl, updateSettings } from "@/src/settings";
 import { isXBookmarksUrl, X_IMPORT_DEFAULT, X_IMPORT_MAX } from "@/src/x-bookmarks";
 
@@ -33,20 +34,18 @@ const hostOf = (url: string): string => {
   }
 };
 
-const destinationOf = (status: ExtensionStatus | null): string => {
-  if (!status) return "";
-  if (status.target === "local") return "saving to this device only";
-  if (status.target === "legacy") return "saving to your sync-code pond";
-  if (status.account?.status === "revoked") return "saving here — account access revoked";
-  if (status.account?.locked) return "saving here — account pond locked";
-  return "saving to your account pond";
+/** Shown under the save button only when sync needs attention. */
+const attentionOf = (status: ExtensionStatus | null): string | null => {
+  if (status?.target !== "account") return null;
+  if (status.account?.status === "revoked") return "This browser was disconnected. Drops are saved here until you reconnect.";
+  if (status.account?.locked) return "Your pond is locked. Unlock it in settings to sync.";
+  return null;
 };
 
 const receiptNoteOf = (result: CaptureResult): string | null => {
-  if (result.syncError) return `dropped locally — sync failed: ${result.syncError}`;
-  if (result.target === "local") return "saved on this device. connect an account to sync it.";
-  if (result.outcome === "locked") return "saved here. unlock the account pond in settings to sync.";
-  if (result.outcome === "revoked") return "saved here. this extension was disconnected; connect it again.";
+  if (result.syncError) return `Saved here, but sync failed: ${result.syncError}`;
+  if (result.outcome === "locked") return "Saved here. Unlock your pond in settings to sync it.";
+  if (result.outcome === "revoked") return "Saved here. Reconnect this browser in settings to sync it.";
   return null;
 };
 
@@ -259,7 +258,7 @@ function App() {
           title={view === "save" ? "Settings" : "Close settings"}
         >
           {view === "save" ? (
-            <span className="icon-mask icon-mask--settings" aria-hidden="true" />
+            <Icon name="settings" size={20} />
           ) : (
             <span className="icon-mask icon-mask--cancel" aria-hidden="true" />
           )}
@@ -282,16 +281,16 @@ function App() {
                     aria-hidden="true"
                   />
                   {account.status === "revoked"
-                    ? "access revoked"
+                    ? "disconnected"
                     : account.locked
-                      ? "connected · locked"
+                      ? "connected, locked"
                       : "connected"}
                   <span className="status-meta">{account.label}</span>
                 </p>
 
                 {account.status === "revoked" ? (
                   <p className="hint">
-                    The pond no longer accepts this extension. Drops are still saved here.
+                    This browser was removed from your pond. Drops are still saved here.
                     Disconnect, then connect again with a new code.
                   </p>
                 ) : null}
@@ -314,6 +313,7 @@ function App() {
                       onClick={() => void unlock()}
                       disabled={busy !== null || !recoveryCode.trim()}
                     >
+                      <Icon name="lock" size={18} />
                       {busy === "unlock" ? "unlocking…" : "unlock"}
                     </button>
                   </div>
@@ -323,21 +323,21 @@ function App() {
                   confirmingMove ? (
                     <div className="confirm">
                       <p className="hint">
-                        Move {status.localCount} local {status.localCount === 1 ? "drop" : "drops"} into
-                        the account pond? They sync once the pond is unlocked.
+                        Move {status.localCount} {status.localCount === 1 ? "drop" : "drops"} saved on this
+                        browser into your pond? They sync once it&apos;s unlocked.
                       </p>
                       <div className="row">
                         <button type="button" className="primary" onClick={() => void moveLocal()} disabled={busy !== null}>
                           {busy === "move" ? "moving…" : "move them"}
                         </button>
-                        <button type="button" className="link" onClick={() => setConfirmingMove(false)}>
+                        <button type="button" className="secondary" onClick={() => setConfirmingMove(false)}>
                           not now
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <button type="button" className="link" onClick={() => setConfirmingMove(true)}>
-                      move {status.localCount} local {status.localCount === 1 ? "drop" : "drops"} into the account pond
+                    <button type="button" className="secondary" onClick={() => setConfirmingMove(true)}>
+                      move {status.localCount} {status.localCount === 1 ? "drop" : "drops"} into your pond
                     </button>
                   )
                 ) : null}
@@ -345,20 +345,20 @@ function App() {
                 {confirmingDisconnect ? (
                   <div className="confirm">
                     <p className="hint">
-                      Disconnect this extension? Its access is revoked and the pond key is
-                      forgotten here. Drops already saved stay on this device.
+                      Disconnect this browser? It stops syncing and forgets the pond key. Drops
+                      saved here stay.
                     </p>
                     <div className="row">
                       <button type="button" className="danger" onClick={() => void disconnect()} disabled={busy !== null}>
                         {busy === "disconnect" ? "disconnecting…" : "disconnect"}
                       </button>
-                      <button type="button" className="link" onClick={() => setConfirmingDisconnect(false)}>
-                        stay connected
+                      <button type="button" className="secondary" onClick={() => setConfirmingDisconnect(false)}>
+                        cancel
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <button type="button" className="link" onClick={() => setConfirmingDisconnect(true)}>
+                  <button type="button" className="secondary" onClick={() => setConfirmingDisconnect(true)}>
                     disconnect
                   </button>
                 )}
@@ -366,11 +366,11 @@ function App() {
             ) : (
               <>
                 <p className="hint">
-                  Drops are saved on this device until you connect. In the pond, open{" "}
+                  Sync your drops across devices. In your pond, go to{" "}
                   <button type="button" className="inline-link" onClick={openDevices}>
                     profile → settings → devices
                   </button>{" "}
-                  and make a connect code.
+                  and create a connect code.
                 </p>
                 <div className="field">
                   <label className="field-label" htmlFor="connect-code">connect code</label>
@@ -379,7 +379,7 @@ function App() {
                     className="url-field"
                     value={connectCode}
                     onChange={(event) => setConnectCode(event.target.value)}
-                    placeholder="from the pond, valid for 10 minutes"
+                    placeholder="paste it here"
                     autoComplete="off"
                     spellCheck={false}
                   />
@@ -402,19 +402,20 @@ function App() {
                   onClick={() => void connect()}
                   disabled={busy !== null || !connectCode.trim() || !recoveryCode.trim()}
                 >
+                  <Icon name="link" size={18} />
                   {busy === "connect" ? "connecting…" : "connect"}
                 </button>
                 <p className="fineprint">
-                  The recovery code unlocks the pond key on this device. It is never sent anywhere.
+                  Your recovery code unlocks the pond on this browser. It never leaves it.
                 </p>
               </>
             )}
           </div>
 
           <div className="group" aria-labelledby="dashboard-heading">
-            <h2 className="group-title" id="dashboard-heading">dashboard</h2>
+            <h2 className="group-title" id="dashboard-heading">pond address</h2>
             <div className="field">
-              <label className="field-label" htmlFor="dashboard-url">dashboard url</label>
+              <label className="field-label" htmlFor="dashboard-url">url</label>
               <input
                 id="dashboard-url"
                 className="url-field"
@@ -423,13 +424,13 @@ function App() {
                 placeholder="http://localhost:3000"
                 spellCheck={false}
                 disabled={Boolean(account)}
-                title={account ? "Disconnect to change the dashboard URL." : undefined}
+                title={account ? "Disconnect to change the address." : undefined}
               />
             </div>
 
             {!account ? (
               <details className="legacy">
-                <summary>use a legacy sync code</summary>
+                <summary>use a sync code instead</summary>
                 <div className="field">
                   <label className="field-label" htmlFor="sync-code">sync code</label>
                   <textarea
@@ -443,7 +444,7 @@ function App() {
                   />
                 </div>
                 <p className="fineprint">
-                  Changing or clearing the code never deletes drops already saved here.
+                  Changing or clearing it never deletes drops saved here.
                 </p>
               </details>
             ) : null}
@@ -462,38 +463,40 @@ function App() {
         </section>
       ) : saved ? (
         <section className="view success" aria-label="Saved">
-          <article className="receipt">
-            <h1 className="receipt-title">saved.</h1>
-            <p className="receipt-domain">{domain || "this page"}</p>
-            <div className="receipt-rule" />
+          <div className="saved" role="status">
+            <span className="saved-check">
+              <Icon name="check" size={28} play="once" />
+            </span>
+            <h1 className="saved-title">saved</h1>
+            <p className="saved-page">{result.pin?.title || tab?.title || "this page"}</p>
+            <p className="saved-domain">{domain}</p>
             {result.pin?.tags.length ? (
-              <div className="tags">
+              <ul className="saved-tags" aria-label="Tags">
                 {result.pin.tags.map((tag) => (
-                  <span className="tag" key={tag}>{tag}</span>
+                  <li className="tag" key={tag}>{tag}</li>
                 ))}
-              </div>
-            ) : (
-              <p className="receipt-empty">no tags yet</p>
-            )}
-          </article>
+              </ul>
+            ) : null}
+          </div>
           {receiptNoteOf(result) ? (
             <p className={result.syncError ? "sync-error" : "sync-note"} title={result.syncError}>
               {receiptNoteOf(result)}
             </p>
           ) : null}
-          <div className="actions success-actions">
+          <div className="actions">
+            <button type="button" className="primary" onClick={openWall}>
+              open your pond
+            </button>
             <button
               type="button"
-              className="link"
+              className="secondary"
               onClick={() => {
                 setResult(null);
                 setError(null);
               }}
             >
-              save another drop
+              back
             </button>
-            <span className="link-sep" aria-hidden="true">/</span>
-            <button type="button" className="link" onClick={openWall}>open the pond</button>
           </div>
         </section>
       ) : (
@@ -524,10 +527,10 @@ function App() {
                 onClick={() => void importBookmarks()}
                 disabled={importing || !tab?.id}
               >
-                {importing ? "scrolling your bookmarks…" : "import bookmarks"}
+                {importing ? "importing…" : "import bookmarks"}
               </button>
               {importing ? (
-                <p className="hint">Keep this tab open. You can close the popup; the import keeps going.</p>
+                <p className="hint">Keep this tab open while it scrolls. You can close this popup.</p>
               ) : null}
               {importResult ? (
                 <p className={importResult.ok ? "notice" : "error"} role="status">
@@ -561,11 +564,14 @@ function App() {
           </div>
           <div className="actions">
             {error ? <p className="error">{error}</p> : null}
+            {attentionOf(status) ? <p className="hint">{attentionOf(status)}</p> : null}
             <button type="button" className="primary" onClick={save} disabled={saving}>
-              {saving ? "dropping…" : "drop this page"}
+              <Icon name="drop" size={18} />
+              {saving ? "saving…" : "save this page"}
             </button>
-            {status ? <p className="destination">{destinationOf(status)}</p> : null}
-            <button type="button" className="link" onClick={openWall}>open the pond</button>
+            <button type="button" className="secondary" onClick={openWall}>
+              open your pond
+            </button>
           </div>
         </section>
       )}
