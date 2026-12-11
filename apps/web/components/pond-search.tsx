@@ -57,6 +57,24 @@ export const PondSearch = ({ query, searching, onQueryChange }: Props) => {
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
   }, [searching]);
 
+  // Typing anywhere on the page goes into the search field. Focusing during
+  // keydown lets the browser deliver this keystroke to the input.
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key.length !== 1 || event.key === " ") return;
+      const input = inputRef.current;
+      if (!input || document.activeElement === input) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")) return;
+      if (document.querySelector("[role='dialog'][aria-modal='true']")) return;
+      input.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const typingActive = !focused && !query.trim() && !searching && !reducedMotion;
 
   useEffect(() => {
