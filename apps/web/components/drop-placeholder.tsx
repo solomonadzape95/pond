@@ -1,4 +1,7 @@
+"use client";
+
 import { memo } from "react";
+import { useTheme } from "@/lib/client/theme";
 
 /**
  * Preview for a drop without an image: the landing's square field on black.
@@ -52,45 +55,49 @@ const buildSquares = (seed: number): Square[] => {
   return squares;
 };
 
+// Patterns are drawn once per site as a tiny SVG image and cached, so each
+// card is one element instead of dozens of <rect>s. The page's ink colour
+// is read once; the accent comes from the site's colour.
+const ACCENTS = ["#6f8cff", "#7bd8b0", "#df8a9b", "#e0a33e"];
+const cache = new Map<string, string>();
+
+const inkColour = (): string => {
+  if (typeof window === "undefined") return "#e8eaeb";
+  return getComputedStyle(document.documentElement).getPropertyValue("--wall-ink").trim() || "#e8eaeb";
+};
+
+const placeholderUrl = (seed: number, ink: string): string => {
+  const key = `${seed}:${ink}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const accent = ACCENTS[seed % ACCENTS.length];
+  const rects = buildSquares(seed)
+    .map((sq) =>
+      sq.accent
+        ? `<rect x="${sq.x + 0.5}" y="${sq.y + 0.5}" width="${CELL - 1}" height="${CELL - 1}" fill="${accent}" fill-opacity=".85"/>`
+        : `<rect x="${sq.x + 0.5}" y="${sq.y + 0.5}" width="${CELL - 1}" height="${CELL - 1}" fill="none" stroke="${ink}" stroke-width=".6" stroke-opacity="${sq.alpha.toFixed(2)}"/>`,
+    )
+    .join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${COLUMNS * CELL} ${ROWS * CELL}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">${rects}</svg>`;
+  const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  cache.set(key, url);
+  return url;
+};
+
 type Props = { seed: number };
 
 export const DropPlaceholder = memo(function DropPlaceholder({ seed }: Props) {
-  const squares = buildSquares(seed);
+  // Re-render on theme change so the squares take the new ink colour.
+  useTheme();
+  const ink = inkColour();
   return (
-    <svg
-      viewBox={`0 0 ${COLUMNS * CELL} ${ROWS * CELL}`}
-      preserveAspectRatio="xMidYMid slice"
-      width="100%"
-      height="100%"
+    <span
       aria-hidden="true"
-      focusable="false"
-      style={{ display: "block", background: "var(--wall-bg, #08090a)" }}
-    >
-      <g fill="none" stroke="var(--wall-ink, #e8eaeb)" strokeWidth="0.6" shapeRendering="crispEdges">
-        {squares.map((square) =>
-          square.accent ? (
-            <rect
-              key={`${square.x}-${square.y}`}
-              x={square.x + 0.5}
-              y={square.y + 0.5}
-              width={CELL - 1}
-              height={CELL - 1}
-              fill="var(--drop-accent, #6f8cff)"
-              fillOpacity="0.85"
-              stroke="none"
-            />
-          ) : (
-            <rect
-              key={`${square.x}-${square.y}`}
-              x={square.x + 0.5}
-              y={square.y + 0.5}
-              width={CELL - 1}
-              height={CELL - 1}
-              strokeOpacity={square.alpha}
-            />
-          ),
-        )}
-      </g>
-    </svg>
+      style={{
+        position: "absolute",
+        inset: 0,
+        background: `var(--wall-bg, #08090a) ${placeholderUrl(seed, ink)} center / cover no-repeat`,
+      }}
+    />
   );
 });
