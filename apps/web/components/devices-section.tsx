@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Loader2, PlugZap, X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   ApiError,
@@ -11,7 +11,7 @@ import {
   type IssuedConnectCode,
 } from "@/lib/client/api";
 import { relativeTime } from "@/lib/client/format";
-import { Clickon } from "./icon";
+import { AnimatedIcon } from "./animated-icon";
 import styles from "./profile-settings.module.css";
 
 type DevicesSectionProps = {
@@ -160,7 +160,7 @@ export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
               onClick={() => void copyCode()}
               aria-label={copied ? "Connect code copied" : "Copy connect code"}
             >
-              {copied ? <Check size={14} strokeWidth={1.5} /> : <Clickon name="copy" size={13} />}
+              {copied ? <AnimatedIcon name="check" size={18} play="once" /> : <AnimatedIcon name="copy" size={18} />}
               {copied ? "copied" : "copy"}
             </button>
           </div>
@@ -180,7 +180,7 @@ export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
           {busy === "code" ? (
             <Loader2 size={15} className="spin" />
           ) : (
-            <PlugZap size={15} strokeWidth={1.5} />
+            <AnimatedIcon name="link" size={18} />
           )}
           {connect ? "make a new code" : "connect the extension"}
         </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import type { BoardIdentity, Pond } from "@pinboard/core";
-import { Check, Fingerprint, KeyRound, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { relativeTime } from "@/lib/client/format";
@@ -13,6 +13,7 @@ import {
   useTheme,
   type ThemeId,
 } from "@/lib/client/theme";
+import { AnimatedIcon } from "./animated-icon";
 import { AccountLifecycleSection } from "./account-lifecycle-section";
 import { AppNameField } from "./app-name-field";
 import { DevicesSection } from "./devices-section";
@@ -246,9 +247,9 @@ export const ProfileSettings = ({
               aria-label={copied ? "Sync code copied" : "Copy sync code"}
             >
               {copied ? (
-                <Check size={14} strokeWidth={1.5} />
+                <AnimatedIcon name="check" size={18} play="once" />
               ) : (
-                <Clickon name="copy" size={13} />
+                <AnimatedIcon name="copy" size={18} />
               )}
               {copied ? "copied" : "copy"}
             </button>
@@ -319,7 +320,7 @@ export const ProfileSettings = ({
               className="wall-button"
               onClick={onSyncThisPond}
             >
-              <KeyRound size={15} strokeWidth={1.5} />
+              <AnimatedIcon name="lock" size={18} />
               sync this pond
             </button>
           ) : (
@@ -334,14 +335,14 @@ export const ProfileSettings = ({
                   {claiming ? (
                     <Loader2 size={15} className="spin" />
                   ) : (
-                    <KeyRound size={15} strokeWidth={1.5} />
+                    <AnimatedIcon name="lock" size={18} />
                   )}
                   {account ? "move into my account" : "sign in to move into an account"}
                 </button>
               ) : null}
               {locked ? (
                 <button type="button" className="wall-button" onClick={onUnlock}>
-                  <KeyRound size={15} strokeWidth={1.5} />
+                  <AnimatedIcon name="lock" size={18} />
                   unlock with recovery code
                 </button>
               ) : (
@@ -354,7 +355,7 @@ export const ProfileSettings = ({
                   {syncState === "syncing" ? (
                     <Loader2 size={15} className="spin" />
                   ) : (
-                    <RefreshCw size={15} strokeWidth={1.5} />
+                    <AnimatedIcon name="sync" size={18} />
                   )}
                   sync now
                 </button>
@@ -369,7 +370,7 @@ export const ProfileSettings = ({
                   {addingPasskey ? (
                     <Loader2 size={15} className="spin" />
                   ) : (
-                    <Fingerprint size={15} strokeWidth={1.5} />
+                    <AnimatedIcon name="lock" size={18} />
                   )}
                   add a passkey
                 </button>

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.29",
+    "@lordicon/react": "^2.0.0",
     "@pinboard/core": "workspace:*",
     "@sigma/node-border": "^4.0.0",
     "better-auth": "1.7.29",

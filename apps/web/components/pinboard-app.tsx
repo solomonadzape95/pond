@@ -1,7 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Link2, Plus, UserRound } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   activePond,
@@ -62,6 +62,7 @@ import {
 } from "@/lib/client/passkey-wrap";
 import { createLocalPond, loadOrNull, writeRegistry } from "@/lib/client/pond-registry";
 import { clearSyncCode, loadSyncCode, saveSyncCode } from "@/lib/client/storage";
+import { AnimatedIcon } from "./animated-icon";
 import { DropCard } from "./drop-card";
 import { DropLinkForm, type DropLinkInput } from "./drop-link-form";
 import { DropSheet } from "./drop-sheet";
@@ -2250,11 +2251,11 @@ export const PinboardApp = () => {
           aria-label="Drop a link into this pond"
           title="Drop a link"
         >
-          <Link2 size={16} strokeWidth={1.5} aria-hidden="true" />
+          <AnimatedIcon name="link" size={20} />
         </button>
 
         <button type="button" onClick={() => go("profile")} aria-label="Profile" title="Profile">
-          <UserRound size={16} strokeWidth={1.5} aria-hidden="true" />
+          <AnimatedIcon name="profile" size={20} />
         </button>
       </div>
 

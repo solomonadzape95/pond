@@ -1150,3 +1150,16 @@ body .wall-mono--upper {
     display: none;
   }
 }
+
+/* Lordicon player ---------------------------------------------------- */
+
+lord-icon.pond-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+lord-icon.pond-icon:not(:defined) > * {
+  width: 100%;
+  height: 100%;
+}

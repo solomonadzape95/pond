@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Download } from "lucide-react";
+import { Copy, Download } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -10,6 +10,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { AnimatedIcon } from "./animated-icon";
 import styles from "./recovery-code-dialog.module.css";
 
 export type RecoveryCodeDialogProps = {
@@ -192,7 +193,7 @@ const RecoveryCodePanel = ({ code, onDone }: PanelProps) => {
             aria-label={copied ? "Recovery code copied" : "Copy recovery code"}
           >
             {copied ? (
-              <Check size={13} strokeWidth={1.6} aria-hidden="true" />
+              <AnimatedIcon name="check" size={16} play="once" />
             ) : (
               <Copy size={13} strokeWidth={1.6} aria-hidden="true" />
             )}

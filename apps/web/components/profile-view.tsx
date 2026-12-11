@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowLeft, KeyRound, Loader2, LogOut } from "lucide-react";
+import { ArrowLeft, Loader2, LogOut } from "lucide-react";
 import type { BoardIdentity, Pin, Pond } from "@pinboard/core";
+import { AnimatedIcon } from "./animated-icon";
 import { ProfileSettings } from "./profile-settings";
 import { Wordmark } from "./wordmark";
 import styles from "./profile-view.module.css";
@@ -368,14 +369,14 @@ export const ProfileView = ({
               <div className={styles.syncActions}>
                 {syncKind === "local" ? (
                   <button type="button" className="wall-button" onClick={onSyncThisPond}>
-                    <KeyRound size={14} strokeWidth={1.6} aria-hidden="true" />
+                    <AnimatedIcon name="lock" size={18} />
                     sync this pond
                   </button>
                 ) : null}
 
                 {syncKind === "account" && locked ? (
                   <button type="button" className="wall-button" onClick={onUnlock}>
-                    <KeyRound size={14} strokeWidth={1.6} aria-hidden="true" />
+                    <AnimatedIcon name="lock" size={18} />
                     unlock with recovery code
                   </button>
                 ) : null}

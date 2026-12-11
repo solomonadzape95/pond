@@ -1,6 +1,6 @@
 "use client";
 
-import { Fingerprint, KeyRound, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -11,6 +11,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { AnimatedIcon } from "./animated-icon";
 import styles from "./recovery-unlock-dialog.module.css";
 
 export type RecoveryUnlockDialogProps = {
@@ -193,7 +194,7 @@ const RecoveryUnlockPanel = ({
         onKeyDown={handlePanelKeyDown}
       >
         <span className={styles.eyebrow}>
-          <KeyRound size={12} strokeWidth={1.6} aria-hidden="true" />
+          <AnimatedIcon name="lock" size={16} play="once" />
           locked pond
         </span>
         <h2 id={titleId} ref={titleRef} className={styles.title} tabIndex={-1}>
@@ -216,7 +217,7 @@ const RecoveryUnlockPanel = ({
               {usingPasskey ? (
                 <Loader2 size={13} className="spin" aria-hidden="true" />
               ) : (
-                <Fingerprint size={14} strokeWidth={1.6} aria-hidden="true" />
+                <AnimatedIcon name="lock" size={18} />
               )}
               {usingPasskey ? "waiting for passkey…" : "unlock with a passkey"}
             </button>
