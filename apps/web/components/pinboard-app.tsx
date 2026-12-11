@@ -2,7 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { Plus } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   activePond,
   archivePond,
@@ -1790,7 +1790,13 @@ export const PinboardApp = () => {
     [pins],
   );
   const index = useMemo(() => createSearchIndex(visible), [visible]);
-  const filtered = useMemo(() => searchPins(visible, query, index), [visible, query, index]);
+  // Search runs on a deferred copy of the query, so typing stays instant even
+  // when a large pond takes a frame or two to rank.
+  const deferredQuery = useDeferredValue(query);
+  const filtered = useMemo(
+    () => (deferredQuery.trim() ? searchPins(visible, deferredQuery, index) : []),
+    [visible, deferredQuery, index],
+  );
   const searching = query.trim().length > 0;
   const activePin = useMemo(
     () => (activePinId ? visible.find((pin) => pin.id === activePinId) ?? null : null),

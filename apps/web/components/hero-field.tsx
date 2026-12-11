@@ -139,6 +139,8 @@ export const HeroField = () => {
     let lastFrameTime = 0;
     let ambientTime = 0;
     let pointerBound = false;
+    // False while the hero is scrolled out of view: no frames are drawn then.
+    let onScreen = true;
     let colors = {
       ink: "#e8eaeb",
       ground: "#08090a",
@@ -253,7 +255,7 @@ export const HeroField = () => {
     const tick = (now: number) => {
       frame = 0;
 
-      if (reduceMotion.matches || document.hidden) return;
+      if (reduceMotion.matches || document.hidden || !onScreen) return;
 
       // Clamp the step so resuming after a pause never jumps the cycle.
       const delta = lastFrameTime ? Math.min(0.1, Math.max(0, (now - lastFrameTime) / 1000)) : 0;
@@ -267,7 +269,7 @@ export const HeroField = () => {
     };
 
     const startLoop = () => {
-      if (frame || reduceMotion.matches || document.hidden) return;
+      if (frame || reduceMotion.matches || document.hidden || !onScreen) return;
       lastFrameTime = 0;
       frame = window.requestAnimationFrame(tick);
     };
@@ -363,6 +365,13 @@ export const HeroField = () => {
     const observer = new ResizeObserver(build);
     observer.observe(canvas);
 
+    const viewObserver = new IntersectionObserver(([entry]) => {
+      onScreen = Boolean(entry?.isIntersecting);
+      if (onScreen) startLoop();
+      else stopLoop();
+    });
+    viewObserver.observe(canvas);
+
     const themeObserver = new MutationObserver(() => {
       readColors();
       draw(reduceMotion.matches ? null : ambientTime);
@@ -382,6 +391,7 @@ export const HeroField = () => {
 
     return () => {
       observer.disconnect();
+      viewObserver.disconnect();
       themeObserver.disconnect();
       reduceMotion.removeEventListener("change", onPreferenceChange);
       finePointer.removeEventListener("change", onPreferenceChange);
