@@ -19,6 +19,7 @@ import { setSmartSearch, useSmartSearchChoice, useSmartSearchStatus } from "@/li
 import { AccountLifecycleSection } from "./account-lifecycle-section";
 import { AppNameField } from "./app-name-field";
 import { DevicesSection } from "./devices-section";
+import { GetExtension } from "./get-extension";
 import { Clickon } from "./icon";
 import type { ProfileSyncKind, ProfileSyncState } from "./profile-view";
 import styles from "./profile-settings.module.css";
@@ -491,6 +492,17 @@ export const ProfileSettings = ({
             : "Deleting it only clears this browser. Your synced pond stays safe."}
         </p>
 
+        <div className={styles.extensionRow}>
+          <span className={styles.fieldLabel}>browser extension</span>
+          <p className={styles.note}>
+            Save any page from your toolbar. It shares this pond, even without an account.
+          </p>
+          <GetExtension variant="list" className={styles.extensionList} />
+        </div>
+
+        <Link className={styles.adminLink} href="/privacy">
+          privacy <span aria-hidden="true">→</span>
+        </Link>{" "}
         <Link className={styles.adminLink} href="/admin" target="_blank" rel="noreferrer">
           open admin preview <span aria-hidden="true">↗</span>
         </Link>

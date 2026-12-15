@@ -5,7 +5,9 @@ import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppNameField } from "./app-name-field";
 import { BrandMark } from "./brand-mark";
+import { GetExtension } from "./get-extension";
 import { HeroField } from "./hero-field";
+import { LandingExplainer } from "./landing-explainer";
 import { useAppName, useDocumentTitle } from "@/lib/client/app-name";
 
 type AuthProvider = "google" | "github";
@@ -330,6 +332,7 @@ export const LandingView = ({
             >
               dive in
             </button>
+            <GetExtension />
           </div>
         </div>
 
@@ -580,6 +583,7 @@ export const LandingView = ({
           </div>
         </div>
       </section>
+      {!authOpen ? <LandingExplainer /> : null}
     </main>
   );
 };

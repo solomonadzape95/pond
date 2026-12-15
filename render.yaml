@@ -42,6 +42,15 @@ services:
         value: pond
       - key: WEBAUTHN_ORIGIN
         sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      # Store listings, once approved. Rebuild after setting them.
+      - key: NEXT_PUBLIC_CHROME_STORE_URL
+        sync: false
+      - key: NEXT_PUBLIC_FIREFOX_STORE_URL
+        sync: false
+      - key: NEXT_PUBLIC_EDGE_STORE_URL
+        sync: false
       - key: NEXT_TELEMETRY_DISABLED
         value: 1
       - key: NODE_VERSION

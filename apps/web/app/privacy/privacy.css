@@ -1,0 +1,167 @@
+.privacy,
+.privacy * {
+  box-sizing: border-box;
+}
+
+.privacy {
+  min-height: 100vh;
+  background: var(--wall-bg);
+  color: var(--wall-ink);
+}
+
+.privacy-head {
+  display: flex;
+  align-items: center;
+  height: 60px;
+  border-bottom: 1px solid var(--wall-line);
+  padding: 0 clamp(18px, 4vw, 48px);
+}
+
+.privacy-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--wall-ink);
+  font-family: var(--wall-display, var(--wall-sans));
+  font-size: 22px;
+  text-decoration: none;
+}
+
+.privacy-brand:focus-visible,
+.privacy a:focus-visible {
+  outline: 1px solid var(--wall-signal);
+  outline-offset: 3px;
+}
+
+.privacy-body {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: clamp(48px, 8vw, 96px) clamp(18px, 4vw, 48px) 64px;
+}
+
+.privacy-title {
+  margin: 0;
+  font-family: var(--wall-sans);
+  font-size: clamp(52px, 9vw, 96px);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+
+.privacy-updated {
+  margin: 18px 0 0;
+  color: var(--wall-muted);
+  font-family: var(--wall-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.privacy-toc {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: clamp(36px, 6vw, 56px) 0 clamp(20px, 4vw, 32px);
+  border-top: 1px solid var(--wall-line);
+}
+
+.privacy-toc a {
+  display: flex;
+  gap: 12px;
+  border-bottom: 1px solid var(--wall-line);
+  padding: 12px 0;
+  color: var(--wall-muted);
+  font-family: var(--wall-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+}
+
+.privacy-toc a:hover {
+  color: var(--wall-ink);
+}
+
+.privacy-toc a span {
+  color: var(--wall-faint, var(--wall-muted));
+}
+
+.privacy-section {
+  scroll-margin-top: 24px;
+  padding: clamp(28px, 4vw, 40px) 0 0;
+}
+
+.privacy-section h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0 0 14px;
+  font-family: var(--wall-sans);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.privacy-section h2 span {
+  color: var(--wall-muted);
+  font-family: var(--wall-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+.privacy-text p,
+.privacy-text li {
+  color: var(--wall-muted);
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+
+.privacy-text p {
+  margin: 0 0 12px;
+}
+
+.privacy-text ul {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.privacy-text li {
+  position: relative;
+  padding-left: 22px;
+}
+
+.privacy-text li + li {
+  margin-top: 6px;
+}
+
+.privacy-text li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--wall-ink);
+}
+
+.privacy-foot {
+  margin-top: clamp(48px, 8vw, 72px);
+  border-top: 1px solid var(--wall-line);
+  padding-top: 20px;
+  font-family: var(--wall-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+.privacy-foot a {
+  color: var(--wall-muted);
+}
+
+.privacy-foot a:hover {
+  color: var(--wall-ink);
+}
+
+@media (max-width: 560px) {
+  .privacy-toc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
