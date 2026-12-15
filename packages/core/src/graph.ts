@@ -1,4 +1,4 @@
-import { cosineSimilarity } from "./embedding";
+import { cosineSimilarity, modelOf } from "./embedding";
 import type { GraphData, GraphEdge, GraphNode, Pin } from "./types";
 
 const COLORS = ["#d9ff6b", "#ff8a5b", "#7cc7ff", "#f2c7ff", "#ffd36e", "#a6f0c6", "#ff9eb5", "#c7b8ff"];
@@ -49,7 +49,9 @@ export const buildGraph = (pins: Pin[], maxSemanticNeighbors = 2): GraphData => 
   for (const pin of semanticPins) {
     if (!pin.embedding?.length) continue;
     const neighbors = semanticPins
-      .filter((other) => other.id !== pin.id && other.embedding?.length)
+      .filter(
+        (other) => other.id !== pin.id && other.embedding?.length && modelOf(other) === modelOf(pin),
+      )
       .map((other) => ({ id: other.id, score: cosineSimilarity(pin.embedding ?? [], other.embedding ?? []) }))
       .filter((neighbor) => neighbor.score > 0.18)
       .sort((a, b) => b.score - a.score)

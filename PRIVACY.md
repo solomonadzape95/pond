@@ -26,6 +26,9 @@ Local ponds never leave the device. When you sync a pond, drops are encrypted on
 
 The server cannot read titles, URLs, tags, notes, or embeddings.
 
+## Smart search
+Optional, and off until you turn it on. It downloads a language model from this site and runs it in your browser. Your drops are read only on your device; the resulting vectors are encrypted with the rest of the drop before they sync.
+
 ## What is not collected
 
 No analytics, advertising identifiers, telemetry, or third-party tracking. No data is sold or shared.

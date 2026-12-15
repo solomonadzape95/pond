@@ -76,7 +76,7 @@ You can still override it in the extension settings after install.
 ## Current implementation notes
 
 - **Auto tags** are heuristic + taxonomy based, not an LLM. The registry lives in `packages/core/src/tags.ts`. It handles the common cases (`dark.design` → `dark mode`, `web design`, `inspiration`) without sending page data anywhere.
-- **Embeddings** are a fast local hashed bag-of-words model (`hash-v1`, 384 dimensions). This keeps the MVP offline and instant. The interface is deliberately isolated in `packages/core/src/embedding.ts`; swap in Transformers.js + a small ONNX model when you want neural similarity.
+- **Embeddings** start as a fast local word matcher (`hash-v1`). With **smart search** turned on (the app asks once; settings → data), the web app downloads MiniLM-L6-v2 (about 20 MB compressed, served from this site, cached by the browser) and runs it in a Web Worker. Drops are re-embedded in the background and get KeyBERT-style tags; the new vectors sync encrypted, so other devices never recompute them. Nothing leaves the browser. `scripts/fetch-model.mjs` fetches the model into `public/` before dev and build.
 - **Search** uses MiniSearch for keyword recall, cosine similarity for semantic recall, and reciprocal rank fusion.
 - **Related drops** use shared tags and k-nearest embedding neighbours. The old Sigma graph view has been removed from the app; the core helpers remain.
 - **Sync** uses a server sequence cursor (`changes.seq`) so clock skew cannot silently skip records. Local state is pond-scoped: switching ponds or sync codes never clears another pond.

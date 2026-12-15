@@ -26,6 +26,15 @@ const fnv1a = (value: string): number => {
 };
 
 export const EMBEDDING_MODEL = "hash-v1";
+/** The optional in-browser sentence model (MiniLM-L6-v2, 8-bit, 384 dims). */
+export const SEMANTIC_MODEL = "minilm-l6-v2-q8";
+/** Embeddings from these models are kept; anything else is recomputed. */
+export const KNOWN_EMBEDDING_MODELS: ReadonlySet<string> = new Set([EMBEDDING_MODEL, SEMANTIC_MODEL]);
+
+export const modelOf = (pin: Pick<Pin, "embeddingModel">): string => pin.embeddingModel || EMBEDDING_MODEL;
+
+/** A query embedded per model; vectors from different models are never compared. */
+export type QueryVectors = Partial<Record<string, number[]>>;
 export const EMBEDDING_DIMENSIONS = 384;
 
 /**

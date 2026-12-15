@@ -1,5 +1,7 @@
 import MiniSearch, { type SearchResult as MiniSearchResult } from "minisearch";
-import { cosineSimilarity, hashedEmbedding } from "./embedding";
+import { cosineSimilarity, EMBEDDING_MODEL, hashedEmbedding, modelOf, SEMANTIC_MODEL, type QueryVectors } from "./embedding";
+
+const SEMANTIC_MIN_SCORE = 0.3;
 import type { Pin } from "./types";
 
 type SearchDoc = {
@@ -50,13 +52,28 @@ const keywordHits = (index: ReturnType<typeof createSearchIndex>, query: string,
     score: hit.score,
   }));
 
-const semanticHits = (pins: Pin[], query: string, limit: number): SearchHit[] => {
-  const queryVector = hashedEmbedding(query);
-  return pins
-    .filter((pin) => !pin.deleted && pin.embedding?.length)
-    .map((pin) => ({ id: pin.id, score: cosineSimilarity(queryVector, pin.embedding ?? []) }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
+/**
+ * One ranked list per embedding model. A pin is only compared with a query
+ * vector from its own model; pins from a model with no query vector are left
+ * to keyword search.
+ */
+const semanticLists = (pins: Pin[], query: string, limit: number, vectors: QueryVectors): SearchHit[][] => {
+  const queryFor: QueryVectors = { [EMBEDDING_MODEL]: hashedEmbedding(query), ...vectors };
+  const groups = new Map<string, SearchHit[]>();
+  for (const pin of pins) {
+    if (pin.deleted || !pin.embedding?.length) continue;
+    const model = modelOf(pin);
+    const vector = queryFor[model];
+    if (!vector) continue;
+    const list = groups.get(model) ?? [];
+    const score = cosineSimilarity(vector, pin.embedding);
+    // Sentence-model scores for unrelated text sit around 0-0.2; anything
+    // below the floor is noise, not a match.
+    if (score < (model === SEMANTIC_MODEL ? SEMANTIC_MIN_SCORE : 0)) continue;
+    list.push({ id: pin.id, score });
+    groups.set(model, list);
+  }
+  return [...groups.values()].map((list) => list.sort((a, b) => b.score - a.score).slice(0, limit));
 };
 
 export const searchPins = (
@@ -64,19 +81,22 @@ export const searchPins = (
   query: string,
   index = createSearchIndex(pins),
   limit = 40,
+  options: { queryVectors?: QueryVectors } = {},
 ): Pin[] => {
   const trimmed = query.trim();
   const visible = pins.filter((pin) => !pin.deleted);
   if (!trimmed) return visible.sort((a, b) => b.createdAt - a.createdAt);
 
   const keyword = keywordHits(index, trimmed, limit * 2);
-  const semantic = semanticHits(visible, trimmed, limit * 2);
+  const semantic = semanticLists(visible, trimmed, limit * 2, options.queryVectors ?? {});
   const fused = new Map<string, number>();
 
   for (const [rank, hit] of keyword.entries()) fused.set(hit.id, (fused.get(hit.id) ?? 0) + 1 / (60 + rank + 1));
-  for (const [rank, hit] of semantic.entries()) {
-    if (hit.score <= 0) continue;
-    fused.set(hit.id, (fused.get(hit.id) ?? 0) + 1 / (60 + rank + 1));
+  for (const list of semantic) {
+    for (const [rank, hit] of list.entries()) {
+      if (hit.score <= 0) continue;
+      fused.set(hit.id, (fused.get(hit.id) ?? 0) + 1 / (60 + rank + 1));
+    }
   }
 
   return [...fused.entries()]
@@ -90,7 +110,10 @@ export const relatedPins = (pins: Pin[], pinId: string, limit = 6): Pin[] => {
   const source = pins.find((pin) => pin.id === pinId);
   if (!source?.embedding?.length) return [];
   return pins
-    .filter((pin) => !pin.deleted && pin.id !== pinId && pin.embedding?.length)
+    .filter(
+      (pin) =>
+        !pin.deleted && pin.id !== pinId && pin.embedding?.length && modelOf(pin) === modelOf(source),
+    )
     .map((pin) => ({ pin, score: cosineSimilarity(source.embedding ?? [], pin.embedding ?? []) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)

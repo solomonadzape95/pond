@@ -100,3 +100,4 @@ Check failure states:
 - **settings → data → delete local copy** removes only this browser's copy of a synced pond; for a local pond it deletes the pond.
 - **settings → account → delete account** requires typing `delete`. Cached drops stay on the device as a local pond.
 - Passkeys: **settings → sync → add a passkey**, then on another device the unlock dialog offers **unlock with a passkey**. Needs PRF support (Chrome 116+, Firefox 139+ desktop); Safari and synced passkeys still need real-device checks.
+- Smart search: with at least one drop, a "smarter search" card appears once. **turn it on** downloads the model (about 20 MB) and upgrades drops in the background; settings → data → smart search shows progress. Searching "night theme" should find a "dark mode" drop. **no thanks** hides the card for good; the switch in settings still works.

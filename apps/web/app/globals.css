@@ -1184,3 +1184,48 @@ lord-icon.pond-icon:not(:defined) > * {
     opacity: 0.6;
   }
 }
+
+/* Smart search offer -------------------------------------------------- */
+
+.pond-offer {
+  position: fixed;
+  right: clamp(16px, 2.4vw, 32px);
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 56;
+  width: min(360px, calc(100vw - 32px));
+  border: 1px solid var(--wall-line-strong);
+  background: var(--wall-surface);
+  padding: 18px 18px 16px;
+  animation: pond-offer-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.pond-offer__title {
+  margin: 0 0 8px;
+  color: var(--wall-ink);
+  font-family: var(--wall-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pond-offer__copy {
+  margin: 0;
+  color: var(--wall-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.pond-offer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+@keyframes pond-offer-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

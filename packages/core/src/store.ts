@@ -1,6 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import { canonicalizeUrl, domainOf, isHttpUrl, titleFromUrl } from "./canonical";
-import { EMBEDDING_MODEL, embedPin } from "./embedding";
+import { EMBEDDING_MODEL, embedPin, KNOWN_EMBEDDING_MODELS } from "./embedding";
 import { extractTags } from "./tags";
 import type { CapturedPage, Pin, PinStatus, SyncResult } from "./types";
 
@@ -296,7 +296,9 @@ export const enrichPins = async (store: PinStore): Promise<number> => {
   const pending = pins.filter(
     (pin) =>
       !pin.deleted &&
-      (pin.status !== "ready" || !pin.embedding?.length || pin.embeddingModel !== EMBEDDING_MODEL),
+      (pin.status !== "ready" ||
+        !pin.embedding?.length ||
+        !KNOWN_EMBEDDING_MODELS.has(pin.embeddingModel ?? "")),
   );
   for (const pin of pending) await store.put(enrichPin(pin));
   return pending.length;

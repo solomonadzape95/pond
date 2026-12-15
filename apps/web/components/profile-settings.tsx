@@ -15,6 +15,7 @@ import {
 } from "@/lib/client/theme";
 import { AnimatedIcon } from "./animated-icon";
 import { setAutoSync, useAutoSync } from "@/lib/client/auto-sync";
+import { setSmartSearch, useSmartSearchChoice, useSmartSearchStatus } from "@/lib/client/semantic";
 import { AccountLifecycleSection } from "./account-lifecycle-section";
 import { AppNameField } from "./app-name-field";
 import { DevicesSection } from "./devices-section";
@@ -40,6 +41,7 @@ export type ProfileSettingsProps = {
   onExportAccount: (() => Promise<void>) | null;
   onDeleteAccount: (() => Promise<void>) | null;
   onExport: () => void;
+  semanticRemaining: number;
 };
 
 const THEME_SWATCHES: Record<ThemeId, readonly string[]> = {
@@ -84,11 +86,24 @@ export const ProfileSettings = ({
   onExportAccount,
   onDeleteAccount,
   onExport,
+  semanticRemaining,
 }: ProfileSettingsProps) => {
   const baseId = useId();
   const theme = useTheme();
   const grid = useGridPreference();
   const autoSync = useAutoSync();
+  const smartChoice = useSmartSearchChoice();
+  const smartStatus = useSmartSearchStatus();
+  const smartOn = smartChoice === "on";
+  const smartNote = !smartOn
+    ? "Uses a small language model (about 20 MB, downloaded once) to find drops by meaning and suggest tags. It runs only in this browser."
+    : smartStatus.state === "loading"
+      ? `Downloading the model… ${Math.round(smartStatus.progress * 100)}%`
+      : smartStatus.state === "error"
+        ? "The model couldn't load. Search still works by words."
+        : semanticRemaining > 0
+          ? `Reading your drops… ${pinCount - semanticRemaining} of ${pinCount} done.`
+          : "On. Search understands meaning, and new drops get suggested tags.";
   const [copied, setCopied] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [addingPasskey, setAddingPasskey] = useState(false);
@@ -421,6 +436,31 @@ export const ProfileSettings = ({
             data
           </h2>
         </header>
+
+        <div className={styles.gridRow}>
+          <div className={styles.gridCopy}>
+            <span className={styles.fieldLabel} id={`${baseId}-smart`}>
+              smart search
+            </span>
+            <p className={styles.note} id={`${baseId}-smart-note`} role="status">
+              {smartNote}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={smartOn}
+            aria-labelledby={`${baseId}-smart`}
+            aria-describedby={`${baseId}-smart-note`}
+            className={styles.switch}
+            onClick={() => setSmartSearch(smartOn ? "off" : "on")}
+          >
+            <span className={styles.switchTrack} aria-hidden="true">
+              <span className={styles.switchThumb} />
+            </span>
+            <span className={styles.switchLabel}>{smartOn ? "on" : "off"}</span>
+          </button>
+        </div>
 
         <dl className={styles.rows}>
           <div className={styles.row}>

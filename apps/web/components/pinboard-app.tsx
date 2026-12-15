@@ -23,6 +23,7 @@ import {
   removePond,
   restoreBoardIdentity,
   searchPins,
+  SEMANTIC_MODEL,
   setActivePond,
   syncStore,
   syncStoreWithAuth,
@@ -61,6 +62,13 @@ import {
   unlockWithPasskey,
 } from "@/lib/client/passkey-wrap";
 import { useAutoSync } from "@/lib/client/auto-sync";
+import {
+  resumeSmartSearch,
+  setSmartSearch,
+  useSmartSearchChoice,
+  useSmartSearchStatus,
+} from "@/lib/client/semantic";
+import { useQueryVector, useSemanticUpgrade } from "@/lib/client/semantic-upgrade";
 import { connectExtensionBridge } from "@/lib/client/extension-bridge";
 import { relativeTime } from "@/lib/client/format";
 import { createLocalPond, loadOrNull, writeRegistry } from "@/lib/client/pond-registry";
@@ -1793,9 +1801,20 @@ export const PinboardApp = () => {
   // Search runs on a deferred copy of the query, so typing stays instant even
   // when a large pond takes a frame or two to rank.
   const deferredQuery = useDeferredValue(query);
+  const smartChoice = useSmartSearchChoice();
+  const smartStatus = useSmartSearchStatus();
+  const smartReady = smartStatus.state === "ready";
+  useEffect(() => resumeSmartSearch(), []);
+  const semanticRemaining = useSemanticUpgrade(store, pins, smartReady);
+  const queryVector = useQueryVector(deferredQuery, smartReady);
   const filtered = useMemo(
-    () => (deferredQuery.trim() ? searchPins(visible, deferredQuery, index) : []),
-    [visible, deferredQuery, index],
+    () =>
+      deferredQuery.trim()
+        ? searchPins(visible, deferredQuery, index, 40, {
+            queryVectors: queryVector ? { [SEMANTIC_MODEL]: queryVector } : {},
+          })
+        : [],
+    [visible, deferredQuery, index, queryVector],
   );
   const searching = query.trim().length > 0;
   const activePin = useMemo(
@@ -2114,6 +2133,7 @@ export const PinboardApp = () => {
           onExportAccount={session ? exportAccountData : null}
           onDeleteAccount={session ? deleteAccountAndData : null}
           onExport={exportBoard}
+          semanticRemaining={semanticRemaining}
           onSignOut={session ? signOut : null}
           onOpenPin={openPinFromProfile}
         />
@@ -2153,6 +2173,31 @@ export const PinboardApp = () => {
       </div>
 
       <PondSearch query={query} searching={searching} onQueryChange={setQuery} />
+
+      {smartChoice === "unset" && visible.length > 0 && !searching ? (
+        <aside className="pond-offer" aria-labelledby="pond-offer-title">
+          <h2 id="pond-offer-title" className="pond-offer__title">
+            smarter search
+          </h2>
+          <p className="pond-offer__copy">
+            Download a small language model (about 20 MB, once) so your pond finds drops by
+            meaning and suggests better tags. It runs only in this browser. Nothing you save
+            leaves it.
+          </p>
+          <div className="pond-offer__actions">
+            <button
+              type="button"
+              className="wall-button wall-button--primary"
+              onClick={() => setSmartSearch("on")}
+            >
+              turn it on
+            </button>
+            <button type="button" className="wall-button" onClick={() => setSmartSearch("off")}>
+              no thanks
+            </button>
+          </div>
+        </aside>
+      ) : null}
 
       {toasts}
 

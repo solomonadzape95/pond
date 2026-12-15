@@ -6,6 +6,7 @@ export * from "./crypto";
 export * from "./keywrap";
 export * from "./tags";
 export * from "./embedding";
+export * from "./keyphrases";
 export * from "./search";
 export * from "./graph";
 export * from "./store";

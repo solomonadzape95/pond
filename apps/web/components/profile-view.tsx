@@ -34,6 +34,7 @@ type ProfileViewProps = {
   onExportAccount: (() => Promise<void>) | null;
   onDeleteAccount: (() => Promise<void>) | null;
   onExport: () => void;
+  semanticRemaining: number;
   onSignOut: (() => Promise<void>) | null;
   onOpenPin: (pin: Pin) => void;
 };
@@ -107,6 +108,7 @@ export const ProfileView = ({
   onExportAccount,
   onDeleteAccount,
   onExport,
+  semanticRemaining,
   onSignOut,
   onOpenPin,
 }: ProfileViewProps) => {
@@ -515,6 +517,7 @@ export const ProfileView = ({
             onExportAccount={onExportAccount}
             onDeleteAccount={onDeleteAccount}
             onExport={onExport}
+            semanticRemaining={semanticRemaining}
           />
         </section>
       </main>

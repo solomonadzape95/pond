@@ -12,3 +12,7 @@ data/
 !.env.example
 .DS_Store
 *.tsbuildinfo
+
+# Smart search model and runtime, fetched by scripts/fetch-model.mjs
+apps/web/public/models/
+apps/web/public/ort/
