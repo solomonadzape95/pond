@@ -2,7 +2,7 @@ import { defineConfig } from "wxt";
 
 export default defineConfig({
   modules: ["@wxt-dev/module-react"],
-  manifest: {
+  manifest: ({ browser }) => ({
     name: "pond",
     description:
       "A quiet pond for the drops you want to keep. Save once, tag automatically, and find it again by meaning.",
@@ -14,6 +14,7 @@ export default defineConfig({
       "contextMenus",
       "alarms",
     ],
+    ...(browser !== "firefox" ? { minimum_chrome_version: "116" } : {}),
     action: {
       default_title: "drop into the pond",
     },
@@ -26,13 +27,17 @@ export default defineConfig({
         description: "Drop the current page into your pond",
       },
     },
-    browser_specific_settings: {
-      gecko: {
-        id: "pinboard@thesolenoid.space",
-        data_collection_permissions: {
-          required: ["browsingActivity"],
-        },
-      },
-    },
-  },
+    ...(browser === "firefox"
+      ? {
+          browser_specific_settings: {
+            gecko: {
+              id: "pinboard@thesolenoid.space",
+              data_collection_permissions: {
+                required: ["browsingActivity"],
+              },
+            },
+          },
+        }
+      : {}),
+  }),
 });

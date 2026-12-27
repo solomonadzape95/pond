@@ -68,7 +68,7 @@ describe("mixed embedding models", () => {
     const pins = [
       pin("a", "night theme", semantic, SEMANTIC_MODEL),
       pin("b", "dark mode", hashedEmbedding("dark mode"), EMBEDDING_MODEL),
-      pin("c", "sunrise", [0, 1, 0], SEMANTIC_MODEL),
+      pin("c", "sunrise", [0.5, 0.5, 0], SEMANTIC_MODEL),
     ];
     const related = relatedPins(pins, "a").map((item) => item.id);
     expect(related).toEqual(["c"]);

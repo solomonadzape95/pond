@@ -90,6 +90,7 @@ export const searchPins = (
   const keyword = keywordHits(index, trimmed, limit * 2);
   const semantic = semanticLists(visible, trimmed, limit * 2, options.queryVectors ?? {});
   const fused = new Map<string, number>();
+  const byId = new Map(visible.map((p) => [p.id, p]));
 
   for (const [rank, hit] of keyword.entries()) fused.set(hit.id, (fused.get(hit.id) ?? 0) + 1 / (60 + rank + 1));
   for (const list of semantic) {
@@ -101,7 +102,7 @@ export const searchPins = (
 
   return [...fused.entries()]
     .sort((a, b) => b[1] - a[1])
-    .map(([id]) => visible.find((pin) => pin.id === id))
+    .map(([id]) => byId.get(id))
     .filter((pin): pin is Pin => Boolean(pin))
     .slice(0, limit);
 };
@@ -109,12 +110,18 @@ export const searchPins = (
 export const relatedPins = (pins: Pin[], pinId: string, limit = 6): Pin[] => {
   const source = pins.find((pin) => pin.id === pinId);
   if (!source?.embedding?.length) return [];
+  const sourceModel = modelOf(source);
+  const sourceEmbedding = source.embedding;
   return pins
     .filter(
       (pin) =>
-        !pin.deleted && pin.id !== pinId && pin.embedding?.length && modelOf(pin) === modelOf(source),
+        !pin.deleted &&
+        pin.id !== pinId &&
+        pin.embedding?.length &&
+        modelOf(pin) === sourceModel,
     )
-    .map((pin) => ({ pin, score: cosineSimilarity(source.embedding ?? [], pin.embedding ?? []) }))
+    .map((pin) => ({ pin, score: cosineSimilarity(sourceEmbedding, pin.embedding ?? []) }))
+    .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map(({ pin }) => pin);

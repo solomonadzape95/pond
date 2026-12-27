@@ -13,6 +13,8 @@ import { syncLocalStore, type LocalPin, type PinStore } from "./store";
 const jsonHeaders = { "content-type": "application/json" };
 const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_BATCH_BYTES = 400_000;
+const MAX_BATCH_RECORDS = 500;
+const CRYPTO_CHUNK_SIZE = 32;
 
 /**
  * Explicit transport auth for account sync. `legacy` is the sync-code board
@@ -340,12 +342,19 @@ export class SyncClient {
 
     const encryptionKey = this.requireEncryptionKey();
     const pins: Pin[] = [];
-    for (const record of payload.records) {
-      try {
-        pins.push(await decryptPin(record, encryptionKey));
-      } catch {
-        // Malformed records are skipped rather than crashing the whole board.
-      }
+    for (let start = 0; start < payload.records.length; start += CRYPTO_CHUNK_SIZE) {
+      const chunk = payload.records.slice(start, start + CRYPTO_CHUNK_SIZE);
+      const decrypted = await Promise.all(
+        chunk.map(async (record) => {
+          try {
+            return await decryptPin(record, encryptionKey);
+          } catch {
+            // Malformed records are skipped rather than crashing the whole board.
+            return undefined;
+          }
+        }),
+      );
+      for (const pin of decrypted) if (pin) pins.push(pin);
     }
     return { pins, seq: payload.seq };
   }
@@ -354,7 +363,10 @@ export class SyncClient {
     if (!pins.length) return;
     const encryptionKey = this.requireEncryptionKey();
     const records: RemoteRecord[] = [];
-    for (const pin of pins) records.push(await encryptPin(pin, encryptionKey));
+    for (let start = 0; start < pins.length; start += CRYPTO_CHUNK_SIZE) {
+      const chunk = pins.slice(start, start + CRYPTO_CHUNK_SIZE);
+      records.push(...(await Promise.all(chunk.map((pin) => encryptPin(pin, encryptionKey)))));
+    }
 
     let batch: RemoteRecord[] = [];
     let bytes = 0;
@@ -374,7 +386,9 @@ export class SyncClient {
 
     for (const record of records) {
       const size = record.nonce.length + record.ciphertext.length + 160;
-      if (batch.length && bytes + size > MAX_BATCH_BYTES) await flush();
+      if (batch.length && (batch.length >= MAX_BATCH_RECORDS || bytes + size > MAX_BATCH_BYTES)) {
+        await flush();
+      }
       batch.push(record);
       bytes += size;
     }

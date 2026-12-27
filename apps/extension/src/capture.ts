@@ -1,5 +1,6 @@
 import {
   canonicalizeUrl,
+  embedPin,
   enrichPin,
   isHttpUrl,
   makePin,
@@ -7,13 +8,20 @@ import {
   type CapturedPage,
   type LocalPin,
 } from "@pinboard/core";
-import { getSettings } from "./settings";
-import { ensureMigrated, resolveTarget, type CaptureTarget } from "./store";
-import { BRIDGE_TICK_KEY } from "./messages";
+import { accountDek } from "./account";
+import { BRIDGE_TICK_KEY, type PinSummary } from "./messages";
+import { cleanTags, extractTabSelection, getRelatedForPin, invalidateSearchCache } from "./pond-queries";
+
+export { cleanTags, extractTabSelection };
+import { getSettings, type ExtensionSettings } from "./settings";
+import { db, ensureMigrated, resolveTarget, type CaptureTarget } from "./store";
 import { syncExtension, type SyncOutcome } from "./sync";
 
 /** Tells an open pond tab in this browser that local drops changed. */
 const tickBridge = () => void browser.storage.local.set({ [BRIDGE_TICK_KEY]: Date.now() });
+
+const messageOf = (cause: unknown, fallback: string): string =>
+  cause instanceof Error && cause.message ? cause.message : fallback;
 
 type ExtractedPage = {
   url: string;
@@ -45,9 +53,10 @@ const extractPage = (): ExtractedPage => {
     "";
   return {
     url: window.location.href,
-    title: meta("og:title") || document.title,
-    description: meta("og:description") || meta("description"),
-    image: absolute(meta("og:image")),
+    title: meta("og:title") || meta("twitter:title") || document.title,
+    description:
+      meta("og:description") || meta("description") || meta("twitter:description"),
+    image: absolute(meta("og:image") || meta("twitter:image")),
     favicon: absolute(icon),
     selection: window.getSelection()?.toString().trim() ?? "",
   };
@@ -60,17 +69,130 @@ export type CaptureResult = {
   outcome?: SyncOutcome;
   error?: string;
   syncError?: string;
+  syncing?: boolean;
+  updated: boolean;
+  relatedPins: PinSummary[];
 };
 
-export const captureActiveTab = async (note?: string, tabId?: number): Promise<CaptureResult> => {
+const failure = (error: string): CaptureResult => ({
+  ok: false,
+  error,
+  updated: false,
+  relatedPins: [],
+});
+
+type CaptureOptions = {
+  tags?: string[];
+  waitForSync?: boolean;
+};
+
+const immediateOutcome = async (
+  settings: ExtensionSettings,
+  target: CaptureTarget,
+): Promise<{ outcome?: SyncOutcome; syncing: boolean }> => {
+  if (target.kind === "local") return { outcome: "local", syncing: false };
+  if (target.kind === "account") {
+    const connection = settings.account!;
+    if (connection.status === "revoked") return { outcome: "revoked", syncing: false };
+    const dek = await accountDek(connection);
+    if (!dek) return { outcome: "locked", syncing: false };
+  }
+  return { syncing: true };
+};
+
+/** Local-first save shared by page and link captures. */
+const saveCapture = async (
+  capture: CapturedPage,
+  options: CaptureOptions = {},
+): Promise<CaptureResult> => {
+  await ensureMigrated();
+  const settings = await getSettings();
+  const target = resolveTarget(settings);
+  const { store } = target;
+
+  const existing = await store.findByUrl(canonicalizeUrl(capture.url));
+  const userTags = options.tags !== undefined ? cleanTags(options.tags) : undefined;
+
+  let pin: LocalPin;
+  if (existing) {
+    const enriched = enrichPin({
+      ...existing,
+      note: capture.note?.trim() || existing.note,
+      selection: capture.selection?.trim() || existing.selection,
+      ...(userTags !== undefined ? { tags: userTags } : {}),
+      updatedAt: touch(existing),
+      dirty: 1,
+    });
+    pin =
+      userTags !== undefined
+        ? {
+            ...enriched,
+            tags: userTags,
+            embedding: embedPin({ ...enriched, tags: userTags }),
+          }
+        : enriched;
+  } else {
+    const created = await makePin(capture, target.idScope);
+    if (userTags && userTags.length) created.tags = userTags;
+    pin = enrichPin(created);
+  }
+
+  await store.put(pin);
+  invalidateSearchCache();
+  if (target.kind === "local") tickBridge();
+
+  let outcome: SyncOutcome | undefined;
+  let syncError: string | undefined;
+  let syncing = false;
+  if (options.waitForSync === true) {
+    try {
+      outcome = await syncExtension();
+    } catch (cause) {
+      syncError = messageOf(cause, "Sync failed.");
+    }
+  } else {
+    const immediate = await immediateOutcome(settings, target);
+    outcome = immediate.outcome;
+    if (immediate.syncing) {
+      syncing = true;
+      void syncExtension().catch(() => undefined);
+    }
+  }
+
+  let relatedPins: PinSummary[] = [];
+  try {
+    relatedPins = await getRelatedForPin(pin.id);
+  } catch {
+    // Related pins are a bonus; never fail the capture because of them.
+  }
+
+  return {
+    ok: true,
+    pin,
+    target: target.kind,
+    outcome,
+    syncError,
+    syncing,
+    updated: Boolean(existing),
+    relatedPins,
+  };
+};
+
+export const captureActiveTab = async (
+  note?: string,
+  tabId?: number,
+  options?: { tags?: string[]; selectionOverride?: string; waitForSync?: boolean },
+): Promise<CaptureResult> => {
   let tab: { id?: number; url?: string; title?: string; favIconUrl?: string } | undefined;
   try {
-    tab = tabId ? await browser.tabs.get(tabId) : (await browser.tabs.query({ active: true, currentWindow: true }))[0];
+    tab = tabId
+      ? await browser.tabs.get(tabId)
+      : (await browser.tabs.query({ active: true, currentWindow: true }))[0];
   } catch {
-    return { ok: false, error: "Could not read the active tab." };
+    return failure("Could not read the active tab.");
   }
   if (!tab?.id || !tab.url || !isHttpUrl(tab.url)) {
-    return { ok: false, error: "This page cannot be dropped." };
+    return failure("This page cannot be dropped.");
   }
 
   let page: ExtractedPage = {
@@ -92,42 +214,38 @@ export const captureActiveTab = async (note?: string, tabId?: number): Promise<C
     // Some pages block injection; the tab URL/title are still useful.
   }
 
+  const override = options?.selectionOverride?.trim();
   const capture: CapturedPage = {
     url: page.url || tab.url,
     title: page.title || tab.title || "",
     description: page.description,
     image: page.image,
     favicon: page.favicon,
-    selection: page.selection,
+    selection: override || page.selection,
     note,
   };
-  await ensureMigrated();
-  const target = resolveTarget(await getSettings());
-  const { store } = target;
-  const existing = await store.findByUrl(canonicalizeUrl(capture.url));
-  const pin = enrichPin(
-    existing
-      ? {
-          ...existing,
-          note: note?.trim() || existing.note,
-          selection: capture.selection?.trim() || existing.selection,
-          updatedAt: touch(existing),
-          dirty: 1,
-        }
-      : await makePin(capture, target.idScope),
+  return saveCapture(capture, { tags: options?.tags, waitForSync: options?.waitForSync });
+};
+
+export const captureLink = async (input: {
+  url: string;
+  title?: string;
+  note?: string;
+  tags?: string[];
+  selection?: string;
+  tabId?: number;
+}): Promise<CaptureResult> => {
+  if (!isHttpUrl(input.url)) return failure("This link cannot be dropped.");
+  return saveCapture(
+    {
+      url: input.url,
+      title: input.title?.trim() ?? "",
+      description: "",
+      selection: input.selection,
+      note: input.note,
+    },
+    { tags: input.tags },
   );
-  await store.put(pin);
-  if (target.kind === "local") tickBridge();
-
-  let syncError: string | undefined;
-  let outcome: SyncOutcome | undefined;
-  try {
-    outcome = await syncExtension();
-  } catch (cause) {
-    syncError = cause instanceof Error ? cause.message : "Sync failed.";
-  }
-
-  return { ok: true, pin, target: target.kind, outcome, syncError };
 };
 
 export type ImportResult = {
@@ -147,8 +265,15 @@ export const importCaptures = async (captures: CapturedPage[]): Promise<ImportRe
   const target = resolveTarget(await getSettings());
   const { store } = target;
 
-  const fresh: LocalPin[] = [];
+  const existing = await db.pins
+    .where("pondId")
+    .equals(store.pondId)
+    .filter((pin) => !pin.deleted)
+    .toArray();
+  const existingUrls = new Set(existing.map((pin) => pin.urlCanonical));
+
   const queued = new Set<string>();
+  const candidates: CapturedPage[] = [];
   let skipped = 0;
   for (const capture of captures) {
     if (!isHttpUrl(capture.url)) {
@@ -156,15 +281,22 @@ export const importCaptures = async (captures: CapturedPage[]): Promise<ImportRe
       continue;
     }
     const url = canonicalizeUrl(capture.url);
-    if (queued.has(url) || (await store.findByUrl(url))) {
+    if (queued.has(url) || existingUrls.has(url)) {
       skipped += 1;
       continue;
     }
     queued.add(url);
-    fresh.push(enrichPin(await makePin(capture, target.idScope)));
+    candidates.push(capture);
   }
-  if (fresh.length) await store.bulkPut(fresh);
-  if (fresh.length && target.kind === "local") tickBridge();
+
+  const fresh = (await Promise.all(candidates.map((capture) => makePin(capture, target.idScope)))).map(
+    enrichPin,
+  );
+  if (fresh.length) {
+    await store.bulkPut(fresh);
+    invalidateSearchCache();
+    if (target.kind === "local") tickBridge();
+  }
 
   let syncError: string | undefined;
   let outcome: SyncOutcome | undefined;

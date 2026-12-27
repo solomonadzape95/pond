@@ -1,27 +1,8 @@
 import type { CapturedPage } from "@pinboard/core";
 import { importCaptures, type ImportResult } from "./capture";
+import { X_IMPORT_DEFAULT, X_IMPORT_MAX, isXBookmarksUrl } from "./x-bookmarks-url";
 
-export const X_IMPORT_MAX = 1000;
-export const X_IMPORT_DEFAULT = 100;
-
-/**
- * True for the signed-in X bookmarks timeline (x.com or twitter.com). X now
- * serves bookmarks at /i/history; /i/bookmarks is kept for older layouts.
- */
-export const isXBookmarksUrl = (raw: string | undefined): boolean => {
-  if (!raw) return false;
-  try {
-    const url = new URL(raw);
-    const host = url.hostname.replace(/^(www|mobile)\./, "");
-    return (
-      url.protocol === "https:" &&
-      (host === "x.com" || host === "twitter.com") &&
-      /^\/i\/(bookmarks|history)(\/[A-Za-z0-9_-]+)?\/?$/.test(url.pathname)
-    );
-  } catch {
-    return false;
-  }
-};
+export { X_IMPORT_DEFAULT, X_IMPORT_MAX, isXBookmarksUrl } from "./x-bookmarks-url";
 
 type ScrapedPost = {
   handle: string;
@@ -37,42 +18,119 @@ type ScrapedPost = {
  * as they appear, and restores the scroll position. It must stay
  * self-contained: `executeScript` serializes only this function.
  */
-const scrapeBookmarks = async (limit: number): Promise<ScrapedPost[]> => {
+export const scrapeBookmarks = async (limit: number): Promise<ScrapedPost[]> => {
   const seen = new Map<string, ScrapedPost>();
   const startY = window.scrollY;
 
+  const reportProgress = () => {
+    const ext = (
+      globalThis as {
+        browser?: { runtime?: { sendMessage?: (message: unknown) => unknown } };
+        chrome?: { runtime?: { sendMessage?: (message: unknown) => unknown } };
+      }
+    );
+    const send = ext.browser?.runtime?.sendMessage ?? ext.chrome?.runtime?.sendMessage;
+    if (!send) return;
+    try {
+      void Promise.resolve(
+        send({ type: "pinboard:import-progress", found: seen.size, limit }),
+      ).catch(() => undefined);
+    } catch {
+      // Progress reporting is best-effort.
+    }
+  };
+
+  const readText = (element: Element | null | undefined): string => {
+    if (!element) return "";
+    const html = element as HTMLElement;
+    return (html.innerText ?? element.textContent ?? "").trim();
+  };
+
   const collect = (): boolean => {
+    const before = seen.size;
     for (const article of document.querySelectorAll('article[data-testid="tweet"]')) {
       // The post's own permalink wraps its timestamp; quoted posts come later
       // in DOM order, so the first match is the bookmarked post.
       const link = article.querySelector("time")?.closest('a[href*="/status/"]');
-      const match = link?.getAttribute("href")?.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})/);
+      const match = link
+        ?.getAttribute("href")
+        ?.match(/^(?:https:\/\/(?:(?:www|mobile)\.)?(?:x|twitter)\.com)?\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})/);
       if (!match) continue;
       const [, handle, id] = match;
       if (!handle || !id || seen.has(id)) continue;
 
       const nameRoot = article.querySelector('[data-testid="User-Name"]');
-      const name = (nameRoot?.querySelector("span") as HTMLElement | null)?.innerText?.trim() ?? "";
+      const name = readText(nameRoot?.querySelector("span"));
       const text =
-        (article.querySelector('[data-testid="tweetText"]') as HTMLElement | null)?.innerText?.trim() ?? "";
+        readText(article.querySelector('[data-testid="tweetText"]')) ||
+        readText(article.querySelector('[data-testid="twitterArticleTitle"]'));
       const image =
-        article.querySelector('[data-testid="tweetPhoto"] img')?.getAttribute("src") ?? "";
+        article.querySelector('[data-testid="tweetPhoto"] img')?.getAttribute("src") ??
+        article.querySelector('[data-testid="card.layoutLarge.media"] img')?.getAttribute("src") ??
+        article.querySelector('[data-testid="card.layoutSmall.media"] img')?.getAttribute("src") ??
+        article.querySelector("video")?.getAttribute("poster") ??
+        "";
 
       seen.set(id, { handle, id, name, text, image });
-      if (seen.size >= limit) return true;
+      if (seen.size >= limit) {
+        reportProgress();
+        return true;
+      }
     }
+    if (seen.size > before) reportProgress();
     return false;
   };
 
-  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  /**
+   * Resolves when newly rendered tweets have settled (short settle window),
+   * with a hard cap so an exhausted timeline still reaches the idle limit.
+   */
+  const waitForNewTweets = (timeoutMs = 1200, settleMs = 180): Promise<void> =>
+    new Promise((resolve) => {
+      let done = false;
+      let settleTimer: ReturnType<typeof setTimeout> | undefined;
+      const observer = new MutationObserver((mutations) => {
+        if (settleTimer) return;
+        const added = mutations.some((mutation) =>
+          [...mutation.addedNodes].some((node) => {
+            if (node.nodeType !== 1) return false;
+            const element = node as Element;
+            return (
+              element.matches('article[data-testid="tweet"]') ||
+              element.querySelector('article[data-testid="tweet"]') !== null
+            );
+          }),
+        );
+        if (!added) return;
+        settleTimer = setTimeout(finish, settleMs);
+      });
+      let maxTimer: ReturnType<typeof setTimeout> | undefined;
+      function finish() {
+        if (done) return;
+        done = true;
+        observer.disconnect();
+        if (settleTimer) clearTimeout(settleTimer);
+        if (maxTimer) clearTimeout(maxTimer);
+        resolve();
+      }
+      observer.observe(document.body ?? document.documentElement, {
+        childList: true,
+        subtree: true,
+      });
+      maxTimer = setTimeout(finish, timeoutMs);
+    });
+
   const deadline = Date.now() + 5 * 60 * 1000;
   let idleRounds = 0;
 
-  while (!collect() && idleRounds < 6 && Date.now() < deadline) {
-    const before = seen.size;
-    window.scrollBy(0, Math.max(400, window.innerHeight * 0.85));
-    await pause(900);
-    idleRounds = seen.size === before ? idleRounds + 1 : 0;
+  if (!collect()) {
+    while (idleRounds < 6 && Date.now() < deadline) {
+      const before = seen.size;
+      window.scrollBy(0, Math.max(400, window.innerHeight * 0.85));
+      await waitForNewTweets();
+      if (collect()) break;
+      idleRounds = seen.size === before ? idleRounds + 1 : 0;
+    }
   }
 
   window.scrollTo(0, startY);
@@ -113,7 +171,7 @@ export type XImportResult = ImportResult & { found: number };
 export const importXBookmarks = async (tabId: number, limit: number): Promise<XImportResult> => {
   const tab = await browser.tabs.get(tabId);
   if (!isXBookmarksUrl(tab.url)) {
-    throw new Error("Open your X bookmarks page (x.com/i/history) in this tab first.");
+    throw new Error("Open your X bookmarks page (x.com/i/bookmarks) in this tab first.");
   }
   const capped = Math.min(Math.max(Math.floor(limit) || X_IMPORT_DEFAULT, 1), X_IMPORT_MAX);
 

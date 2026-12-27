@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createBoardIdentity, encryptPin, hashAuthToken } from "./crypto";
+import { createBoardIdentity, decryptPin, encryptPin, hashAuthToken } from "./crypto";
 import { createPinStore } from "./store";
 import {
   SyncClient,
@@ -8,7 +8,7 @@ import {
   syncStore,
   type SyncAuth,
 } from "./sync";
-import type { BoardIdentity, Pin } from "./types";
+import type { BoardIdentity, Pin, RemoteRecord } from "./types";
 
 const API_BASE = "https://pond.test";
 
@@ -348,5 +348,114 @@ describe("typed sync errors", () => {
     expect(error.status).toBeUndefined();
     expect(error.retryable).toBe(true);
     expect(error.detail).toBe("failed to fetch");
+  });
+});
+
+describe("parallel crypto batches", () => {
+  it("pushes and pulls 70 pins in order across crypto chunks", async () => {
+    const identity = await createBoardIdentity();
+    const pins = Array.from({ length: 70 }, (_, index) =>
+      pin({
+        id: `pin-${index}`,
+        url: `https://example.com/${index}`,
+        urlCanonical: `https://example.com/${index}`,
+        title: `Pin ${index}`,
+        description: `Item ${index}`,
+        summary: `Item ${index}`,
+        createdAt: 10 + index,
+        updatedAt: 100 + index,
+      }),
+    );
+    const fetchMock = installFetch();
+    fetchMock.mockResolvedValue(jsonResponse({ accepted: 1 }));
+
+    const client = sessionClient(identity);
+    await client.push(pins);
+
+    const postCalls = fetchMock.mock.calls.filter((call) => call[1]?.method === "POST");
+    expect(postCalls.length).toBeGreaterThanOrEqual(1);
+    const pushedRecords = postCalls.flatMap((call) => {
+      const body = bodyOf(call[1] ?? {}) as { records?: RemoteRecord[] };
+      return body.records ?? [];
+    });
+    expect(pushedRecords.map((record) => record.id)).toEqual(pins.map((item) => item.id));
+    const decrypted = await Promise.all(
+      pushedRecords.map((record) => decryptPin(record, identity.encryptionKey)),
+    );
+    expect(decrypted.map((item) => item.title)).toEqual(pins.map((item) => item.title));
+
+    fetchMock.mockClear();
+    const corruptedIndices = new Set([13, 45]);
+    const remoteRecords = pushedRecords.map((record, index) =>
+      corruptedIndices.has(index) ? { ...record, ciphertext: `corrupted-${index}` } : record,
+    );
+    fetchMock.mockResolvedValueOnce(jsonResponse({ records: remoteRecords, seq: 9 }));
+
+    const pulled = await client.pull(0);
+
+    expect(pulled.seq).toBe(9);
+    expect(pulled.pins.map((item) => item.id)).toEqual(
+      pins.filter((_, index) => !corruptedIndices.has(index)).map((item) => item.id),
+    );
+    expect(pulled.pins.map((item) => item.title)).toEqual(
+      pins.filter((_, index) => !corruptedIndices.has(index)).map((item) => item.title),
+    );
+  });
+
+  it("skips a corrupted record in a parallel pull batch without failing valid ones", async () => {
+    const identity = await createBoardIdentity();
+    const pins = Array.from({ length: 40 }, (_, index) =>
+      pin({
+        id: `pin-${index}`,
+        url: `https://example.com/${index}`,
+        urlCanonical: `https://example.com/${index}`,
+        title: `Pin ${index}`,
+      }),
+    );
+    const records = await Promise.all(
+      pins.map((item) => encryptPin(item, identity.encryptionKey)),
+    );
+    const remote = [...records];
+    const broken = records[5];
+    if (!broken) throw new Error("Expected encrypted record");
+    remote[5] = { ...broken, ciphertext: "broken" };
+    const fetchMock = installFetch();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ records: remote, seq: 3 }));
+
+    const pulled = await sessionClient(identity).pull(0);
+
+    expect(pulled.pins.map((item) => item.id)).toEqual(
+      pins.filter((_, index) => index !== 5).map((item) => item.id),
+    );
+  });
+
+  it("caps each push POST request at 500 records even when under the byte limit", async () => {
+    const identity = await createBoardIdentity();
+    const pins = Array.from({ length: 550 }, (_, index) =>
+      pin({
+        id: `p${index}`,
+        url: `https://x.com/u/status/${index}`,
+        urlCanonical: `https://x.com/u/status/${index}`,
+        title: `T${index}`,
+        description: "",
+        summary: "",
+        tags: [],
+        createdAt: 10 + index,
+        updatedAt: 100 + index,
+      }),
+    );
+    const fetchMock = installFetch();
+    fetchMock.mockResolvedValue(jsonResponse({ accepted: 1 }));
+
+    await sessionClient(identity).push(pins);
+
+    const postCalls = fetchMock.mock.calls.filter((call) => call[1]?.method === "POST");
+    expect(postCalls.length).toBeGreaterThanOrEqual(2);
+    const counts = postCalls.map((call) => {
+      const body = bodyOf(call[1] ?? {}) as { records?: RemoteRecord[] };
+      return body.records?.length ?? 0;
+    });
+    expect(Math.max(...counts)).toBeLessThanOrEqual(500);
+    expect(counts.reduce((sum, count) => sum + count, 0)).toBe(550);
   });
 });

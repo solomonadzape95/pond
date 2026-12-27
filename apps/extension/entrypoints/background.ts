@@ -6,23 +6,34 @@ import {
   moveLocalDropsToAccount,
   unlockAccount,
 } from "@/src/account";
-import { captureActiveTab } from "@/src/capture";
+import { captureActiveTab, captureLink, type CaptureResult } from "@/src/capture";
 import {
+  IMPORT_PROGRESS_KEY,
+  IMPORT_RUNNING_KEY,
   isExtensionRequest,
   LAST_IMPORT_KEY,
   type ActionResult,
   type BridgeDrop,
   type ExtensionRequest,
   type ExtensionStatus,
+  type ImportProgress,
   type XImportResponse,
 } from "@/src/messages";
-import { getSettings } from "@/src/settings";
+import {
+  deletePinById,
+  getPopupInit,
+  getRelatedForPin,
+  restorePinById,
+  searchTargetPond,
+  updatePinDetails,
+} from "@/src/pond-queries";
+import { getSettings, type ExtensionSettings } from "@/src/settings";
 import { ensureMigrated, resolveTarget } from "@/src/store";
 import { syncExtension } from "@/src/sync";
 import { importXBookmarks } from "@/src/x-bookmarks";
 
-const IMPORT_RUNNING_KEY = "pinboard.importRunning";
 let importing: Promise<XImportResponse> | null = null;
+let suppressStorageSync = false;
 
 /**
  * Runs one X import at a time. The popup may close mid-scroll, so the result
@@ -34,6 +45,7 @@ const runXImport = (tabId: number, limit: number): Promise<XImportResponse> => {
   const keepAlive = setInterval(() => void browser.runtime.getPlatformInfo(), 20_000);
   importing = (async (): Promise<XImportResponse> => {
     await browser.storage.local.set({ [IMPORT_RUNNING_KEY]: Date.now() });
+    await browser.storage.local.remove(IMPORT_PROGRESS_KEY);
     let response: XImportResponse;
     try {
       const result = await importXBookmarks(tabId, limit);
@@ -42,7 +54,7 @@ const runXImport = (tabId: number, limit: number): Promise<XImportResponse> => {
       response = { ok: false, error: messageOf(cause, "Could not import bookmarks."), finishedAt: Date.now() };
     }
     await browser.storage.local.set({ [LAST_IMPORT_KEY]: response });
-    await browser.storage.local.remove(IMPORT_RUNNING_KEY);
+    await browser.storage.local.remove([IMPORT_RUNNING_KEY, IMPORT_PROGRESS_KEY]);
     return response;
   })().finally(() => {
     clearInterval(keepAlive);
@@ -55,12 +67,14 @@ const runXImport = (tabId: number, limit: number): Promise<XImportResponse> => {
  * Device-only drops for the pond web app in this browser. With an account or
  * sync code connected, drops travel through the server instead.
  */
-const bridgeDrops = async (): Promise<BridgeDrop[]> => {
+const bridgeDrops = async (since?: number): Promise<BridgeDrop[]> => {
   await ensureMigrated();
   const target = resolveTarget(await getSettings());
   if (target.kind !== "local") return [];
+  const sinceAt =
+    typeof since === "number" && Number.isFinite(since) && since > 0 ? since : undefined;
   return (await target.store.all())
-    .filter((pin) => !pin.deleted)
+    .filter((pin) => !pin.deleted && (sinceAt === undefined || pin.updatedAt > sinceAt))
     .map((pin) => ({
       id: pin.id,
       url: pin.url,
@@ -116,16 +130,33 @@ const syncQuietly = () => void syncExtension().catch(() => undefined);
 const handle = async (request: ExtensionRequest): Promise<unknown> => {
   switch (request.type) {
     case "pinboard:capture":
-      return captureActiveTab(request.note);
+      return captureActiveTab(request.note, request.tabId, { tags: request.tags });
     case "pinboard:status":
       return readStatus();
+    case "pinboard:init":
+      return getPopupInit({ tabId: request.tabId, url: request.url, title: request.title });
+    case "pinboard:search":
+      return searchTargetPond(request.query, request.limit);
+    case "pinboard:related":
+      return getRelatedForPin(request.pinId, request.limit);
+    case "pinboard:update-pin":
+      return updatePinDetails({ id: request.id, note: request.note, tags: request.tags });
+    case "pinboard:delete-pin":
+      return deletePinById(request.id);
+    case "pinboard:restore-pin":
+      return restorePinById(request.id);
     case "pinboard:connect":
       return action(async () => {
-        const result = await connectAccount(request);
-        if (!result.unlocked) {
-          return `Connected, but the pond is still locked: ${result.unlockError ?? "unlock failed"}`;
+        suppressStorageSync = true;
+        try {
+          const result = await connectAccount(request);
+          if (!result.unlocked) {
+            return `Connected, but the pond is still locked: ${result.unlockError ?? "unlock failed"}`;
+          }
+          syncQuietly();
+        } finally {
+          suppressStorageSync = false;
         }
-        syncQuietly();
       }, "Could not connect the extension.");
     case "pinboard:unlock":
       return action(async () => {
@@ -144,8 +175,17 @@ const handle = async (request: ExtensionRequest): Promise<unknown> => {
       }, "Could not move the local drops.");
     case "pinboard:import-x":
       return runXImport(request.tabId, request.limit);
+    case "pinboard:import-progress": {
+      const progress: ImportProgress = {
+        found: request.found,
+        limit: request.limit,
+        updatedAt: Date.now(),
+      };
+      await browser.storage.local.set({ [IMPORT_PROGRESS_KEY]: progress });
+      return { ok: true };
+    }
     case "pinboard:bridge-pull":
-      return { drops: await bridgeDrops() };
+      return { drops: await bridgeDrops(request.since) };
     case "pinboard:sync":
       return action(async () => {
         const outcome = await syncExtension();
@@ -155,13 +195,68 @@ const handle = async (request: ExtensionRequest): Promise<unknown> => {
   }
 };
 
+type BadgeAction = {
+  setBadgeText: (details: { text: string; tabId?: number }) => Promise<void> | void;
+  setBadgeBackgroundColor: (details: { color: string; tabId?: number }) => Promise<void> | void;
+};
+
+const badgeApi = (): BadgeAction | undefined => {
+  const api = browser as unknown as { action?: BadgeAction; browserAction?: BadgeAction };
+  return api.action ?? api.browserAction;
+};
+
+const flashBadge = async (ok: boolean, tabId?: number): Promise<void> => {
+  const api = badgeApi();
+  if (!api) return;
+  const scope = tabId !== undefined ? { tabId } : {};
+  try {
+    await Promise.resolve(
+      api.setBadgeText({ text: ok ? "✓" : "!", ...scope }),
+    );
+    await Promise.resolve(
+      api.setBadgeBackgroundColor({ color: ok ? "#6f8cff" : "#c04a45", ...scope }),
+    );
+  } catch {
+    return;
+  }
+  setTimeout(() => {
+    try {
+      void Promise.resolve(api.setBadgeText({ text: "", ...scope })).catch(() => undefined);
+    } catch {
+      // The tab or worker may be gone; clearing the badge is best-effort.
+    }
+  }, 2200);
+};
+
+const runWithBadge = async (
+  task: () => Promise<CaptureResult>,
+  tabId?: number,
+): Promise<void> => {
+  try {
+    const result = await task();
+    await flashBadge(result.ok, tabId);
+  } catch {
+    await flashBadge(false, tabId);
+  }
+};
+
 export default defineBackground(() => {
   const createMenu = () => {
     void browser.contextMenus.removeAll().then(() => {
       browser.contextMenus.create({
-        id: "pinboard-save",
-        title: "Drop into the pond",
-        contexts: ["page", "link"],
+        id: "pinboard-save-page",
+        title: "Drop page into the pond",
+        contexts: ["page"],
+      });
+      browser.contextMenus.create({
+        id: "pinboard-save-link",
+        title: "Drop link into the pond",
+        contexts: ["link"],
+      });
+      browser.contextMenus.create({
+        id: "pinboard-save-selection",
+        title: "Drop highlight into the pond",
+        contexts: ["selection"],
       });
     });
   };
@@ -176,8 +271,8 @@ export default defineBackground(() => {
     startSyncLoop();
   });
   browser.runtime.onStartup.addListener(() => {
-    // A worker restart mid-import leaves a stale running flag.
-    void browser.storage.local.remove(IMPORT_RUNNING_KEY);
+    // A worker restart mid-import leaves a stale running flag/progress.
+    void browser.storage.local.remove([IMPORT_RUNNING_KEY, IMPORT_PROGRESS_KEY]);
     startSyncLoop();
   });
 
@@ -186,16 +281,46 @@ export default defineBackground(() => {
   });
 
   browser.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes["pinboard.settings"]) syncQuietly();
+    if (area !== "local" || !changes["pinboard.settings"] || suppressStorageSync) return;
+    const next = changes["pinboard.settings"].newValue as ExtensionSettings | undefined;
+    const account = next?.account;
+    if (account) {
+      // A locked account has no local key yet; connect/unlock trigger sync
+      // explicitly once the key is actually available.
+      void accountDek(account)
+        .then((dek) => {
+          if (dek) syncQuietly();
+        })
+        .catch(() => undefined);
+      return;
+    }
+    syncQuietly();
   });
 
   browser.contextMenus.onClicked.addListener((info, tab) => {
-    if (info.menuItemId !== "pinboard-save" || !tab?.id) return;
-    void captureActiveTab(undefined, tab.id);
+    if (info.menuItemId === "pinboard-save-page") {
+      void runWithBadge(() => captureActiveTab(undefined, tab?.id), tab?.id);
+    } else if (info.menuItemId === "pinboard-save-link") {
+      if (!info.linkUrl) return;
+      void runWithBadge(
+        () => captureLink({ url: info.linkUrl!, title: info.selectionText, tabId: tab?.id }),
+        tab?.id,
+      );
+    } else if (info.menuItemId === "pinboard-save-selection") {
+      if (tab?.id === undefined) return;
+      void runWithBadge(
+        () =>
+          captureActiveTab(undefined, tab.id, {
+            selectionOverride: info.selectionText,
+          }),
+        tab.id,
+      );
+    }
   });
 
   browser.commands.onCommand.addListener((command) => {
-    if (command === "save-page") void captureActiveTab();
+    if (command !== "save-page") return;
+    void runWithBadge(() => captureActiveTab());
   });
 
   browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {

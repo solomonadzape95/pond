@@ -1,16 +1,65 @@
 import type { CaptureResult } from "./capture";
 
+export type PinSummary = {
+  id: string;
+  url: string;
+  urlCanonical: string;
+  domain: string;
+  title: string;
+  description: string;
+  image?: string;
+  note?: string;
+  selection?: string;
+  tags: string[];
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type SyncStateSnapshot = {
+  state: "idle" | "syncing" | "error";
+  lastSyncedAt?: number;
+  error?: string;
+  outcome?: "synced" | "local" | "locked" | "revoked";
+};
+
+export type ImportProgress = {
+  found: number;
+  limit: number;
+  updatedAt: number;
+};
+
+export type PopupInitData = {
+  status: ExtensionStatus;
+  existingPin: PinSummary | null;
+  relatedPins: PinSummary[];
+  suggestedTags: string[];
+  selection: string;
+  totalDrops: number;
+  pendingSyncCount: number;
+  syncState: SyncStateSnapshot;
+  lastImport: XImportResponse | null;
+  importRunning: boolean;
+  importProgress: ImportProgress | null;
+};
+
 /** Popup → background requests. Long-running work stays in the background. */
 export type ExtensionRequest =
-  | { type: "pinboard:capture"; note?: string }
+  | { type: "pinboard:capture"; note?: string; tags?: string[]; tabId?: number }
   | { type: "pinboard:status" }
+  | { type: "pinboard:init"; tabId?: number; url?: string; title?: string }
+  | { type: "pinboard:search"; query: string; limit?: number }
+  | { type: "pinboard:related"; pinId: string; limit?: number }
+  | { type: "pinboard:update-pin"; id: string; note?: string; tags?: string[] }
+  | { type: "pinboard:delete-pin"; id: string }
+  | { type: "pinboard:restore-pin"; id: string }
   | { type: "pinboard:connect"; connectCode: string; recoveryCode: string; webUrl: string }
   | { type: "pinboard:unlock"; recoveryCode: string }
   | { type: "pinboard:disconnect" }
   | { type: "pinboard:move-local" }
   | { type: "pinboard:sync" }
   | { type: "pinboard:import-x"; tabId: number; limit: number }
-  | { type: "pinboard:bridge-pull" };
+  | { type: "pinboard:import-progress"; found: number; limit: number }
+  | { type: "pinboard:bridge-pull"; since?: number };
 
 export type ExtensionStatus = {
   target: "local" | "legacy" | "account";
@@ -49,6 +98,9 @@ export const LAST_IMPORT_KEY = "pinboard.lastImport";
 /** Bumped after local captures so an open pond tab pulls new drops. */
 export const BRIDGE_TICK_KEY = "pinboard.bridgeTick";
 
+export const SYNC_STATE_KEY = "pinboard.syncState";
+export { IMPORT_PROGRESS_KEY, IMPORT_RUNNING_KEY } from "./x-bookmarks-url";
+
 /** What the extension hands the web app. The page rebuilds pins from it. */
 export type BridgeDrop = {
   id: string;
@@ -69,12 +121,19 @@ export type { CaptureResult };
 const REQUEST_TYPES = new Set<ExtensionRequest["type"]>([
   "pinboard:capture",
   "pinboard:status",
+  "pinboard:init",
+  "pinboard:search",
+  "pinboard:related",
+  "pinboard:update-pin",
+  "pinboard:delete-pin",
+  "pinboard:restore-pin",
   "pinboard:connect",
   "pinboard:unlock",
   "pinboard:disconnect",
   "pinboard:move-local",
   "pinboard:sync",
   "pinboard:import-x",
+  "pinboard:import-progress",
   "pinboard:bridge-pull",
 ]);
 

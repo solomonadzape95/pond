@@ -300,8 +300,9 @@ export const enrichPins = async (store: PinStore): Promise<number> => {
         !pin.embedding?.length ||
         !KNOWN_EMBEDDING_MODELS.has(pin.embeddingModel ?? "")),
   );
-  for (const pin of pending) await store.put(enrichPin(pin));
-  return pending.length;
+  const enriched = pending.map(enrichPin);
+  if (enriched.length) await store.bulkPut(enriched);
+  return enriched.length;
 };
 
 /**
@@ -354,6 +355,34 @@ export const mergeRemote = async (store: PinStore, pin: Pin): Promise<boolean> =
     return true;
   });
 
+/**
+ * Merges a pulled batch inside one transaction. Duplicate ids in the same
+ * batch resolve to the newest server version (later wins an exact tie),
+ * matching applying `mergeRemote` in order.
+ */
+export const mergeRemoteBatch = async (store: PinStore, pins: Pin[]): Promise<number> => {
+  if (!pins.length) return 0;
+  return store.db.transaction("rw", store.db.pins, async () => {
+    const pondId = isPondPinStore(store) ? store.pondId : undefined;
+    const latestById = new Map<string, Pin>();
+    for (const pin of pins) {
+      const current = latestById.get(pin.id);
+      if (!current || pin.updatedAt >= current.updatedAt) latestById.set(pin.id, pin);
+    }
+    const candidates = [...latestById.values()];
+    const locals = await store.db.pins.bulkGet(candidates.map((pin) => pin.id));
+    const writes: LocalPin[] = [];
+    candidates.forEach((pin, index) => {
+      const local = locals[index];
+      if (local && pin.updatedAt < local.updatedAt) return;
+      const fromServer = pondId ? { ...pin, pondId } : pin;
+      writes.push({ ...fromServer, dirty: 0 });
+    });
+    if (writes.length) await store.db.pins.bulkPut(writes);
+    return writes.length;
+  });
+};
+
 export const syncLocalStore = async (
   store: PinStore,
   boardId: string,
@@ -366,10 +395,7 @@ export const syncLocalStore = async (
 
   const since = (await store.metaGet<number>("lastPulledSeq")) ?? 0;
   const remote = await sync.pull(since);
-  let pulled = 0;
-  for (const pin of remote.pins) {
-    if (await mergeRemote(store, pin)) pulled += 1;
-  }
+  const pulled = await mergeRemoteBatch(store, remote.pins);
 
   const local = await store.dirty();
   const toPush = local.filter((pin) => pin.updatedAt > 0);

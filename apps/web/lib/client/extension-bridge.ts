@@ -3,7 +3,6 @@ import {
   enrichPin,
   isHttpUrl,
   makePin,
-  type LocalPin,
   type PondPinStore,
 } from "@pinboard/core";
 
@@ -30,10 +29,19 @@ const tagsOf = (value: unknown): string[] =>
     ? value.filter((tag): tag is string => typeof tag === "string" && tag.length > 0 && tag.length <= 60).slice(0, 30)
     : [];
 
-const importDrops = async (store: PondPinStore, idScope: string, raw: unknown): Promise<number> => {
-  if (!Array.isArray(raw)) return 0;
-  const fresh: LocalPin[] = [];
+type DropCandidate = {
+  drop: RawDrop;
+  url: string;
+  urlCanonical: string;
+  createdAt: number;
+  updatedAt: number;
+};
+
+const parseDrops = (raw: unknown): DropCandidate[] => {
+  if (!Array.isArray(raw)) return [];
+  const now = Date.now();
   const seen = new Set<string>();
+  const candidates: DropCandidate[] = [];
   for (const item of raw.slice(0, MAX_DROPS)) {
     if (typeof item !== "object" || item === null) continue;
     const drop = item as RawDrop;
@@ -42,38 +50,60 @@ const importDrops = async (store: PondPinStore, idScope: string, raw: unknown): 
     const urlCanonical = canonicalizeUrl(url);
     if (seen.has(urlCanonical)) continue;
     seen.add(urlCanonical);
+    candidates.push({
+      drop,
+      url,
+      urlCanonical,
+      createdAt: Math.min(time(drop.createdAt, now), now),
+      updatedAt: Math.min(time(drop.updatedAt, now), now),
+    });
+  }
+  return candidates;
+};
 
-    const known = await store.db.pins
-      .where("[pondId+urlCanonical]")
-      .equals([store.pondId, urlCanonical])
-      .count();
-    if (known) continue;
+const importCandidates = async (
+  store: PondPinStore,
+  idScope: string,
+  candidates: DropCandidate[],
+): Promise<number> => {
+  if (!candidates.length) return 0;
+  const existing = await store.db.pins.where("pondId").equals(store.pondId).toArray();
+  // Deleted pins are intentionally included so removing a drop here sticks.
+  const known = new Set(existing.map((pin) => pin.urlCanonical));
+  const accepted = candidates.filter((candidate) => !known.has(candidate.urlCanonical));
+  if (!accepted.length) return 0;
 
-    const pin = await makePin(
-      {
-        url,
-        title: text(drop.title, 300),
-        description: text(drop.description, 2000),
-        image: text(drop.image, 2000),
-        favicon: text(drop.favicon, 2000),
-        note: text(drop.note, 1000),
-        selection: text(drop.selection, 4000),
-      },
-      idScope,
-    );
-    const now = Date.now();
-    fresh.push(
-      enrichPin({
+  const fresh = await Promise.all(
+    accepted.map(async ({ drop, url, createdAt, updatedAt }) => {
+      const pin = await makePin(
+        {
+          url,
+          title: text(drop.title, 300),
+          description: text(drop.description, 2000),
+          image: text(drop.image, 2000),
+          favicon: text(drop.favicon, 2000),
+          note: text(drop.note, 1000),
+          selection: text(drop.selection, 4000),
+        },
+        idScope,
+      );
+      return enrichPin({
         ...pin,
         tags: tagsOf(drop.tags),
-        createdAt: Math.min(time(drop.createdAt, now), now),
-        updatedAt: Math.min(time(drop.updatedAt, now), now),
-      }),
-    );
-  }
-  if (fresh.length) await store.bulkPut(fresh);
+        createdAt,
+        updatedAt,
+      });
+    }),
+  );
+  await store.bulkPut(fresh);
   return fresh.length;
 };
+
+export const importDrops = async (
+  store: PondPinStore,
+  idScope: string,
+  raw: unknown,
+): Promise<number> => importCandidates(store, idScope, parseDrops(raw));
 
 /**
  * Connects to the extension if it is installed. Returns a cleanup function.
@@ -86,8 +116,13 @@ export const connectExtensionBridge = (
 ): (() => void) => {
   let busy = false;
   let again = false;
+  let since = 0;
 
-  const request = () => window.postMessage({ source: PAGE, type: "request-drops" }, window.location.origin);
+  const request = () =>
+    window.postMessage(
+      { source: PAGE, type: "request-drops", ...(since > 0 ? { since } : {}) },
+      window.location.origin,
+    );
 
   const onMessage = (event: MessageEvent) => {
     if (event.source !== window || event.origin !== window.location.origin) return;
@@ -103,9 +138,15 @@ export const connectExtensionBridge = (
       again = true;
       return;
     }
+    const candidates = parseDrops(data.drops);
+    const latest = candidates.reduce(
+      (max, candidate) => Math.max(max, candidate.updatedAt),
+      0,
+    );
     busy = true;
-    void importDrops(store, idScope, data.drops)
+    void importCandidates(store, idScope, candidates)
       .then((count) => {
+        if (latest > since) since = latest;
         if (count) onImported(count);
       })
       .catch(() => undefined)

@@ -12,6 +12,7 @@ import {
   updateSettings,
   type AccountConnection,
 } from "./settings";
+import { BRIDGE_TICK_KEY } from "./messages";
 import { accountStore, db, keyring, localStore } from "./store";
 
 /** Safe, user-facing failure. Messages never include a token or key. */
@@ -233,7 +234,11 @@ export const disconnectAccount = async (): Promise<void> => {
 
 export const countLocalDrops = async (): Promise<number> => {
   const settings = await getSettings();
-  return (await localStore(settings).all()).filter((pin) => !pin.deleted).length;
+  return db.pins
+    .where("pondId")
+    .equals(settings.localPondId)
+    .filter((pin) => !pin.deleted)
+    .count();
 };
 
 /**
@@ -249,5 +254,12 @@ export const moveLocalDropsToAccount = async (): Promise<{ merged: number; skipp
   const target = accountStore(connection.boardId);
   const result = await mergeLocalIntoPond({ source, target, targetBoardId: connection.boardId });
   await db.pins.where("pondId").equals(settings.localPondId).delete();
+  await browser.storage.local.set({ [BRIDGE_TICK_KEY]: Date.now() });
+  try {
+    const { invalidateSearchCache } = await import("./pond-queries");
+    invalidateSearchCache();
+  } catch {
+    // The search cache is optional in background-only contexts.
+  }
   return result;
 };
