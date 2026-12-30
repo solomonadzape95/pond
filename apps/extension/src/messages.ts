@@ -10,6 +10,7 @@ export type PinSummary = {
   image?: string;
   note?: string;
   selection?: string;
+  unread?: boolean;
   tags: string[];
   createdAt: number;
   updatedAt: number;
@@ -44,12 +45,12 @@ export type PopupInitData = {
 
 /** Popup → background requests. Long-running work stays in the background. */
 export type ExtensionRequest =
-  | { type: "pinboard:capture"; note?: string; tags?: string[]; tabId?: number }
+  | { type: "pinboard:capture"; note?: string; tags?: string[]; unread?: boolean; tabId?: number }
   | { type: "pinboard:status" }
   | { type: "pinboard:init"; tabId?: number; url?: string; title?: string }
   | { type: "pinboard:search"; query: string; limit?: number }
   | { type: "pinboard:related"; pinId: string; limit?: number }
-  | { type: "pinboard:update-pin"; id: string; note?: string; tags?: string[] }
+  | { type: "pinboard:update-pin"; id: string; note?: string; tags?: string[]; unread?: boolean }
   | { type: "pinboard:delete-pin"; id: string }
   | { type: "pinboard:restore-pin"; id: string }
   | { type: "pinboard:connect"; connectCode: string; recoveryCode: string; webUrl: string }

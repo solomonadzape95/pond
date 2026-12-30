@@ -20,6 +20,28 @@
   color: var(--wall-oxblood);
 }
 
+.resultsBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 10px;
+}
+
+.resultsBar .resultsCount {
+  margin: 0;
+  color: var(--wall-muted);
+}
+
+.searchSyntax {
+  margin: 0 0 18px;
+  color: var(--wall-faint);
+  font-family: var(--wall-mono);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
 .lockToast {
   border-color: color-mix(in srgb, var(--wall-amber) 44%, var(--wall-line));
   color: var(--wall-amber);

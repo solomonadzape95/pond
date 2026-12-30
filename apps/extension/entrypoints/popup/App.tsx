@@ -97,6 +97,7 @@ const toSummary = (pin: PinSummary): PinSummary => ({
   ...(pin.image ? { image: pin.image } : {}),
   ...(pin.note ? { note: pin.note } : {}),
   ...(pin.selection ? { selection: pin.selection } : {}),
+  ...(pin.unread !== undefined ? { unread: pin.unread } : {}),
   tags: [...pin.tags],
   createdAt: pin.createdAt,
   updatedAt: pin.updatedAt,
@@ -121,6 +122,7 @@ function App() {
 
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
+  const [unread, setUnread] = useState(false);
   const [note, setNote] = useState("");
   const [noteOpen, setNoteOpen] = useState(false);
 
@@ -133,6 +135,7 @@ function App() {
 
   const [webUrl, setWebUrl] = useState("");
   const [syncCode, setSyncCode] = useState("");
+  const [autoTagRules, setAutoTagRules] = useState("");
   const [connectCode, setConnectCode] = useState("");
   const [recoveryCode, setRecoveryCode] = useState("");
   const [confirmingMove, setConfirmingMove] = useState(false);
@@ -213,6 +216,7 @@ function App() {
         );
         setWebUrl(settings.webUrl);
         setSyncCode(settings.syncCode);
+        setAutoTagRules(settings.autoTagRules);
 
         const data = await send<PopupInitData>({
           type: "pinboard:init",
@@ -224,6 +228,7 @@ function App() {
 
         setStatus(data.status);
         setExistingPin(data.existingPin);
+        setUnread(Boolean(data.existingPin?.unread));
         setSuggestedTags(data.suggestedTags);
         setSelection(data.selection);
         setRelatedPins(data.relatedPins);
@@ -347,7 +352,8 @@ function App() {
   const cleanNote = note.trim();
   const tagsChanged = Boolean(existingPin && !sameTags(effectiveTags, existingPin.tags));
   const noteChanged = cleanNote !== (existingPin?.note ?? "");
-  const edited = Boolean(existingPin && (tagsChanged || noteChanged));
+  const unreadChanged = Boolean(existingPin && unread !== (existingPin.unread ?? false));
+  const edited = Boolean(existingPin && (tagsChanged || noteChanged || unreadChanged));
   const savable = isSavableUrl(tab?.url);
   const xBookmarks = isXBookmarksUrl(tab?.url);
   const domain = tab ? hostOf(tab.url) : "";
@@ -366,6 +372,7 @@ function App() {
       ...(base?.image ? { image: base.image } : {}),
       ...(nextNote ? { note: nextNote } : {}),
       ...(chosenSelection ? { selection: chosenSelection } : {}),
+      ...(unread ? { unread: true } : {}),
       tags: nextTags,
       createdAt: base?.createdAt ?? now,
       updatedAt: now,
@@ -391,6 +398,7 @@ function App() {
         type: "pinboard:capture",
         ...(cleanNote ? { note: cleanNote } : {}),
         tags: nextTags,
+        unread,
         ...(tab.id !== undefined ? { tabId: tab.id } : {}),
       });
       if (!response.ok) {
@@ -413,6 +421,7 @@ function App() {
       setExistingPin(savedPin);
       setTags(mergeUniqueTags(savedPin.tags, [], MAX_TAGS));
       setTagInput("");
+      setUnread(Boolean(savedPin.unread));
       setNote(savedPin.note ?? "");
       setNoteOpen(Boolean(savedPin.note));
       setRelatedPins(nextRelated);
@@ -444,6 +453,7 @@ function App() {
         id: existingPin.id,
         note: cleanNote,
         tags: nextTags,
+        unread,
       });
       if (!response.ok) {
         setReceipt(null);
@@ -459,6 +469,7 @@ function App() {
       setExistingPin(savedPin);
       setTags(mergeUniqueTags(savedPin.tags, [], MAX_TAGS));
       setTagInput("");
+      setUnread(Boolean(savedPin.unread));
       setNote(savedPin.note ?? "");
       setNoteOpen(Boolean(savedPin.note));
     } catch (cause) {
@@ -545,10 +556,23 @@ function App() {
         return;
       }
     }
-    await updateSettings({ webUrl: url, syncCode: syncCode.trim() });
+    await updateSettings({
+      webUrl: url,
+      syncCode: syncCode.trim(),
+      autoTagRules: autoTagRules.trim(),
+    });
     setWebUrl(url);
+    setAutoTagRules(autoTagRules.trim());
     setNotice("saved.");
     await refreshStatus();
+  };
+
+  const saveAutoTagRules = async () => {
+    setError(null);
+    setNotice(null);
+    await updateSettings({ autoTagRules: autoTagRules.trim() });
+    setAutoTagRules(autoTagRules.trim());
+    setNotice("saved.");
   };
 
   const importBookmarks = async () => {
@@ -605,6 +629,7 @@ function App() {
       setTotalDrops((count) => Math.max(0, count - 1));
       setTags(mergeUniqueTags(suggestedTags, [], MAX_TAGS));
       setTagInput("");
+      setUnread(false);
       setNote("");
       setNoteOpen(false);
       setRelatedPins([]);
@@ -636,6 +661,7 @@ function App() {
       setTotalDrops((count) => Math.max(0, count - 1));
       setTags(mergeUniqueTags(suggestedTags, [], MAX_TAGS));
       setTagInput("");
+      setUnread(false);
       setNote("");
       setNoteOpen(false);
       setRelatedPins([]);
@@ -668,6 +694,7 @@ function App() {
         setExistingPin(null);
         setTags(mergeUniqueTags(suggestedTags, [], MAX_TAGS));
         setTagInput("");
+        setUnread(false);
         setNote("");
         setNoteOpen(false);
       }
@@ -701,12 +728,14 @@ function App() {
         if (!existingPin && tab && isSavableUrl(tab.url) && restored.url === tab.url) {
           setExistingPin(restored);
           setTags(mergeUniqueTags(restored.tags, [], MAX_TAGS));
+          setUnread(Boolean(restored.unread));
           setNote(restored.note ?? "");
           setNoteOpen(Boolean(restored.note));
         }
       } else {
         setExistingPin(restored);
         setTags(mergeUniqueTags(restored.tags, [], MAX_TAGS));
+        setUnread(Boolean(restored.unread));
         setNote(restored.note ?? "");
         setNoteOpen(Boolean(restored.note));
         setRelatedPins((previous) => previous.slice(0, 3));
@@ -763,6 +792,7 @@ function App() {
     setExistingPin(pin);
     setTags(mergeUniqueTags(pin.tags, [], MAX_TAGS));
     setTagInput("");
+    setUnread(Boolean(pin.unread));
     setNote(pin.note ?? "");
     setNoteOpen(Boolean(pin.note));
     setReceipt(null);
@@ -1228,6 +1258,31 @@ function App() {
             ) : null}
           </div>
 
+          <div className="group" aria-labelledby="autotag-heading">
+            <h2 className="group-title" id="autotag-heading">
+              auto-tagging
+            </h2>
+            <div className="field">
+              <label className="field-label" htmlFor="auto-tag-rules">
+                rules
+              </label>
+              <textarea
+                id="auto-tag-rules"
+                className="rules-field"
+                rows={3}
+                value={autoTagRules}
+                onChange={(event) => setAutoTagRules(event.target.value)}
+                placeholder={'youtube.com video\ngithub.com "open source"'}
+                spellCheck={false}
+              />
+            </div>
+            <p className="hint">One rule per line: a domain or url pattern, then tags.</p>
+            <button type="button" className="secondary" onClick={() => void saveAutoTagRules()}>
+              <Icon name="check" size={15} />
+              save rules
+            </button>
+          </div>
+
           {error ? (
             <p className="error" role="alert">
               {error}
@@ -1490,6 +1545,19 @@ function App() {
           {!existingPin && selection ? (
             <blockquote className="selection-quote">{selection}</blockquote>
           ) : null}
+
+          <div className="read-later-row">
+            <button
+              type="button"
+              className={`unread-toggle${unread ? " unread-toggle--on" : ""}`}
+              aria-pressed={unread}
+              onClick={() => setUnread((value) => !value)}
+              title={unread ? "Saved to read later" : "Save to read later"}
+            >
+              <span className="unread-toggle-mark" aria-hidden="true" />
+              {unread ? "read later · on" : "read later"}
+            </button>
+          </div>
 
           <div className="tags-editor">
             {tags.map((tag) => (

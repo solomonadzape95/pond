@@ -4,6 +4,7 @@ import {
   enrichPin,
   isHttpUrl,
   makePin,
+  matchAutoTagRules,
   touch,
   type CapturedPage,
   type LocalPin,
@@ -30,6 +31,29 @@ type ExtractedPage = {
   image: string;
   favicon: string;
   selection: string;
+  readerText: string;
+};
+
+const READER_TEXT_LIMIT = 15_000;
+
+const extractReaderText = (): string => {
+  try {
+    const root =
+      document.querySelector("article") ?? document.querySelector("main") ?? document.body;
+    if (!root) return "";
+    const excluded = "nav, header, footer, aside, script, style, noscript, [aria-hidden=\"true\"]";
+    const parts: string[] = [];
+    for (const element of Array.from(
+      root.querySelectorAll("h1, h2, h3, p, li, blockquote, pre"),
+    )) {
+      if (element.closest(excluded)) continue;
+      const text = (element.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (text) parts.push(text);
+    }
+    return parts.join("\n").replace(/\n{3,}/g, "\n\n").slice(0, READER_TEXT_LIMIT).trim();
+  } catch {
+    return "";
+  }
 };
 
 const extractPage = (): ExtractedPage => {
@@ -59,6 +83,7 @@ const extractPage = (): ExtractedPage => {
     image: absolute(meta("og:image") || meta("twitter:image")),
     favicon: absolute(icon),
     selection: window.getSelection()?.toString().trim() ?? "",
+    readerText: extractReaderText(),
   };
 };
 
@@ -83,6 +108,7 @@ const failure = (error: string): CaptureResult => ({
 
 type CaptureOptions = {
   tags?: string[];
+  unread?: boolean;
   waitForSync?: boolean;
 };
 
@@ -112,6 +138,10 @@ const saveCapture = async (
 
   const existing = await store.findByUrl(canonicalizeUrl(capture.url));
   const userTags = options.tags !== undefined ? cleanTags(options.tags) : undefined;
+  const ruleTags = matchAutoTagRules(settings.autoTagRules, capture.url);
+  const unread = options.unread ?? capture.unread;
+  const sameTags = (a: string[], b: string[]) =>
+    a.length === b.length && a.every((tag, index) => tag === b[index]);
 
   let pin: LocalPin;
   if (existing) {
@@ -119,22 +149,38 @@ const saveCapture = async (
       ...existing,
       note: capture.note?.trim() || existing.note,
       selection: capture.selection?.trim() || existing.selection,
+      ...(capture.readerText ? { readerText: capture.readerText } : {}),
+      ...(unread !== undefined ? { unread } : {}),
       ...(userTags !== undefined ? { tags: userTags } : {}),
       updatedAt: touch(existing),
       dirty: 1,
     });
-    pin =
-      userTags !== undefined
-        ? {
-            ...enriched,
-            tags: userTags,
-            embedding: embedPin({ ...enriched, tags: userTags }),
-          }
-        : enriched;
+    const nextTags =
+      userTags !== undefined ? userTags : cleanTags([...ruleTags, ...enriched.tags]);
+    pin = sameTags(nextTags, enriched.tags)
+      ? enriched
+      : {
+          ...enriched,
+          tags: nextTags,
+          embedding: embedPin({ ...enriched, tags: nextTags }),
+        };
   } else {
-    const created = await makePin(capture, target.idScope);
-    if (userTags && userTags.length) created.tags = userTags;
-    pin = enrichPin(created);
+    const created = await makePin(
+      { ...capture, ...(unread !== undefined ? { unread } : {}) },
+      target.idScope,
+    );
+    const seeded = enrichPin({
+      ...created,
+      ...(userTags !== undefined ? { tags: userTags } : {}),
+    });
+    const nextTags = cleanTags([...ruleTags, ...seeded.tags]);
+    pin = sameTags(nextTags, seeded.tags)
+      ? seeded
+      : {
+          ...seeded,
+          tags: nextTags,
+          embedding: embedPin({ ...seeded, tags: nextTags }),
+        };
   }
 
   await store.put(pin);
@@ -181,7 +227,12 @@ const saveCapture = async (
 export const captureActiveTab = async (
   note?: string,
   tabId?: number,
-  options?: { tags?: string[]; selectionOverride?: string; waitForSync?: boolean },
+  options?: {
+    tags?: string[];
+    selectionOverride?: string;
+    unread?: boolean;
+    waitForSync?: boolean;
+  },
 ): Promise<CaptureResult> => {
   let tab: { id?: number; url?: string; title?: string; favIconUrl?: string } | undefined;
   try {
@@ -202,6 +253,7 @@ export const captureActiveTab = async (
     image: "",
     favicon: tab.favIconUrl ?? "",
     selection: "",
+    readerText: "",
   };
 
   try {
@@ -222,9 +274,15 @@ export const captureActiveTab = async (
     image: page.image,
     favicon: page.favicon,
     selection: override || page.selection,
+    readerText: page.readerText || "",
     note,
+    ...(options?.unread !== undefined ? { unread: options.unread } : {}),
   };
-  return saveCapture(capture, { tags: options?.tags, waitForSync: options?.waitForSync });
+  return saveCapture(capture, {
+    tags: options?.tags,
+    unread: options?.unread,
+    waitForSync: options?.waitForSync,
+  });
 };
 
 export const captureLink = async (input: {
@@ -233,6 +291,7 @@ export const captureLink = async (input: {
   note?: string;
   tags?: string[];
   selection?: string;
+  unread?: boolean;
   tabId?: number;
 }): Promise<CaptureResult> => {
   if (!isHttpUrl(input.url)) return failure("This link cannot be dropped.");
@@ -243,8 +302,9 @@ export const captureLink = async (input: {
       description: "",
       selection: input.selection,
       note: input.note,
+      ...(input.unread !== undefined ? { unread: input.unread } : {}),
     },
-    { tags: input.tags },
+    { tags: input.tags, unread: input.unread },
   );
 };
 

@@ -21,6 +21,8 @@ export type ExtensionSettings = {
   syncCode: string;
   /** Device-only pond that receives captures when nothing is connected. */
   localPondId: string;
+  /** Linkding-style auto-tag rules, one `<url-pattern> <tags...>` per line. */
+  autoTagRules: string;
   account: AccountConnection | null;
 };
 
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   webUrl: DEFAULT_WEB_URL,
   syncCode: "",
   localPondId: "",
+  autoTagRules: "",
   account: null,
 };
 

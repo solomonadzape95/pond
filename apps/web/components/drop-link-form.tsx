@@ -1,5 +1,6 @@
 "use client";
 
+import { matchAutoTagRules } from "@pinboard/core";
 import { Loader2 } from "lucide-react";
 import {
   useEffect,
@@ -17,6 +18,8 @@ export type DropLinkInput = {
   url: string;
   title?: string;
   note?: string;
+  tags?: string[];
+  unread?: boolean;
 };
 
 export type DropLinkFormProps = {
@@ -25,6 +28,10 @@ export type DropLinkFormProps = {
   onSubmit: (input: DropLinkInput) => Promise<void> | void;
   busy?: boolean;
   error?: string | null;
+  initialUrl?: string;
+  initialTitle?: string;
+  initialNote?: string;
+  autoTagRules?: string;
 };
 
 const subscribeToClient = () => () => {};
@@ -53,12 +60,35 @@ const urlError = (value: string): string | null => {
   return null;
 };
 
+const parseTags = (value: string): string[] => {
+  const seen = new Set<string>();
+  const tags: string[] = [];
+  for (const part of value.split(",")) {
+    const tag = part.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!tag || seen.has(tag)) continue;
+    seen.add(tag);
+    tags.push(tag);
+  }
+  return tags;
+};
+
 type PanelProps = Omit<DropLinkFormProps, "open">;
 
-const DropLinkPanel = ({ onClose, onSubmit, busy = false, error = null }: PanelProps) => {
+const DropLinkPanel = ({
+  onClose,
+  onSubmit,
+  busy = false,
+  error = null,
+  initialUrl = "",
+  initialTitle = "",
+  initialNote = "",
+  autoTagRules = "",
+}: PanelProps) => {
   const headingId = useId();
   const urlId = useId();
   const titleFieldId = useId();
+  const tagsId = useId();
+  const unreadId = useId();
   const noteId = useId();
   const hintId = useId();
   const urlErrorId = useId();
@@ -68,15 +98,18 @@ const DropLinkPanel = ({ onClose, onSubmit, busy = false, error = null }: PanelP
   const urlRef = useRef<HTMLInputElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
-  const [url, setUrl] = useState("");
-  const [title, setTitle] = useState("");
-  const [note, setNote] = useState("");
+  const [url, setUrl] = useState(initialUrl);
+  const [title, setTitle] = useState(initialTitle);
+  const [tags, setTags] = useState("");
+  const [unread, setUnread] = useState(false);
+  const [note, setNote] = useState(initialNote);
   const [urlMessage, setUrlMessage] = useState<string | null>(null);
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const pending = busy || submitting;
   const shownError = error ?? submitMessage;
+  const autoTags = url.trim() ? matchAutoTagRules(autoTagRules ?? "", url.trim()) : [];
 
   // Mounted only while open: remember the opener, lock the page, focus the
   // link field, and restore everything on close.
@@ -176,8 +209,11 @@ const DropLinkPanel = ({ onClose, onSubmit, busy = false, error = null }: PanelP
     const input: DropLinkInput = { url: url.trim() };
     const trimmedTitle = title.trim();
     const trimmedNote = note.trim();
+    const parsedTags = parseTags(tags);
     if (trimmedTitle) input.title = trimmedTitle;
     if (trimmedNote) input.note = trimmedNote;
+    if (parsedTags.length) input.tags = parsedTags;
+    if (unread) input.unread = true;
 
     setSubmitting(true);
     try {
@@ -252,6 +288,18 @@ const DropLinkPanel = ({ onClose, onSubmit, busy = false, error = null }: PanelP
                 {urlMessage}
               </p>
             ) : null}
+            {autoTags.length ? (
+              <div className={styles.autoTags} aria-live="polite">
+                <span className={styles.autoLabel}>auto tags</span>
+                <ul className={styles.autoChips}>
+                  {autoTags.map((tag) => (
+                    <li key={tag} className={styles.autoChip}>
+                      {tag}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
 
           <div className={styles.field}>
@@ -273,6 +321,42 @@ const DropLinkPanel = ({ onClose, onSubmit, busy = false, error = null }: PanelP
               disabled={pending}
             />
           </div>
+
+          <div className={styles.field}>
+            <div className={styles.labelRow}>
+              <label className={styles.label} htmlFor={tagsId}>
+                tags
+              </label>
+              <span className={styles.optional}>optional</span>
+            </div>
+            <input
+              id={tagsId}
+              className="wall-input"
+              name="tags"
+              type="text"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              placeholder="design, reading, later"
+              value={tags}
+              onChange={(event) => setTags(event.target.value)}
+              disabled={pending}
+            />
+            <p className={styles.hint}>comma separated.</p>
+          </div>
+
+          <label className={styles.check} htmlFor={unreadId}>
+            <input
+              id={unreadId}
+              className={styles.checkInput}
+              name="unread"
+              type="checkbox"
+              checked={unread}
+              onChange={(event) => setUnread(event.target.checked)}
+              disabled={pending}
+            />
+            <span>mark as unread (read later)</span>
+          </label>
 
           <div className={styles.field}>
             <div className={styles.labelRow}>
@@ -327,6 +411,10 @@ export const DropLinkForm = ({
   onSubmit,
   busy = false,
   error = null,
+  initialUrl = "",
+  initialTitle = "",
+  initialNote = "",
+  autoTagRules = "",
 }: DropLinkFormProps) => {
   const mounted = useSyncExternalStore(
     subscribeToClient,
@@ -342,6 +430,10 @@ export const DropLinkForm = ({
       onSubmit={onSubmit}
       busy={busy}
       error={error}
+      initialUrl={initialUrl}
+      initialTitle={initialTitle}
+      initialNote={initialNote}
+      autoTagRules={autoTagRules}
     />,
     document.body,
   );

@@ -28,6 +28,12 @@ export const metadata: Metadata = {
   title: `${DEFAULT_APP_NAME} — keep what matters`,
   description:
     "A quiet, private pond for the drops you want to keep. Save once, tag automatically, and find it again by meaning.",
+  appleWebApp: {
+    capable: true,
+    title: DEFAULT_APP_NAME,
+    statusBarStyle: "black-translucent",
+  },
+  manifest: "/manifest.webmanifest",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

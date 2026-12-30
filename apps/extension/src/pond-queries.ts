@@ -5,6 +5,7 @@ import {
   enrichPin,
   extractTags,
   isHttpUrl,
+  matchAutoTagRules,
   relatedPins,
   searchPins,
   touch,
@@ -68,6 +69,7 @@ export const toPinSummary = (pin: LocalPin): PinSummary => ({
   ...(pin.image !== undefined ? { image: pin.image } : {}),
   ...(pin.note !== undefined ? { note: pin.note } : {}),
   ...(pin.selection !== undefined ? { selection: pin.selection } : {}),
+  ...(pin.unread !== undefined ? { unread: pin.unread } : {}),
   tags: [...pin.tags],
   createdAt: pin.createdAt,
   updatedAt: pin.updatedAt,
@@ -188,6 +190,7 @@ export const updatePinDetails = async (input: {
   id: string;
   note?: string;
   tags?: string[];
+  unread?: boolean;
 }): Promise<{ ok: boolean; pin?: PinSummary; error?: string }> => {
   try {
     const { target } = await loadTarget();
@@ -199,6 +202,7 @@ export const updatePinDetails = async (input: {
       ...existing,
       ...(input.note !== undefined ? { note: input.note.trim() || undefined } : {}),
       ...(input.tags !== undefined ? { tags: cleanTags(input.tags) } : {}),
+      ...(input.unread !== undefined ? { unread: input.unread } : {}),
       updatedAt: touch(existing),
       dirty: 1,
     };
@@ -340,14 +344,17 @@ export const getPopupInit = async (input: {
   const existingPin = existing && !existing.deleted ? toPinSummary(existing) : null;
   const suggestedTags =
     !existingPin && isHttp
-      ? extractTags({
-          title,
-          description: "",
-          selection: "",
-          note: "",
-          url,
-          domain: domainOf(url),
-        })
+      ? cleanTags([
+          ...matchAutoTagRules(settings.autoTagRules, url),
+          ...extractTags({
+            title,
+            description: "",
+            selection: "",
+            note: "",
+            url,
+            domain: domainOf(url),
+          }),
+        ])
       : [];
 
   const status: ExtensionStatus = {

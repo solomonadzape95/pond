@@ -1,3 +1,4 @@
+import { isHttpUrl } from "@pinboard/core";
 import {
   accountDek,
   connectAccount,
@@ -130,7 +131,10 @@ const syncQuietly = () => void syncExtension().catch(() => undefined);
 const handle = async (request: ExtensionRequest): Promise<unknown> => {
   switch (request.type) {
     case "pinboard:capture":
-      return captureActiveTab(request.note, request.tabId, { tags: request.tags });
+      return captureActiveTab(request.note, request.tabId, {
+        tags: request.tags,
+        unread: request.unread,
+      });
     case "pinboard:status":
       return readStatus();
     case "pinboard:init":
@@ -140,7 +144,12 @@ const handle = async (request: ExtensionRequest): Promise<unknown> => {
     case "pinboard:related":
       return getRelatedForPin(request.pinId, request.limit);
     case "pinboard:update-pin":
-      return updatePinDetails({ id: request.id, note: request.note, tags: request.tags });
+      return updatePinDetails({
+        id: request.id,
+        note: request.note,
+        tags: request.tags,
+        unread: request.unread,
+      });
     case "pinboard:delete-pin":
       return deletePinById(request.id);
     case "pinboard:restore-pin":
@@ -258,6 +267,72 @@ export default defineBackground(() => {
         title: "Drop highlight into the pond",
         contexts: ["selection"],
       });
+      browser.contextMenus.create({
+        id: "pinboard-save-unread",
+        title: "Drop as unread (read later)",
+        contexts: ["page", "link"],
+      });
+    });
+  };
+
+  const setupOmnibox = () => {
+    if (!browser.omnibox) return;
+    const escapeXml = (value: string): string =>
+      value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+    browser.omnibox.setDefaultSuggestion({
+      description: "Search your pond — try #tag, site:domain, or meaning",
+    });
+    browser.omnibox.onInputChanged.addListener((text, suggest) => {
+      void searchTargetPond(text, 6)
+        .then(({ pins }) => {
+          suggest(
+            pins.map((pin) => {
+              const tags = pin.tags.length
+                ? ` · ${pin.tags
+                    .slice(0, 3)
+                    .map((tag) => `#${tag}`)
+                    .join(" ")}`
+                : "";
+              return {
+                content: pin.url,
+                description: `<match>${escapeXml(pin.title || pin.domain || pin.url)}</match> <dim>— ${escapeXml(pin.domain)}${escapeXml(tags)}</dim>`,
+              };
+            }),
+          );
+        })
+        .catch(() => suggest([]));
+    });
+    browser.omnibox.onInputEntered.addListener((text, disposition) => {
+      void (async () => {
+        const trimmed = text.trim();
+        const settings = await getSettings();
+        const base = settings.webUrl.replace(/\/+$/, "");
+        const url = isHttpUrl(trimmed)
+          ? trimmed
+          : trimmed
+            ? `${base}/?q=${encodeURIComponent(trimmed)}`
+            : base;
+        if (disposition === "newForegroundTab") {
+          await browser.tabs.create({ url, active: true });
+        } else if (disposition === "newBackgroundTab") {
+          await browser.tabs.create({ url, active: false });
+        } else {
+          const [active] = await browser.tabs.query({
+            active: true,
+            currentWindow: true,
+          });
+          if (active?.id !== undefined) {
+            await browser.tabs.update(active.id, { url });
+          } else {
+            await browser.tabs.create({ url, active: true });
+          }
+        }
+      })().catch(() => undefined);
     });
   };
 
@@ -270,6 +345,8 @@ export default defineBackground(() => {
     createMenu();
     startSyncLoop();
   });
+
+  setupOmnibox();
   browser.runtime.onStartup.addListener(() => {
     // A worker restart mid-import leaves a stale running flag/progress.
     void browser.storage.local.remove([IMPORT_RUNNING_KEY, IMPORT_PROGRESS_KEY]);
@@ -315,6 +392,24 @@ export default defineBackground(() => {
           }),
         tab.id,
       );
+    } else if (info.menuItemId === "pinboard-save-unread") {
+      if (info.linkUrl) {
+        void runWithBadge(
+          () =>
+            captureLink({
+              url: info.linkUrl!,
+              title: info.selectionText,
+              unread: true,
+              tabId: tab?.id,
+            }),
+          tab?.id,
+        );
+      } else {
+        void runWithBadge(
+          () => captureActiveTab(undefined, tab?.id, { unread: true }),
+          tab?.id,
+        );
+      }
     }
   });
 

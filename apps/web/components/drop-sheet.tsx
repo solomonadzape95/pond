@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
@@ -22,11 +23,30 @@ import {
 } from "./drop-card";
 import styles from "./drop-sheet.module.css";
 
+export type DropSheetUpdate = {
+  title: string;
+  tags: string[];
+  note: string;
+};
+
+type EditDraft = {
+  pinId: string;
+  title: string;
+  tags: string;
+  note: string;
+  saving: boolean;
+};
+
 type DropSheetProps = {
   pin: Pin | null;
   pins: Pin[];
   onClose: () => void;
   onSelect: (pin: Pin) => void;
+  onSelectTag?: (tag: string) => void;
+  onToggleUnread?: (pin: Pin) => void | Promise<void>;
+  onToggleArchive?: (pin: Pin) => void | Promise<void>;
+  onUpdate?: (id: string, input: DropSheetUpdate) => void | Promise<void>;
+  onDelete?: (pin: Pin) => void | Promise<void>;
 };
 
 const subscribeToClient = () => () => {};
@@ -43,23 +63,63 @@ const formatAdded = (timestamp: number): string => {
   });
 };
 
-export const DropSheet = ({ pin, pins, onClose, onSelect }: DropSheetProps) => {
+const cleanUrl = (value: string): string => {
+  try {
+    const parsed = new URL(value);
+    const host = parsed.hostname.replace(/^www\./i, "");
+    const path = `${parsed.pathname}${parsed.search}${parsed.hash}`.replace(/\/$/, "");
+    return `${host}${path === "/" ? "" : path}`;
+  } catch {
+    return value.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
+  }
+};
+
+const parseTags = (value: string): string[] => {
+  const seen = new Set<string>();
+  const tags: string[] = [];
+  for (const part of value.split(",")) {
+    const tag = part.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!tag || seen.has(tag)) continue;
+    seen.add(tag);
+    tags.push(tag);
+  }
+  return tags;
+};
+
+export const DropSheet = ({
+  pin,
+  pins,
+  onClose,
+  onSelect,
+  onSelectTag,
+  onToggleUnread,
+  onToggleArchive,
+  onUpdate,
+  onDelete,
+}: DropSheetProps) => {
   const mounted = useSyncExternalStore(
     subscribeToClient,
     getClientSnapshot,
     getServerSnapshot,
   );
   const titleId = useId();
+  const editTitleId = useId();
+  const editTagsId = useId();
+  const editNoteId = useId();
   const isOpen = pin !== null;
   const pinId = pin?.id ?? null;
 
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const editTitleRef = useRef<HTMLInputElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const [brokenImage, setBrokenImage] = useState<string | null>(null);
   const [brokenIcon, setBrokenIcon] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
+  const editing = editDraft !== null && pinId !== null && editDraft.pinId === pinId;
+  const saving = editing && editDraft !== null && editDraft.saving;
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -86,6 +146,15 @@ export const DropSheet = ({ pin, pins, onClose, onSelect }: DropSheetProps) => {
     });
     return () => window.cancelAnimationFrame(frame);
   }, [isOpen, mounted, pinId]);
+
+  // Focus the title field when edit mode opens.
+  useEffect(() => {
+    if (!editing || !mounted) return;
+    const frame = window.requestAnimationFrame(() => {
+      editTitleRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [editing, mounted]);
 
   // Selecting a related drop swaps the content, so start reading from the top.
   useEffect(() => {
@@ -118,11 +187,16 @@ export const DropSheet = ({ pin, pins, onClose, onSelect }: DropSheetProps) => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
+      if (editing) {
+        setEditDraft(null);
+        return;
+      }
+      setEditDraft(null);
       onCloseRef.current();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen]);
+  }, [isOpen, editing]);
 
   if (!mounted || !pin) return null;
 
@@ -137,17 +211,74 @@ export const DropSheet = ({ pin, pins, onClose, onSelect }: DropSheetProps) => {
   const showIcon = Boolean(icon) && brokenIcon !== icon;
   const related = relatedPins(pins, pin.id, 6);
   const chipOffset = dropSeed(pin) % DROP_ACCENTS.length;
+  const description = pin.description?.trim() ?? "";
+  const selection = pin.selection?.trim() ?? "";
+  const note = pin.note?.trim() ?? "";
+  const readerText = pin.readerText?.trim() ?? "";
+  const displayUrl = cleanUrl(pin.url);
 
   const bannerStyle = {
     "--drop-hue": String(hue),
     "--drop-accent": accent,
   } as CSSProperties;
 
+  const editTitle = editing && editDraft ? editDraft.title : "";
+  const editTags = editing && editDraft ? editDraft.tags : "";
+  const editNote = editing && editDraft ? editDraft.note : "";
+
+  const closeSheet = () => {
+    setEditDraft(null);
+    onClose();
+  };
+
+  const startEdit = () => {
+    setEditDraft({
+      pinId: pin.id,
+      title: pin.title ?? "",
+      tags: pin.tags.join(", "),
+      note: pin.note ?? "",
+      saving: false,
+    });
+  };
+
+  const cancelEdit = () => {
+    if (saving) return;
+    setEditDraft(null);
+  };
+
+  const toggleEdit = () => {
+    if (editing) {
+      cancelEdit();
+      return;
+    }
+    startEdit();
+  };
+
+  const submitEdit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (saving || !editDraft) return;
+    const targetId = pin.id;
+    const payload: DropSheetUpdate = {
+      title: editDraft.title.trim(),
+      tags: parseTags(editDraft.tags),
+      note: editDraft.note.trim(),
+    };
+    setEditDraft((current) => (current ? { ...current, saving: true } : current));
+    try {
+      await onUpdate?.(targetId, payload);
+      setEditDraft(null);
+    } finally {
+      setEditDraft((current) =>
+        current && current.pinId === targetId ? { ...current, saving: false } : current,
+      );
+    }
+  };
+
   const handlePanelKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Tab" || !panelRef.current) return;
     const focusable = Array.from(
       panelRef.current.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
       ),
     );
     if (!focusable.length) return;
@@ -171,9 +302,14 @@ export const DropSheet = ({ pin, pins, onClose, onSelect }: DropSheetProps) => {
     }
   };
 
+  const selectRelated = (relatedPin: Pin) => {
+    setEditDraft(null);
+    onSelect(relatedPin);
+  };
+
   return createPortal(
     <>
-      <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
+      <div className={styles.backdrop} onClick={closeSheet} aria-hidden="true" />
 
       <div
         ref={panelRef}
@@ -187,7 +323,7 @@ export const DropSheet = ({ pin, pins, onClose, onSelect }: DropSheetProps) => {
           ref={closeRef}
           type="button"
           className={styles.close}
-          onClick={onClose}
+          onClick={closeSheet}
           aria-label="close drop"
         >
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
@@ -230,9 +366,19 @@ export const DropSheet = ({ pin, pins, onClose, onSelect }: DropSheetProps) => {
 
           <div className={styles.body}>
             <header className={styles.header}>
-              <h2 id={titleId} className={styles.title}>
-                {name}
-              </h2>
+              <div className={styles.heading}>
+                <h2 id={titleId} className={styles.title}>
+                  {name}
+                </h2>
+                <a
+                  className={styles.domain}
+                  href={pin.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {displayUrl}
+                </a>
+              </div>
               <div className={styles.meta}>
                 {added ? <span className={styles.date}>added {added}</span> : null}
                 <a
@@ -250,14 +396,153 @@ export const DropSheet = ({ pin, pins, onClose, onSelect }: DropSheetProps) => {
               </div>
             </header>
 
+            <div className={styles.actions} role="group" aria-label="drop actions">
+              <button
+                type="button"
+                className={`wall-button wall-button--quiet ${styles.action}`}
+                onClick={() => void onToggleUnread?.(pin)}
+              >
+                {pin.unread ? "mark read" : "mark unread"}
+              </button>
+              <button
+                type="button"
+                className={`wall-button wall-button--quiet ${styles.action}`}
+                onClick={() => void onToggleArchive?.(pin)}
+              >
+                {pin.archived ? "unarchive" : "archive"}
+              </button>
+              <button
+                type="button"
+                className={`wall-button wall-button--quiet ${styles.action}`}
+                onClick={toggleEdit}
+                aria-expanded={editing}
+              >
+                edit
+              </button>
+              <button
+                type="button"
+                className={`wall-button wall-button--quiet ${styles.action} ${styles.actionDanger}`}
+                onClick={() => {
+                  setEditDraft(null);
+                  void onDelete?.(pin);
+                }}
+              >
+                delete
+              </button>
+            </div>
+
+            {editing ? (
+              <form className={styles.editForm} onSubmit={(event) => void submitEdit(event)}>
+                <h3 className={styles.eyebrow}>edit drop</h3>
+
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor={editTitleId}>
+                    title
+                  </label>
+                  <input
+                    ref={editTitleRef}
+                    id={editTitleId}
+                    className="wall-input"
+                    type="text"
+                    value={editTitle}
+                    onChange={(event) =>
+                      setEditDraft((current) =>
+                        current ? { ...current, title: event.target.value } : current,
+                      )
+                    }
+                    disabled={saving}
+                    autoComplete="off"
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor={editTagsId}>
+                    tags
+                  </label>
+                  <input
+                    id={editTagsId}
+                    className="wall-input"
+                    type="text"
+                    value={editTags}
+                    onChange={(event) =>
+                      setEditDraft((current) =>
+                        current ? { ...current, tags: event.target.value } : current,
+                      )
+                    }
+                    placeholder="design, reading, later"
+                    disabled={saving}
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                  />
+                  <p className={styles.editHint}>comma separated</p>
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor={editNoteId}>
+                    note
+                  </label>
+                  <textarea
+                    id={editNoteId}
+                    className="wall-textarea"
+                    rows={3}
+                    value={editNote}
+                    onChange={(event) =>
+                      setEditDraft((current) =>
+                        current ? { ...current, note: event.target.value } : current,
+                      )
+                    }
+                    disabled={saving}
+                  />
+                </div>
+
+                <div className={styles.editActions}>
+                  <button
+                    type="button"
+                    className="wall-button wall-button--quiet"
+                    onClick={cancelEdit}
+                    disabled={saving}
+                  >
+                    cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="wall-button wall-button--primary"
+                    disabled={saving}
+                  >
+                    {saving ? "saving…" : "save"}
+                  </button>
+                </div>
+              </form>
+            ) : null}
+
+            {description ? <p className={styles.description}>{description}</p> : null}
+
+            {selection ? (
+              <section className={styles.section} aria-label="highlight">
+                <h3 className={styles.eyebrow}>highlight</h3>
+                <blockquote className={styles.quote}>{selection}</blockquote>
+              </section>
+            ) : null}
+
+            {note ? (
+              <section className={styles.section} aria-label="note">
+                <h3 className={styles.eyebrow}>note</h3>
+                <p className={styles.note}>{note}</p>
+              </section>
+            ) : null}
+
             {pin.tags.length ? (
               <section className={styles.section} aria-label="words">
                 <h3 className={styles.eyebrow}>words</h3>
                 <ul className={styles.chips}>
                   {pin.tags.map((tag, index) => (
                     <li key={tag} className={styles.chipItem}>
-                      <span
+                      <button
+                        type="button"
                         className={styles.chip}
+                        onClick={() => onSelectTag?.(tag)}
+                        aria-label={`filter by ${tag}`}
                         style={
                           {
                             "--chip":
@@ -266,10 +551,21 @@ export const DropSheet = ({ pin, pins, onClose, onSelect }: DropSheetProps) => {
                         }
                       >
                         {tag}
-                      </span>
+                      </button>
                     </li>
                   ))}
                 </ul>
+              </section>
+            ) : null}
+
+            {readerText ? (
+              <section className={styles.section} aria-label="saved reading copy">
+                <details className={styles.reader}>
+                  <summary className={styles.readerSummary}>
+                    <span className={styles.eyebrow}>saved reading copy</span>
+                  </summary>
+                  <div className={styles.readerBody}>{readerText}</div>
+                </details>
               </section>
             ) : null}
 
@@ -282,7 +578,7 @@ export const DropSheet = ({ pin, pins, onClose, onSelect }: DropSheetProps) => {
                       key={relatedPin.id}
                       pin={relatedPin}
                       variant="mini"
-                      onOpen={onSelect}
+                      onOpen={selectRelated}
                     />
                   ))}
                 </div>

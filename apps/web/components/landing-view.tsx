@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, KeyRound, Loader2, Plus } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppNameField } from "./app-name-field";
@@ -71,7 +71,6 @@ export const LandingView = ({
   onEmailAuth,
   onEmailSignUp,
   onForgotPassword,
-  showLocalNote = true,
   initialAuthOpen = false,
 }: Props) => {
   const preview = mode === "preview";
@@ -347,141 +346,53 @@ export const LandingView = ({
               className="landing-auth"
               aria-labelledby="landing-auth-title"
             >
-              <button type="button" className="landing-auth__back" onClick={backToLanding}>
-                <ArrowLeft size={12} strokeWidth={1.75} aria-hidden="true" />
-                back
-              </button>
+              <div className="landing-auth__bar">
+                <button
+                  type="button"
+                  className="landing-auth__back"
+                  onClick={syncOpen ? closeSync : backToLanding}
+                >
+                  <ArrowLeft size={12} strokeWidth={1.75} aria-hidden="true" />
+                  back
+                </button>
+
+                {ACCOUNTS_ENABLED && !syncOpen ? (
+                  <div className="landing-auth__mode" role="group" aria-label="Email access">
+                    <button
+                      type="button"
+                      className="landing-auth__mode-option"
+                      aria-pressed={emailMode === "signin"}
+                      onClick={() => changeEmailMode("signin")}
+                      disabled={busy !== null}
+                    >
+                      sign in
+                    </button>
+                    <button
+                      type="button"
+                      className="landing-auth__mode-option"
+                      aria-pressed={emailMode === "signup"}
+                      onClick={() => changeEmailMode("signup")}
+                      disabled={busy !== null}
+                    >
+                      sign up
+                    </button>
+                  </div>
+                ) : null}
+              </div>
 
               {ACCOUNTS_ENABLED ? (
                 <h2 id="landing-auth-title" className="sr-only">
-                  {emailMode === "signup" ? `Create an account for ${appName}` : `Sign in to ${appName}`}
+                  {syncOpen
+                    ? `Open ${appName} with a sync code`
+                    : emailMode === "signup"
+                      ? `Create an account for ${appName}`
+                      : `Sign in to ${appName}`}
                 </h2>
               ) : (
                 <div className="landing-auth__intro">
                   <h2 id="landing-auth-title">Open your pond</h2>
-                  <p>Start a new pond, or open one with its sync code.</p>
                 </div>
               )}
-
-              {ACCOUNTS_ENABLED ? (
-                <>
-                  <div className="landing-auth__providers">
-                <button
-                  type="button"
-                  className="wall-button landing-auth__provider"
-                  onClick={() => void providerAuth("google")}
-                  disabled={busy !== null}
-                >
-                  {busy === "google" ? <Loader2 size={13} className="spin" /> : <GoogleIcon />}
-                  {busy === "google" ? "opening…" : "continue with google"}
-                </button>
-
-                <button
-                  type="button"
-                  className="wall-button landing-auth__provider"
-                  onClick={() => void providerAuth("github")}
-                  disabled={busy !== null}
-                >
-                  {busy === "github" ? <Loader2 size={13} className="spin" /> : <GitHubIcon />}
-                  {busy === "github" ? "opening…" : "continue with github"}
-                </button>
-              </div>
-
-              <div className="landing-auth__or" role="separator" aria-label="or">
-                <span>or</span>
-              </div>
-
-              <div className="landing-auth__mode" role="group" aria-label="Email access">
-                <button
-                  type="button"
-                  className="landing-auth__mode-option"
-                  aria-pressed={emailMode === "signin"}
-                  onClick={() => changeEmailMode("signin")}
-                  disabled={busy !== null}
-                >
-                  sign in
-                </button>
-                <button
-                  type="button"
-                  className="landing-auth__mode-option"
-                  aria-pressed={emailMode === "signup"}
-                  onClick={() => changeEmailMode("signup")}
-                  disabled={busy !== null}
-                >
-                  sign up
-                </button>
-              </div>
-
-              <form
-                className="landing-auth__form"
-                onSubmit={(event) => void submitEmail(event)}
-                noValidate
-              >
-                <div className="landing-auth__field">
-                  <label className="landing-auth__label" htmlFor="landing-auth-email">
-                    email
-                  </label>
-                  <input
-                    ref={emailRef}
-                    id="landing-auth-email"
-                    className="landing-auth__input"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    inputMode="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    autoCapitalize="off"
-                    spellCheck={false}
-                  />
-                </div>
-
-                <div className="landing-auth__field">
-                  <div className="landing-auth__label-row">
-                    <label className="landing-auth__label" htmlFor="landing-auth-password">
-                      password
-                    </label>
-                    {emailMode === "signin" ? (
-                      <button
-                        type="button"
-                        className="landing-auth__forgot"
-                        onClick={() => void forgotPassword()}
-                        disabled={busy !== null}
-                      >
-                        {busy === "forgot" ? "sending…" : "forgot password?"}
-                      </button>
-                    ) : null}
-                  </div>
-                  <input
-                    id="landing-auth-password"
-                    className="landing-auth__input"
-                    name="password"
-                    type="password"
-                    autoComplete={emailMode === "signup" ? "new-password" : "current-password"}
-                    placeholder={emailMode === "signup" ? "at least 8 characters" : "your password"}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="wall-button wall-button--primary landing-auth__submit"
-                  disabled={busy !== null}
-                >
-                  {busy === "email" ? <Loader2 size={14} className="spin" /> : null}
-                  {busy === "email"
-                    ? emailMode === "signup"
-                      ? "creating…"
-                      : "signing in…"
-                    : emailMode === "signup"
-                      ? "sign up"
-                      : "continue"}
-                </button>
-                  </form>
-                </>
-              ) : null}
 
               {syncOpen ? (
                 <form
@@ -503,18 +414,14 @@ export const LandingView = ({
                     autoComplete="off"
                     autoCapitalize="off"
                   />
-                  <p className="landing-auth__hint">
-                    This code is key material, not an account login. It opens a pond on this
-                    device; keep it somewhere safe.
-                  </p>
                   <div className="landing-auth__sync-actions">
                     <button
                       type="submit"
-                      className="wall-button landing-auth__sync-submit"
+                      className="wall-button wall-button--primary landing-auth__sync-submit"
                       disabled={busy !== null || !code.trim()}
                     >
                       {busy === "sync" ? <Loader2 size={14} className="spin" /> : null}
-                      {busy === "sync" ? "importing…" : "import pond"}
+                      {busy === "sync" ? "importing…" : "open pond"}
                     </button>
                     <button
                       type="button"
@@ -526,6 +433,103 @@ export const LandingView = ({
                     </button>
                   </div>
                 </form>
+              ) : ACCOUNTS_ENABLED ? (
+                <>
+                  <div className="landing-auth__providers">
+                    <button
+                      type="button"
+                      className="wall-button landing-auth__provider"
+                      onClick={() => void providerAuth("google")}
+                      disabled={busy !== null}
+                    >
+                      {busy === "google" ? <Loader2 size={13} className="spin" /> : <GoogleIcon />}
+                      {busy === "google" ? "opening…" : "google"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="wall-button landing-auth__provider"
+                      onClick={() => void providerAuth("github")}
+                      disabled={busy !== null}
+                    >
+                      {busy === "github" ? <Loader2 size={13} className="spin" /> : <GitHubIcon />}
+                      {busy === "github" ? "opening…" : "github"}
+                    </button>
+                  </div>
+
+                  <div className="landing-auth__or" role="separator" aria-label="or">
+                    <span>or</span>
+                  </div>
+
+                  <form
+                    className="landing-auth__form"
+                    onSubmit={(event) => void submitEmail(event)}
+                    noValidate
+                  >
+                    <div className="landing-auth__field">
+                      <label className="landing-auth__label" htmlFor="landing-auth-email">
+                        email
+                      </label>
+                      <input
+                        ref={emailRef}
+                        id="landing-auth-email"
+                        className="landing-auth__input"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        inputMode="email"
+                        placeholder="you@example.com"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        autoCapitalize="off"
+                        spellCheck={false}
+                      />
+                    </div>
+
+                    <div className="landing-auth__field">
+                      <div className="landing-auth__label-row">
+                        <label className="landing-auth__label" htmlFor="landing-auth-password">
+                          password
+                        </label>
+                        {emailMode === "signin" ? (
+                          <button
+                            type="button"
+                            className="landing-auth__forgot"
+                            onClick={() => void forgotPassword()}
+                            disabled={busy !== null}
+                          >
+                            {busy === "forgot" ? "sending…" : "forgot?"}
+                          </button>
+                        ) : null}
+                      </div>
+                      <input
+                        id="landing-auth-password"
+                        className="landing-auth__input"
+                        name="password"
+                        type="password"
+                        autoComplete={emailMode === "signup" ? "new-password" : "current-password"}
+                        placeholder={emailMode === "signup" ? "min 8 characters" : "••••••••"}
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="wall-button wall-button--primary landing-auth__submit"
+                      disabled={busy !== null}
+                    >
+                      {busy === "email" ? <Loader2 size={14} className="spin" /> : null}
+                      {busy === "email"
+                        ? emailMode === "signup"
+                          ? "creating…"
+                          : "signing in…"
+                        : emailMode === "signup"
+                          ? "create account"
+                          : "continue"}
+                    </button>
+                  </form>
+                </>
               ) : null}
 
               {message ? (
@@ -537,47 +541,29 @@ export const LandingView = ({
                 </p>
               ) : null}
 
-              <div className="landing-auth__links">
-                <button
-                  ref={startRef}
-                  type="button"
-                  className="landing-auth__secondary landing-auth__secondary--create"
-                  onClick={() => void createPond()}
-                  disabled={busy !== null}
-                >
-                  {busy === "create" ? (
-                    <Loader2 size={14} className="spin" />
-                  ) : (
-                    <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-                  )}
-                  <span className="landing-auth__secondary-copy">
-                    <span className="landing-auth__secondary-kicker">on this device</span>
-                    <span className="landing-auth__secondary-label">
-                      {busy === "create" ? "creating…" : "start without an account"}
-                    </span>
+              {!syncOpen ? (
+                <div className="landing-auth__links">
+                  <button
+                    ref={startRef}
+                    type="button"
+                    className="landing-auth__link landing-auth__link--local"
+                    onClick={() => void createPond()}
+                    disabled={busy !== null}
+                  >
+                    {busy === "create" ? "creating…" : "skip sign-in"}
+                  </button>
+                  <span className="landing-auth__dot" aria-hidden="true">
+                    ·
                   </span>
-                </button>
-
-                {!syncOpen ? (
                   <button
                     type="button"
-                    className="landing-auth__secondary landing-auth__secondary--sync"
+                    className="landing-auth__link"
                     onClick={openSync}
                     disabled={busy !== null}
                   >
-                    <KeyRound size={14} strokeWidth={1.75} aria-hidden="true" />
-                    <span className="landing-auth__secondary-copy">
-                      <span className="landing-auth__secondary-kicker">have a sync code?</span>
-                      <span className="landing-auth__secondary-label">open with a sync code</span>
-                    </span>
+                    sync code
                   </button>
-                ) : null}
-              </div>
-
-              {showLocalNote ? (
-                <p className="landing-auth__local-note">
-                  Your pond lives in this browser. Sign in any time to sync it across devices.
-                </p>
+                </div>
               ) : null}
             </section>
           </div>

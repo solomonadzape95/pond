@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, Loader2, LogOut } from "lucide-react";
-import type { BoardIdentity, Pin, Pond } from "@pinboard/core";
+import type { BoardIdentity, ImportedBookmark, Pin, Pond } from "@pinboard/core";
 import { AnimatedIcon } from "./animated-icon";
 import { ProfileSettings } from "./profile-settings";
 import { Wordmark } from "./wordmark";
@@ -37,6 +37,12 @@ type ProfileViewProps = {
   semanticRemaining: number;
   onSignOut: (() => Promise<void>) | null;
   onOpenPin: (pin: Pin) => void;
+  onSelectTag?: (tag: string) => void;
+  onImportBookmarks?: (bookmarks: ImportedBookmark[]) => Promise<{ added: number; skipped: number }>;
+  onRenameTag?: (fromTag: string, toTag: string) => Promise<number>;
+  onDeleteTag?: (tag: string) => Promise<number>;
+  autoTagRules?: string;
+  onSaveAutoTagRules?: (rules: string) => void;
 };
 
 const formatDate = (timestamp: number | null): string => {
@@ -111,6 +117,12 @@ export const ProfileView = ({
   semanticRemaining,
   onSignOut,
   onOpenPin,
+  onSelectTag,
+  onImportBookmarks,
+  onRenameTag,
+  onDeleteTag,
+  autoTagRules,
+  onSaveAutoTagRules,
 }: ProfileViewProps) => {
   const [tab, setTab] = useState<Tab>("overview");
   const [confirmingLeave, setConfirmingLeave] = useState(false);
@@ -311,15 +323,30 @@ export const ProfileView = ({
 
               {stats.topWords.length ? (
                 <ul className={styles.wordCloud}>
-                  {stats.topWords.map((word, index) => (
-                    <li
-                      key={word.label}
-                      className={`${styles.word} ${WORD_ACCENTS[index % WORD_ACCENTS.length]}`}
-                    >
-                      {word.label}
-                      <span className={styles.wordCount}>{word.count}</span>
-                    </li>
-                  ))}
+                  {stats.topWords.map((word, index) => {
+                    const accent = WORD_ACCENTS[index % WORD_ACCENTS.length];
+                    return (
+                      <li key={word.label}>
+                        {onSelectTag ? (
+                          <button
+                            type="button"
+                            className={`${styles.word} ${accent} wall-focus`}
+                            style={{ background: "transparent", textAlign: "left" }}
+                            onClick={() => onSelectTag(word.label)}
+                            title={`Show drops tagged ${word.label}`}
+                          >
+                            {word.label}
+                            <span className={styles.wordCount}>{word.count}</span>
+                          </button>
+                        ) : (
+                          <span className={`${styles.word} ${accent}`}>
+                            {word.label}
+                            <span className={styles.wordCount}>{word.count}</span>
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className={styles.empty}>no words have surfaced yet.</p>
@@ -518,6 +545,13 @@ export const ProfileView = ({
             onDeleteAccount={onDeleteAccount}
             onExport={onExport}
             semanticRemaining={semanticRemaining}
+            pins={pins}
+            onImportBookmarks={onImportBookmarks}
+            onRenameTag={onRenameTag}
+            onDeleteTag={onDeleteTag}
+            onSelectTag={onSelectTag}
+            autoTagRules={autoTagRules}
+            onSaveAutoTagRules={onSaveAutoTagRules}
           />
         </section>
       </main>

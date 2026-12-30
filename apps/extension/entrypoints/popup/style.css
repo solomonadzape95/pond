@@ -582,12 +582,64 @@ button:focus-visible > .icon--play-hover {
   overflow-wrap: anywhere;
 }
 
+.read-later-row {
+  display: flex;
+  align-items: center;
+  margin-top: 13px;
+}
+
+.unread-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--strong);
+  background: transparent;
+  color: var(--muted);
+  padding: 4px 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  white-space: nowrap;
+  transition: border-color var(--line-transition), color var(--line-transition),
+    background var(--line-transition);
+}
+
+.unread-toggle:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.unread-toggle--on {
+  border-color: var(--signal);
+  background: var(--signal);
+  color: var(--bg);
+}
+
+.unread-toggle--on:hover {
+  border-color: var(--signal);
+  color: var(--bg);
+}
+
+.unread-toggle-mark {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.unread-toggle--on .unread-toggle-mark {
+  background: currentColor;
+}
+
 .tags-editor {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 13px;
+  margin-top: 10px;
   min-height: 25px;
 }
 
@@ -1338,6 +1390,28 @@ button:focus-visible > .icon--play-hover {
   border-color: var(--paper-ink);
 }
 
+.rules-field {
+  width: 100%;
+  border: 1px solid var(--strong);
+  outline: 0;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px 9px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  resize: vertical;
+  transition: border-color var(--line-transition);
+}
+
+.rules-field::placeholder {
+  color: var(--faint);
+}
+
+.rules-field:focus {
+  border-color: var(--signal);
+}
+
 .confirm {
   display: flex;
   flex-direction: column;
@@ -1409,6 +1483,7 @@ button:focus-visible > .icon--play-hover {
 .undo-link:focus-visible,
 .mini-button:focus-visible,
 .tag-chip-remove:focus-visible,
+.unread-toggle:focus-visible,
 .note-toggle:focus-visible,
 .note-field:focus-visible,
 .inline-link:focus-visible,

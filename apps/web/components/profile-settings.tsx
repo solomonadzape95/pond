@@ -1,6 +1,6 @@
 "use client";
 
-import type { BoardIdentity, Pond } from "@pinboard/core";
+import type { BoardIdentity, ImportedBookmark, Pin, Pond } from "@pinboard/core";
 import { Loader2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
@@ -18,9 +18,11 @@ import { setAutoSync, useAutoSync } from "@/lib/client/auto-sync";
 import { setSmartSearch, useSmartSearchChoice, useSmartSearchStatus } from "@/lib/client/semantic";
 import { AccountLifecycleSection } from "./account-lifecycle-section";
 import { AppNameField } from "./app-name-field";
+import { AutoTagRulesSection } from "./auto-tag-rules-section";
 import { DevicesSection } from "./devices-section";
 import { GetExtension } from "./get-extension";
-import { Clickon } from "./icon";
+import { ImportExportSection } from "./import-export-section";
+import { TagManagerSection } from "./tag-manager-section";
 import type { ProfileSyncKind, ProfileSyncState } from "./profile-view";
 import styles from "./profile-settings.module.css";
 
@@ -43,6 +45,13 @@ export type ProfileSettingsProps = {
   onDeleteAccount: (() => Promise<void>) | null;
   onExport: () => void;
   semanticRemaining: number;
+  pins?: Pin[];
+  onImportBookmarks?: (bookmarks: ImportedBookmark[]) => Promise<{ added: number; skipped: number }>;
+  onRenameTag?: (fromTag: string, toTag: string) => Promise<number>;
+  onDeleteTag?: (tag: string) => Promise<number>;
+  onSelectTag?: (tag: string) => void;
+  autoTagRules?: string;
+  onSaveAutoTagRules?: (rules: string) => void;
 };
 
 const THEME_SWATCHES: Record<ThemeId, readonly string[]> = {
@@ -88,6 +97,13 @@ export const ProfileSettings = ({
   onDeleteAccount,
   onExport,
   semanticRemaining,
+  pins = [],
+  onImportBookmarks,
+  onRenameTag,
+  onDeleteTag,
+  onSelectTag,
+  autoTagRules = "",
+  onSaveAutoTagRules,
 }: ProfileSettingsProps) => {
   const baseId = useId();
   const theme = useTheme();
@@ -150,6 +166,7 @@ export const ProfileSettings = ({
             ? "wall-status wall-status--ok"
             : "wall-status";
   const statusLabel = statusLabelOf(syncKind, locked, syncState, lastSync);
+  const devicesShown = syncKind === "account" && account !== null;
 
   return (
     <div className={styles.settings}>
@@ -470,11 +487,13 @@ export const ProfileSettings = ({
           </div>
         </dl>
 
+        <ImportExportSection
+          pins={pins}
+          onExportJson={onExport}
+          onImportBookmarks={onImportBookmarks}
+        />
+
         <div className={styles.actions}>
-          <button type="button" className="wall-button" onClick={onExport}>
-            <Clickon name="download" size={13} />
-            export json
-          </button>
           <button
             type="button"
             className="wall-button"
@@ -485,8 +504,6 @@ export const ProfileSettings = ({
           </button>
         </div>
         <p className={styles.note}>
-          Export is a plain copy of this device&apos;s drops. It contains no sync code, recovery
-          code, or encryption keys.{" "}
           {syncKind === "local"
             ? "Deleting it removes every drop for good."
             : "Deleting it only clears this browser. Your synced pond stays safe."}
@@ -508,10 +525,29 @@ export const ProfileSettings = ({
         </Link>
       </section>
 
-      <section className={styles.section} aria-labelledby={`${baseId}-account`}>
+      <section className={styles.section} aria-labelledby={`${baseId}-tags`}>
         <header className={styles.sectionHead}>
           <span className={styles.index} aria-hidden="true">
             04
+          </span>
+          <h2 className={styles.title} id={`${baseId}-tags`}>
+            tags &amp; rules
+          </h2>
+        </header>
+
+        <AutoTagRulesSection rules={autoTagRules} onSaveRules={onSaveAutoTagRules} />
+        <TagManagerSection
+          pins={pins}
+          onRenameTag={onRenameTag}
+          onDeleteTag={onDeleteTag}
+          onSelectTag={onSelectTag}
+        />
+      </section>
+
+      <section className={styles.section} aria-labelledby={`${baseId}-account`}>
+        <header className={styles.sectionHead}>
+          <span className={styles.index} aria-hidden="true">
+            05
           </span>
           <h2 className={styles.title} id={`${baseId}-account`}>
             account
@@ -558,13 +594,13 @@ export const ProfileSettings = ({
         </p>
       </section>
 
-      {syncKind === "account" && account ? (
-        <DevicesSection index="05" headingId={`${baseId}-devices`} />
+      {devicesShown && account ? (
+        <DevicesSection index="06" headingId={`${baseId}-devices`} />
       ) : null}
 
       {account && onExportAccount && onDeleteAccount ? (
         <AccountLifecycleSection
-          index={syncKind === "account" ? "06" : "05"}
+          index={devicesShown ? "07" : "06"}
           headingId={`${baseId}-lifecycle`}
           email={account.email}
           onExportAccount={onExportAccount}

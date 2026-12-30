@@ -6,33 +6,45 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import {
   activePond,
   archivePond,
+  bulkUpdatePins,
+  bundleFromSearch,
+  canonicalizeUrl,
   createPinboardDb,
   createPondStore,
   createSearchIndex,
   deletePondData,
+  deleteTagFromStore,
   deriveEncryptionKey,
   detachPondData,
+  embedPin,
+  EMBEDDING_MODEL,
   emptyRegistry,
   enrichPin,
   enrichPins,
+  isHttpUrl,
   isSyncClientError,
   LEGACY_POND_ID,
   linkPond as linkPondInRegistry,
   makePin,
+  matchAutoTagRules,
   mergeLocalIntoPond,
   removePond,
+  renameTagInStore,
   restoreBoardIdentity,
   searchPins,
   SEMANTIC_MODEL,
   setActivePond,
   syncStore,
   syncStoreWithAuth,
+  touch,
   unarchivePond,
   type BoardIdentity,
+  type ImportedBookmark,
   type LocalPin,
   type Pin,
   type Pond,
   type PondRegistry,
+  type SavedBundle,
 } from "@pinboard/core";
 import { useDocumentTitle } from "@/lib/client/app-name";
 import {
@@ -73,11 +85,19 @@ import { connectExtensionBridge } from "@/lib/client/extension-bridge";
 import { relativeTime } from "@/lib/client/format";
 import { createLocalPond, loadOrNull, writeRegistry } from "@/lib/client/pond-registry";
 import { clearSyncCode, loadSyncCode, saveSyncCode } from "@/lib/client/storage";
+import {
+  removeBundle,
+  saveBundle,
+  setAutoTagRules,
+  useAutoTagRules,
+  useBundles,
+} from "@/lib/client/user-prefs";
 import { AnimatedIcon } from "./animated-icon";
 import { DropCard } from "./drop-card";
 import { DropLinkForm, type DropLinkInput } from "./drop-link-form";
-import { DropSheet } from "./drop-sheet";
+import { DropSheet, type DropSheetUpdate } from "./drop-sheet";
 import { LandingView } from "./landing-view";
+import { PondBrowse, type BulkAction } from "./pond-browse";
 import { PondMarquee } from "./pond-marquee";
 import { PondSearch } from "./pond-search";
 import { ProfileView } from "./profile-view";
@@ -94,6 +114,7 @@ type Flash = {
   id: number;
   kind: "note" | "error";
   text: string;
+  undo?: () => void;
 };
 
 type UpgradeMergeState = {
@@ -163,6 +184,71 @@ type SyncFailure = {
 };
 
 const countText = (count: number): string => `${count} ${count === 1 ? "drop" : "drops"}`;
+
+const normalizeTagList = (tags: readonly string[] | undefined): string[] => {
+  if (!tags) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of tags) {
+    if (typeof raw !== "string") continue;
+    const tag = raw.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!tag || seen.has(tag)) continue;
+    seen.add(tag);
+    result.push(tag);
+  }
+  return result;
+};
+
+const mergeTagLists = (...lists: Array<readonly string[] | undefined>): string[] =>
+  normalizeTagList(lists.flatMap((list) => list ?? []));
+
+const sameTagList = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((tag, index) => tag === b[index]);
+
+/**
+ * Re-enriches an edited pin. A semantic vector is kept only when the text it
+ * was built from did not change; otherwise the hash vector is recomputed.
+ */
+const finalizeEditedPin = (existing: LocalPin, candidate: LocalPin): LocalPin => {
+  const contentUnchanged =
+    candidate.title === existing.title &&
+    (candidate.note ?? "") === (existing.note ?? "") &&
+    sameTagList(normalizeTagList(candidate.tags), normalizeTagList(existing.tags));
+  const enriched = enrichPin({ ...candidate, dirty: 1 });
+  if (
+    contentUnchanged &&
+    existing.embeddingModel === SEMANTIC_MODEL &&
+    existing.embedding &&
+    existing.embedding.length > 0
+  ) {
+    return {
+      ...enriched,
+      embedding: existing.embedding,
+      embeddingModel: SEMANTIC_MODEL,
+      dirty: 1,
+    };
+  }
+  return {
+    ...enriched,
+    embedding: embedPin(enriched),
+    embeddingModel: EMBEDDING_MODEL,
+    dirty: 1,
+  };
+};
+
+const firstHttpUrl = (value: string | null | undefined): string => {
+  if (!value) return "";
+  const match = value.match(/https?:\/\/[^\s<>"']+/i);
+  if (!match) return "";
+  const candidate = match[0].replace(/[),.;:!?\]}]+$/g, "");
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") return candidate;
+  } catch {
+    // Malformed links leave the form empty for the user to paste one.
+  }
+  return "";
+};
 
 const isAccountPond = (pond: Pond | null | undefined): pond is AccountPondEntry =>
   Boolean(
@@ -323,8 +409,11 @@ export const PinboardApp = () => {
   const [query, setQuery] = useState("");
   const [activePinId, setActivePinId] = useState<string | null>(null);
   const [dropOpen, setDropOpen] = useState(false);
+  const [dropInitial, setDropInitial] = useState({ url: "", title: "", note: "" });
   const [mergeState, setMergeState] = useState<MergeState | null>(null);
   const autoSync = useAutoSync();
+  const autoTagRules = useAutoTagRules();
+  const bundles = useBundles();
   // True when the user pressed sync; overrides "sync automatically: off".
   const explicitSyncRef = useRef(false);
   // Resolves a pending link/merge without a dialog (one pond per person).
@@ -382,9 +471,24 @@ export const PinboardApp = () => {
     setRegistry(next);
   }, []);
 
-  const showFlash = useCallback((text: string, kind: Flash["kind"] = "note") => {
-    setFlash({ id: Date.now(), kind, text });
-  }, []);
+  const showFlash = useCallback(
+    (text: string, kind: Flash["kind"] = "note", undo?: () => void) => {
+      setFlash({ id: Date.now(), kind, text, ...(undo ? { undo } : {}) });
+    },
+    [],
+  );
+
+  const openDropForm = useCallback(
+    (initial?: Partial<{ url: string; title: string; note: string }>) => {
+      setDropInitial({
+        url: initial?.url ?? "",
+        title: initial?.title ?? "",
+        note: initial?.note ?? "",
+      });
+      setDropOpen(true);
+    },
+    [],
+  );
 
   const resetPanels = useCallback(() => {
     setQuery("");
@@ -443,6 +547,46 @@ export const PinboardApp = () => {
       cancelled = true;
     };
   }, []);
+
+  // PWA share target: a shared link arrives as query params. Prefill the drop
+  // form once on mount, then strip the share params from the address bar.
+  const shareHandledRef = useRef(false);
+  useEffect(() => {
+    if (shareHandledRef.current) return;
+    shareHandledRef.current = true;
+
+    const params = new URLSearchParams(window.location.search);
+    const initialQuery = (params.get("q") ?? "").trim();
+    const hasShare =
+      params.has("share_url") || params.has("share_title") || params.has("share_text");
+    if (!hasShare && !initialQuery) return;
+
+    if (initialQuery) {
+      queueMicrotask(() => setQuery(initialQuery));
+      params.delete("q");
+    }
+
+    if (hasShare) {
+      const shareUrl = params.get("share_url");
+      const shareTitle = (params.get("share_title") ?? "").trim();
+      const shareText = (params.get("share_text") ?? "").trim();
+      const url = firstHttpUrl(shareUrl) || firstHttpUrl(shareText);
+      const note = shareText && shareText !== url ? shareText : "";
+      if (url || shareTitle || shareText) {
+        queueMicrotask(() => {
+          openDropForm({ url, title: shareTitle, note });
+        });
+      }
+      for (const key of ["share_url", "share_title", "share_text"]) params.delete(key);
+    }
+
+    const search = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`,
+    );
+  }, [openDropForm]);
 
   // -------------------------------------------------------------------------
   // Legacy sync-code identity
@@ -1489,11 +1633,16 @@ export const PinboardApp = () => {
       // Synced ponds use the server board id for stable cross-device ids.
       // Local ponds use their device-scoped pond id.
       const idScope = active.link.mode === "synced" ? active.link.boardId : active.id;
+      const manualTags = normalizeTagList(input.tags);
+      const autoTags = matchAutoTagRules(autoTagRules, input.url);
+      const mergedInputTags = mergeTagLists(manualTags, autoTags);
       const draft = await makePin(
         {
           url: input.url,
           title: input.title ?? "",
           note: input.note,
+          ...(mergedInputTags.length ? { tags: mergedInputTags } : {}),
+          ...(input.unread ? { unread: true } : {}),
         },
         idScope,
       );
@@ -1502,17 +1651,36 @@ export const PinboardApp = () => {
       if (existing) {
         const title = input.title?.trim();
         const note = input.note?.trim();
-        if (!title && !note) {
+        const nextTitle = title ? title.slice(0, 300) : existing.title;
+        const nextNote = note ? note.slice(0, 1000) : existing.note;
+        const nextTags = mergeTagLists(existing.tags, mergedInputTags);
+        const nextUnread = input.unread ? true : existing.unread;
+        const titleChanged = nextTitle !== existing.title;
+        const noteChanged = (nextNote ?? "") !== (existing.note ?? "");
+        const tagsChanged = !sameTagList(nextTags, normalizeTagList(existing.tags));
+        const unreadChanged = nextUnread !== existing.unread;
+
+        if (!titleChanged && !noteChanged && !tagsChanged && !unreadChanged) {
           showFlash("already saved.");
           return;
         }
 
-        const next = enrichPin({
-          ...existing,
-          ...(title ? { title: title.slice(0, 300) } : {}),
-          ...(note ? { note: note.slice(0, 1000) } : {}),
-          dirty: 1,
-        });
+        const candidate: LocalPin = { ...existing };
+        if (titleChanged) candidate.title = nextTitle;
+        if (noteChanged) {
+          if (nextNote) candidate.note = nextNote;
+          else delete candidate.note;
+        }
+        if (tagsChanged) candidate.tags = nextTags;
+        if (unreadChanged) candidate.unread = nextUnread;
+
+        const next =
+          titleChanged || noteChanged || tagsChanged
+            ? {
+                ...finalizeEditedPin(existing, candidate),
+                ...(unreadChanged ? { unread: nextUnread } : {}),
+              }
+            : { ...candidate, dirty: 1 as const, updatedAt: touch(existing) };
         await store.put(next);
         showFlash("updated the drop you already had.");
       } else {
@@ -1522,8 +1690,256 @@ export const PinboardApp = () => {
 
       if (active.link.mode === "synced" && autoSync) void manualSync();
     },
+    [active, autoSync, autoTagRules, manualSync, showFlash, store],
+  );
+
+  const handleUpdatePin = useCallback(
+    async (id: string, changes: DropSheetUpdate): Promise<void> => {
+      if (!store) return;
+      try {
+        const existing = await store.get(id);
+        if (!existing || existing.deleted) return;
+        const candidate: LocalPin = {
+          ...existing,
+          title: changes.title.trim().slice(0, 300),
+          tags: normalizeTagList(changes.tags),
+        };
+        const note = changes.note.trim().slice(0, 1000);
+        if (note) candidate.note = note;
+        else delete candidate.note;
+
+        await store.put(finalizeEditedPin(existing, candidate));
+        showFlash("updated drop.");
+        if (active?.link.mode === "synced" && autoSync) void manualSync();
+      } catch {
+        showFlash("could not update that drop.", "error");
+      }
+    },
     [active, autoSync, manualSync, showFlash, store],
   );
+
+  const restoreDeletedPin = useCallback(
+    async (pin: Pin): Promise<void> => {
+      if (!store) return;
+      try {
+        await store.put({
+          ...pin,
+          deleted: false,
+          dirty: 1,
+          updatedAt: touch(pin),
+        });
+        showFlash("restored drop.");
+        if (active?.link.mode === "synced" && autoSync) void manualSync();
+      } catch {
+        showFlash("could not restore that drop.", "error");
+      }
+    },
+    [active, autoSync, manualSync, showFlash, store],
+  );
+
+  const handleDeletePin = useCallback(
+    async (pin: Pin): Promise<void> => {
+      if (!store) return;
+      try {
+        await store.remove(pin.id);
+        setActivePinId((current) => (current === pin.id ? null : current));
+        if (active?.link.mode === "synced" && autoSync) void manualSync();
+        showFlash("removed drop.", "note", () => {
+          void restoreDeletedPin(pin);
+        });
+      } catch {
+        showFlash("could not remove that drop.", "error");
+      }
+    },
+    [active, autoSync, manualSync, restoreDeletedPin, showFlash, store],
+  );
+
+  const patchPin = useCallback(
+    async (pin: Pin, updater: (current: LocalPin) => LocalPin): Promise<void> => {
+      if (!store) return;
+      try {
+        const current = (await store.get(pin.id)) ?? (pin as LocalPin);
+        if (current.deleted) return;
+        await store.put({
+          ...updater(current),
+          dirty: 1,
+          updatedAt: touch(current),
+        });
+        if (active?.link.mode === "synced" && autoSync) void manualSync();
+      } catch {
+        showFlash("could not update that drop.", "error");
+      }
+    },
+    [active, autoSync, manualSync, showFlash, store],
+  );
+
+  const handleToggleUnread = useCallback(
+    (pin: Pin) => patchPin(pin, (current) => ({ ...current, unread: !current.unread })),
+    [patchPin],
+  );
+
+  const handleToggleArchive = useCallback(
+    (pin: Pin) => patchPin(pin, (current) => ({ ...current, archived: !current.archived })),
+    [patchPin],
+  );
+
+  const handleSelectTag = useCallback(
+    (tag: string) => {
+      const normalized = tag.trim().toLowerCase();
+      if (!normalized) return;
+      const token = /\s/.test(normalized) ? `#"${normalized}"` : `#${normalized}`;
+      setActivePinId(null);
+      setQuery(token);
+      go("home");
+      window.scrollTo({ top: 0 });
+    },
+    [go],
+  );
+
+  const handleImportBookmarks = useCallback(
+    async (bookmarks: ImportedBookmark[]): Promise<{ added: number; skipped: number }> => {
+      if (!active || !store) throw new Error("No pond is open.");
+      const idScope = active.link.mode === "synced" ? active.link.boardId : active.id;
+      const existing = await store.all();
+      const existingUrls = new Set(
+        existing.filter((pin) => !pin.deleted).map((pin) => pin.urlCanonical),
+      );
+      const queued = new Set<string>();
+      const fresh: LocalPin[] = [];
+      let skipped = 0;
+
+      for (const item of bookmarks) {
+        if (!isHttpUrl(item.url)) {
+          skipped += 1;
+          continue;
+        }
+        const canonical = canonicalizeUrl(item.url);
+        if (existingUrls.has(canonical) || queued.has(canonical)) {
+          skipped += 1;
+          continue;
+        }
+        queued.add(canonical);
+        const ruleTags = matchAutoTagRules(autoTagRules, item.url);
+        const tags = mergeTagLists(item.tags, ruleTags);
+        const draft = await makePin(
+          {
+            url: item.url,
+            title: item.title,
+            description: item.description,
+            note: item.note,
+            selection: item.selection,
+            image: item.image,
+            favicon: item.favicon,
+            tags,
+            unread: item.unread,
+            archived: item.archived,
+            createdAt: item.createdAt,
+          },
+          idScope,
+        );
+        fresh.push(enrichPin(draft));
+      }
+
+      if (fresh.length) {
+        await store.bulkPut(fresh);
+        if (active.link.mode === "synced" && autoSync) void manualSync();
+      }
+      return { added: fresh.length, skipped };
+    },
+    [active, autoSync, autoTagRules, manualSync, store],
+  );
+
+  const handleRenameTag = useCallback(
+    async (fromTag: string, toTag: string): Promise<number> => {
+      if (!store) return 0;
+      const updated = await renameTagInStore(store, fromTag, toTag);
+      if (updated && active?.link.mode === "synced" && autoSync) void manualSync();
+      return updated;
+    },
+    [active, autoSync, manualSync, store],
+  );
+
+  const handleDeleteTag = useCallback(
+    async (tag: string): Promise<number> => {
+      if (!store) return 0;
+      const updated = await deleteTagFromStore(store, tag);
+      if (updated && active?.link.mode === "synced" && autoSync) void manualSync();
+      return updated;
+    },
+    [active, autoSync, manualSync, store],
+  );
+
+  const handleSaveAutoTagRules = useCallback((rules: string) => {
+    setAutoTagRules(rules);
+  }, []);
+
+  const handleBulkAction = useCallback(
+    async (ids: string[], action: BulkAction): Promise<void> => {
+      if (!store || !ids.length) return;
+      try {
+        if (action.kind === "delete") {
+          for (const id of ids) await store.remove(id);
+          setActivePinId((current) => (current && ids.includes(current) ? null : current));
+          showFlash(`removed ${countText(ids.length)}.`);
+        } else if (action.kind === "addTags") {
+          const tags = normalizeTagList(action.tags);
+          if (!tags.length) return;
+          const count = await bulkUpdatePins(store, ids, (pin) => ({
+            ...pin,
+            tags: mergeTagLists(pin.tags, tags),
+          }));
+          showFlash(count ? `added tags to ${countText(count)}.` : "nothing changed.");
+        } else {
+          let apply: ((pin: LocalPin) => LocalPin) | null = null;
+          if (action.kind === "markRead") apply = (pin) => ({ ...pin, unread: false });
+          else if (action.kind === "markUnread") apply = (pin) => ({ ...pin, unread: true });
+          else if (action.kind === "archive") apply = (pin) => ({ ...pin, archived: true });
+          else if (action.kind === "unarchive") apply = (pin) => ({ ...pin, archived: false });
+          if (!apply) return;
+          const count = await bulkUpdatePins(store, ids, apply);
+          const verb =
+            action.kind === "markRead"
+              ? "marked read"
+              : action.kind === "markUnread"
+                ? "marked unread"
+                : action.kind === "archive"
+                  ? "archived"
+                  : "unarchived";
+          showFlash(count ? `${verb} ${countText(count)}.` : "nothing changed.");
+        }
+        if (active?.link.mode === "synced" && autoSync) void manualSync();
+      } catch {
+        showFlash("could not update those drops.", "error");
+      }
+    },
+    [active, autoSync, manualSync, showFlash, store],
+  );
+
+  const handleSaveBundle = useCallback(
+    (bundle: SavedBundle) => {
+      saveBundle(bundle);
+      showFlash(`saved bundle "${bundle.name}".`);
+    },
+    [showFlash],
+  );
+
+  const handleDeleteBundle = useCallback(
+    (id: string) => {
+      const target = bundles.find((bundle) => bundle.id === id);
+      removeBundle(id);
+      showFlash(target ? `removed bundle "${target.name}".` : "removed bundle.");
+    },
+    [bundles, showFlash],
+  );
+
+  const handleSaveSearchBundle = useCallback(() => {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    const name = trimmed.length > 60 ? `${trimmed.slice(0, 57)}…` : trimmed;
+    const bundle = bundleFromSearch(name, trimmed, bundles);
+    saveBundle(bundle);
+    showFlash(`saved bundle "${bundle.name}".`);
+  }, [bundles, query, showFlash]);
 
   // -------------------------------------------------------------------------
   // Sign out
@@ -1954,6 +2370,10 @@ export const PinboardApp = () => {
         open={dropOpen}
         onClose={() => setDropOpen(false)}
         onSubmit={handleDropLink}
+        initialUrl={dropInitial.url}
+        initialTitle={dropInitial.title}
+        initialNote={dropInitial.note}
+        autoTagRules={autoTagRules}
       />
 
 
@@ -2016,7 +2436,20 @@ export const PinboardApp = () => {
           }`}
           role={flash.kind === "error" ? "alert" : "status"}
         >
-          {flash.text}
+          <span>{flash.text}</span>
+          {flash.undo ? (
+            <button
+              type="button"
+              className="wall-button wall-button--quiet"
+              onClick={() => {
+                const undo = flash.undo;
+                setFlash(null);
+                undo?.();
+              }}
+            >
+              undo
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -2136,6 +2569,12 @@ export const PinboardApp = () => {
           semanticRemaining={semanticRemaining}
           onSignOut={session ? signOut : null}
           onOpenPin={openPinFromProfile}
+          onSelectTag={handleSelectTag}
+          onImportBookmarks={handleImportBookmarks}
+          onRenameTag={handleRenameTag}
+          onDeleteTag={handleDeleteTag}
+          autoTagRules={autoTagRules}
+          onSaveAutoTagRules={handleSaveAutoTagRules}
         />
         {toasts}
         {overlays}
@@ -2160,7 +2599,7 @@ export const PinboardApp = () => {
 
         <button
           type="button"
-          onClick={() => setDropOpen(true)}
+          onClick={() => openDropForm()}
           aria-label="Save a link"
           title="Drop a link"
         >
@@ -2203,8 +2642,23 @@ export const PinboardApp = () => {
 
       {searching ? (
         <section className="pond-results" id="pond-results" aria-label="Search results">
-          <p className="pond-results__count wall-mono" aria-live="polite">
-            {countText(filtered.length)}
+          <div className={styles.resultsBar}>
+            <p
+              className={`${styles.resultsCount} pond-results__count wall-mono`}
+              aria-live="polite"
+            >
+              {countText(filtered.length)}
+            </p>
+            <button
+              type="button"
+              className="wall-button wall-button--quiet"
+              onClick={handleSaveSearchBundle}
+            >
+              save as bundle
+            </button>
+          </div>
+          <p className={styles.searchSyntax}>
+            supports #tag, -tag, site:, &quot;phrase&quot;, is:unread, is:archived
           </p>
 
           {filtered.length ? (
@@ -2218,7 +2672,18 @@ export const PinboardApp = () => {
           )}
         </section>
       ) : (
-        <PondMarquee pins={visible} onOpen={openPin} />
+        <>
+          <PondMarquee pins={visible} onOpen={openPin} />
+          <PondBrowse
+            pins={visible}
+            bundles={bundles}
+            query={query}
+            onOpenPin={openPin}
+            onBulkAction={handleBulkAction}
+            onSaveBundle={handleSaveBundle}
+            onDeleteBundle={handleDeleteBundle}
+          />
+        </>
       )}
 
       <DropSheet
@@ -2226,6 +2691,11 @@ export const PinboardApp = () => {
         pins={visible}
         onClose={() => setActivePinId(null)}
         onSelect={openPin}
+        onSelectTag={handleSelectTag}
+        onToggleUnread={handleToggleUnread}
+        onToggleArchive={handleToggleArchive}
+        onUpdate={handleUpdatePin}
+        onDelete={handleDeletePin}
       />
 
       {overlays}

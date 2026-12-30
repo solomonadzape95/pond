@@ -1,0 +1,260 @@
+.root {
+  margin-top: 22px;
+  border-top: 1px solid var(--wall-line);
+  padding-top: 18px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+  min-width: 0;
+  flex: 1;
+}
+
+.controls .search {
+  width: min(240px, 100%);
+  padding: 8px 0;
+  font-size: 14px;
+}
+
+.controls .select {
+  width: auto;
+  min-width: 130px;
+  border-bottom: 1px solid var(--wall-line-strong);
+  background: transparent;
+  color: var(--wall-ink);
+  padding: 8px 20px 8px 0;
+  font-family: var(--wall-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  appearance: none;
+  cursor: pointer;
+}
+
+.controls .select:focus {
+  border-color: var(--wall-signal);
+}
+
+.meta {
+  flex: none;
+  padding-bottom: 8px;
+  color: var(--wall-muted);
+  font-family: var(--wall-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.status {
+  margin: 12px 0 0;
+  font-family: var(--wall-mono);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.statusOk {
+  color: var(--wall-mint);
+}
+
+.statusError {
+  color: var(--wall-rose);
+}
+
+.empty {
+  margin: 14px 0 0;
+  color: var(--wall-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.list {
+  margin: 14px 0 0;
+  border-top: 1px solid var(--wall-line);
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--wall-line);
+  padding: 9px 0;
+}
+
+.tagCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.tagName,
+.tagLink {
+  color: var(--wall-ink);
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.tagLink {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color var(--wall-line-transition),
+    color var(--wall-line-transition);
+}
+
+.tagLink:hover {
+  border-bottom-color: var(--wall-signal);
+  color: var(--wall-signal);
+}
+
+.tagLink:focus-visible {
+  outline: 1px solid var(--wall-signal);
+  outline-offset: 3px;
+}
+
+.count {
+  color: var(--wall-muted);
+  font-family: var(--wall-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.rowActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.actionButton {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--wall-line-strong);
+  background: transparent;
+  color: var(--wall-muted);
+  padding: 2px 0;
+  font-family: var(--wall-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color var(--wall-line-transition),
+    color var(--wall-line-transition);
+}
+
+.actionButton:hover {
+  border-color: var(--wall-ink);
+  color: var(--wall-ink);
+}
+
+.actionDanger:hover {
+  border-color: var(--wall-oxblood);
+  color: var(--wall-oxblood);
+}
+
+.actionButton:focus-visible {
+  outline: 1px solid var(--wall-signal);
+  outline-offset: 3px;
+}
+
+.renameForm,
+.confirmRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  width: 100%;
+}
+
+.renameMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: min(220px, 100%);
+}
+
+.renameForm .renameInput {
+  width: 100%;
+  max-width: 320px;
+  padding: 6px 0;
+  font-family: var(--wall-mono);
+  font-size: 13px;
+}
+
+.mergeHint {
+  color: var(--wall-faint);
+  font-family: var(--wall-mono);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.mergeWarn {
+  color: var(--wall-amber);
+}
+
+.confirmText {
+  min-width: 0;
+  color: var(--wall-ink);
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.rowActions .smallButton {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 10px;
+}
+
+.showAll {
+  margin-top: 10px;
+}
+
+@media (max-width: 560px) {
+  .row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .rowActions {
+    flex-wrap: wrap;
+  }
+
+  .confirmRow,
+  .renameForm {
+    align-items: flex-start;
+  }
+
+  .renameForm .renameInput {
+    max-width: none;
+  }
+}

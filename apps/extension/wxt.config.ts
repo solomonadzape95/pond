@@ -18,6 +18,9 @@ export default defineConfig({
     action: {
       default_title: "drop into the pond",
     },
+    omnibox: {
+      keyword: "pd",
+    },
     commands: {
       "save-page": {
         suggested_key: {

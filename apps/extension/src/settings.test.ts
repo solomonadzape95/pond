@@ -87,6 +87,7 @@ describe("getSettings", () => {
     expect(first.webUrl).toBe(DEFAULT_SETTINGS.webUrl);
     expect(first.localPondId).toMatch(/^local:[0-9a-f-]{36}$/);
     expect(first.syncCode).toBe("");
+    expect(first.autoTagRules).toBe("");
     expect(first.account).toBeNull();
 
     const second = await getSettings();
@@ -106,6 +107,7 @@ describe("getSettings", () => {
     expect(settings.webUrl).toBe("https://pond.example.com");
     expect(settings.syncCode).toBe("pinboard://board-1234.syncsecret-1234567890");
     expect(settings.localPondId).toMatch(/^local:/);
+    expect(settings.autoTagRules).toBe("");
     expect(settings.account).toBeNull();
   });
 
@@ -125,16 +127,20 @@ describe("updateSettings and saveSettings", () => {
     const next = await updateSettings({
       webUrl: "https://pond.example.com",
       syncCode: "pinboard://board-1234.syncsecret-1234567890",
+      autoTagRules: 'youtube.com video\ngithub.com "open source"',
     });
     expect(next.localPondId).toBe(initial.localPondId);
     expect(next.webUrl).toBe("https://pond.example.com");
     expect(next.syncCode).toBe("pinboard://board-1234.syncsecret-1234567890");
+    expect(next.autoTagRules).toBe('youtube.com video\ngithub.com "open source"');
 
     const reread = await getSettings();
     expect(reread).toEqual(next);
+    expect(reread.autoTagRules).toBe('youtube.com video\ngithub.com "open source"');
 
-    await saveSettings({ ...next, syncCode: "" });
+    await saveSettings({ ...next, syncCode: "", autoTagRules: "" });
     expect((await getSettings()).syncCode).toBe("");
+    expect((await getSettings()).autoTagRules).toBe("");
   });
 
   it("derives account and legacy pond ids", () => {

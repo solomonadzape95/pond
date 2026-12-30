@@ -237,6 +237,13 @@
   border-bottom: 1px solid var(--wall-line, #1f2426);
 }
 
+.heading {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+}
+
 .title {
   max-width: 100%;
   margin: 0;
@@ -248,6 +255,33 @@
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
   text-wrap: balance;
+}
+
+.domain {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  border-bottom: 1px solid var(--wall-line, #1f2426);
+  color: var(--wall-muted, #7b8487);
+  font-family: var(--wall-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    border-color 120ms linear,
+    color 120ms linear;
+}
+
+.domain:hover {
+  border-color: var(--wall-signal, #6f8cff);
+  color: var(--wall-signal, #6f8cff);
+}
+
+.domain:focus-visible {
+  outline: 1px solid var(--wall-ink, #e8eaeb);
+  outline-offset: 3px;
 }
 
 .meta {
@@ -298,8 +332,125 @@
   line-height: 1;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  margin-top: 6px;
+  padding-bottom: 2px;
+}
+
+.action {
+  min-height: 30px;
+  padding: 4px 0;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.actionDanger,
+.actionDanger:hover {
+  color: var(--wall-oxblood, #c04a45);
+}
+
+.actionDanger:focus-visible {
+  outline-color: var(--wall-oxblood, #c04a45);
+}
+
+.description {
+  max-width: 72ch;
+  margin: 16px 0 0;
+  color: var(--wall-muted, #7b8487);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  border: 1px solid var(--wall-line-strong, #2c3335);
+  background: var(--wall-raised, #141718);
+  padding: 14px;
+}
+
+.editForm .eyebrow {
+  margin-bottom: 2px;
+}
+
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.label {
+  margin-bottom: 2px;
+  color: var(--wall-muted, #7b8487);
+  font-family: var(--wall-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.editForm input,
+.editForm textarea {
+  font-size: 14px;
+  padding: 8px 0;
+}
+
+.editHint {
+  margin: 5px 0 0;
+  color: var(--wall-faint, #4d5558);
+  font-family: var(--wall-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.editActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.editActions button {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
 .section {
   margin-top: 22px;
+}
+
+.quote {
+  margin: 0;
+  border-left: 2px solid var(--wall-amber, #e0a33e);
+  background: color-mix(in srgb, var(--wall-amber, #e0a33e) 6%, transparent);
+  color: var(--wall-ink, #e8eaeb);
+  padding: 10px 14px;
+  font-family: var(--wall-sans, system-ui, -apple-system, sans-serif);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.note {
+  margin: 0;
+  border-left: 2px solid var(--wall-rose, #df8a9b);
+  color: var(--wall-ink, #e8eaeb);
+  padding: 2px 0 2px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .eyebrow {
@@ -331,6 +482,7 @@
 .chip {
   display: inline-flex;
   align-items: center;
+  margin: 0;
   padding: 5px 9px;
   border: 1px solid var(--wall-line-strong, #2c3335);
   border-color: color-mix(in srgb, var(--chip, #6f8cff) 42%, var(--wall-line, #1f2426));
@@ -343,6 +495,84 @@
   line-height: 1.4;
   text-transform: lowercase;
   white-space: nowrap;
+  appearance: none;
+  cursor: pointer;
+  transition:
+    background 120ms linear,
+    border-color 120ms linear,
+    color 120ms linear;
+}
+
+.chip:hover {
+  border-color: var(--chip, #6f8cff);
+  background: color-mix(in srgb, var(--chip, #6f8cff) 18%, transparent);
+  color: var(--wall-ink, #e8eaeb);
+}
+
+.chip:focus-visible {
+  outline: 1px solid var(--chip, var(--wall-signal, #6f8cff));
+  outline-offset: 2px;
+}
+
+.reader {
+  border: 1px solid var(--wall-line, #1f2426);
+  background: var(--wall-raised, #141718);
+}
+
+.readerSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.readerSummary::-webkit-details-marker {
+  display: none;
+}
+
+.readerSummary .eyebrow {
+  margin: 0;
+}
+
+.readerSummary::after {
+  content: "+";
+  color: var(--wall-muted, #7b8487);
+  font-family: var(--wall-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.reader[open] .readerSummary::after {
+  content: "−";
+  color: var(--wall-signal, #6f8cff);
+}
+
+.readerSummary:hover .eyebrow {
+  color: var(--wall-ink, #e8eaeb);
+}
+
+.readerSummary:focus-visible {
+  outline: 1px solid var(--wall-signal, #6f8cff);
+  outline-offset: -1px;
+}
+
+.readerBody {
+  max-height: 46vh;
+  margin: 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--wall-line, #1f2426);
+  color: var(--wall-ink, #e8eaeb);
+  padding: 14px 13px;
+  font-family: var(--wall-sans, system-ui, -apple-system, sans-serif);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  scrollbar-color: var(--wall-line-strong, #2c3335) transparent;
+  scrollbar-width: thin;
 }
 
 .relatedGrid {
@@ -423,7 +653,9 @@
   }
 
   .close,
-  .open {
+  .open,
+  .domain,
+  .chip {
     transition: none;
   }
 }

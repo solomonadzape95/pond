@@ -18,7 +18,7 @@ import {
   updatePinDetails,
 } from "@/src/pond-queries";
 import { IMPORT_PROGRESS_KEY, IMPORT_RUNNING_KEY, LAST_IMPORT_KEY, SYNC_STATE_KEY } from "@/src/messages";
-import { getSettings } from "@/src/settings";
+import { getSettings, updateSettings } from "@/src/settings";
 import { db, resolveTarget } from "@/src/store";
 
 let kv: Map<string, unknown>;
@@ -125,7 +125,13 @@ describe("toPinSummary", () => {
       description: "A short description",
       tags: ["design"],
     });
-    const summary = toPinSummary({ ...pin, image: "https://example.com/i.png", note: "n", selection: "s" });
+    const summary = toPinSummary({
+      ...pin,
+      image: "https://example.com/i.png",
+      note: "n",
+      selection: "s",
+      unread: true,
+    });
     expect(summary).toMatchObject({
       id: pin.id,
       url: pin.url,
@@ -136,6 +142,7 @@ describe("toPinSummary", () => {
       image: "https://example.com/i.png",
       note: "n",
       selection: "s",
+      unread: true,
       tags: ["design"],
       createdAt: pin.createdAt,
       updatedAt: pin.updatedAt,
@@ -275,16 +282,19 @@ describe("updatePinDetails", () => {
       id: pin.id,
       note: "  new note  ",
       tags: ["Design", "design", "Research"],
+      unread: true,
     });
 
     expect(result.ok).toBe(true);
     expect(result.pin?.note).toBe("new note");
     expect(result.pin?.tags).toEqual(["design", "research"]);
+    expect(result.pin?.unread).toBe(true);
     expect(result.pin?.updatedAt).toBeGreaterThan(beforeUpdatedAt);
     const stored = await target.store.get(pin.id);
     expect(stored?.dirty).toBe(1);
     expect(stored?.note).toBe("new note");
     expect(stored?.tags).toEqual(["design", "research"]);
+    expect(stored?.unread).toBe(true);
     expect(stored?.embedding?.length).toBeGreaterThan(0);
     expect(stored?.embedding).not.toEqual(beforeEmbedding);
     expect(kv.get(BRIDGE_TICK_KEY)).toEqual(expect.any(Number));
@@ -296,6 +306,11 @@ describe("updatePinDetails", () => {
     expect(noteOnly.ok).toBe(true);
     expect(noteOnly.pin?.note).toBe("only note");
     expect(noteOnly.pin?.tags).toEqual(["design", "research"]);
+    expect(noteOnly.pin?.unread).toBe(true);
+
+    const read = await updatePinDetails({ id: pin.id, unread: false });
+    expect(read.ok).toBe(true);
+    expect(read.pin?.unread).toBe(false);
 
     const missing = await updatePinDetails({ id: "nope", note: "x" });
     expect(missing.ok).toBe(false);
@@ -412,5 +427,26 @@ describe("getPopupInit", () => {
     expect(init.lastImport).toBeNull();
     expect(init.importRunning).toBe(false);
     expect(init.importProgress).toBeNull();
+  });
+
+  it("prepends auto-tag rule tags to suggested tags and dedupes them", async () => {
+    await updateSettings({
+      autoTagRules: 'portfolio.example portfolio "web design" custom',
+    });
+    tabs.set(9, {
+      id: 9,
+      url: "https://portfolio.example/dark-typography",
+      title: "Dark Typography Portfolio",
+    });
+
+    const init = await getPopupInit({ tabId: 9 });
+
+    expect(init.suggestedTags.slice(0, 3)).toEqual([
+      "portfolio",
+      "web design",
+      "custom",
+    ]);
+    expect(init.suggestedTags.filter((tag) => tag === "portfolio")).toHaveLength(1);
+    expect(init.suggestedTags).toContain("typography");
   });
 });

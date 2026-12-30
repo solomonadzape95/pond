@@ -69,6 +69,7 @@ const baseSettings = (overrides: Partial<ExtensionSettings> = {}): ExtensionSett
   webUrl: "https://pond.test",
   syncCode: "",
   localPondId: "local:test",
+  autoTagRules: "",
   account: null,
   ...overrides,
 });

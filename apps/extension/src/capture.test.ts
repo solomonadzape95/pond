@@ -224,6 +224,50 @@ describe("captureActiveTab", () => {
     expect(cleared.pin?.tags).toEqual([]);
   });
 
+  it("saves readerText, unread, rule tags, and preserves the raw url fragment", async () => {
+    const url = "https://example.com/reader#install-steps";
+    addTab(14, url);
+    nextPage = page(url, { readerText: "A clean reader body from the page." });
+    await updateSettings({
+      autoTagRules: 'example.com reading "dark mode"',
+    });
+
+    const created = await captureActiveTab(undefined, 14, { unread: true });
+    expect(created.ok).toBe(true);
+    expect(created.updated).toBe(false);
+    expect(created.pin?.url).toBe(url);
+    expect(created.pin?.urlCanonical).toBe("https://example.com/reader");
+    expect(created.pin?.readerText).toBe("A clean reader body from the page.");
+    expect(created.pin?.unread).toBe(true);
+    expect(created.pin?.tags.slice(0, 2)).toEqual(["reading", "dark mode"]);
+    expect(created.pin?.tags.filter((tag) => tag === "dark mode")).toHaveLength(1);
+    expect(created.pin?.tags).toContain("typography");
+
+    nextPage = page(url, {
+      readerText: "A clean reader body from the page.",
+      selection: "",
+    });
+    const updated = await captureActiveTab(undefined, 14, { unread: false });
+    expect(updated.ok).toBe(true);
+    expect(updated.updated).toBe(true);
+    expect(updated.pin?.id).toBe(created.pin?.id);
+    expect(updated.pin?.unread).toBe(false);
+    expect(updated.pin?.tags.slice(0, 2)).toEqual(["reading", "dark mode"]);
+  });
+
+  it("merges rule tags with explicit user tags and dedupes them", async () => {
+    const url = "https://example.org/guide";
+    addTab(15, url);
+    nextPage = page(url);
+    await updateSettings({ autoTagRules: "example.org guide auto" });
+
+    const result = await captureActiveTab(undefined, 15, {
+      tags: ["  Design ", "Auto", "guide"],
+    });
+    expect(result.ok).toBe(true);
+    expect(result.pin?.tags).toEqual(["guide", "auto", "design"]);
+  });
+
   it("returns related pins for saved pages", async () => {
     const urlA = "https://example.com/dark-design";
     const urlB = "https://example.com/dark-portfolio";
@@ -267,6 +311,7 @@ describe("captureLink", () => {
       note: "read later",
       tags: ["Design"],
       selection: "quoted line",
+      unread: true,
     });
     expect(created.ok).toBe(true);
     expect(created.updated).toBe(false);
@@ -276,15 +321,17 @@ describe("captureLink", () => {
     expect(created.pin?.title).toBe("A linked post");
     expect(created.pin?.note).toBe("read later");
     expect(created.pin?.selection).toBe("quoted line");
+    expect(created.pin?.unread).toBe(true);
     expect(created.pin?.tags).toEqual(["design"]);
     expect(kv.get(BRIDGE_TICK_KEY)).toEqual(expect.any(Number));
 
-    const again = await captureLink({ url, tags: ["Research"] });
+    const again = await captureLink({ url, tags: ["Research"], unread: false });
     expect(again.ok).toBe(true);
     expect(again.updated).toBe(true);
     expect(again.pin?.id).toBe(created.pin?.id);
     expect(again.pin?.title).toBe("A linked post");
     expect(again.pin?.note).toBe("read later");
+    expect(again.pin?.unread).toBe(false);
     expect(again.pin?.tags).toEqual(["research"]);
   });
 });
