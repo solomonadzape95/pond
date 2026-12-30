@@ -7,14 +7,14 @@
 }
 
 :root {
-  --wall-bg: #08090a;
-  --wall-surface: #0e1011;
-  --wall-raised: #141718;
-  --wall-line: #1f2426;
-  --wall-line-strong: #2c3335;
-  --wall-ink: #e8eaeb;
-  --wall-muted: #7b8487;
-  --wall-faint: #4d5558;
+  --wall-bg: #0d0d0d;
+  --wall-surface: #141414;
+  --wall-raised: #1b1b1b;
+  --wall-line: #272727;
+  --wall-line-strong: #4d4d4d;
+  --wall-ink: #ffffff;
+  --wall-muted: #8f8f8f;
+  --wall-faint: #6b6b6b;
   --wall-paper: #e4dbc9;
   --wall-paper-raised: #ded4c0;
   --wall-paper-ink: #1b1815;
@@ -22,49 +22,54 @@
   --wall-paper-line: rgba(27, 24, 21, 0.16);
   --wall-amber: #e0a33e;
   --wall-oxblood: #c04a45;
-  --wall-signal: #6f8cff;
+  --wall-signal: #6c35f5;
+  --wall-signal-soft: #968dfa;
+  --wall-wipe: #6c35f5;
   --wall-mint: #7bd8b0;
   --wall-rose: #df8a9b;
-  --wall-sans: var(--font-sans), "Instrument Sans", system-ui, -apple-system, sans-serif;
-  --wall-mono: var(--font-mono), "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular,
-    Menlo, monospace;
+  --wall-sans: Menlo, Monaco, Consolas, var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  --wall-mono: Menlo, Monaco, Consolas, var(--font-mono), ui-monospace, SFMono-Regular, monospace;
   /* Display face only: wordmark and the editable app name. It carries six
    * letter shapes (O, P, E, N, C, D); never use it for running copy. */
   --wall-display: "OpenCode", var(--wall-mono);
-  --wall-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cpath d='M0.5 0V88M0 0.5H88' fill='none' stroke='%23141718' stroke-width='1'/%3E%3C/svg%3E");
-  --wall-stripe-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%23e8eaeb' stroke-width='1' stroke-opacity='.5'/%3E%3C/svg%3E");
-  --wall-stripe-dark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%2308090a' stroke-width='1' stroke-opacity='.65'/%3E%3C/svg%3E");
+  --wall-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cpath d='M0.5 0V88M0 0.5H88' fill='none' stroke='%231b1b1b' stroke-width='1'/%3E%3C/svg%3E");
+  --wall-stripe-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%23ffffff' stroke-width='1' stroke-opacity='.5'/%3E%3C/svg%3E");
+  --wall-stripe-dark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%230d0d0d' stroke-width='1' stroke-opacity='.65'/%3E%3C/svg%3E");
+  --wall-ease-wipe: cubic-bezier(0.8, 0.01, 0.11, 0.98);
   --wall-settle: 180ms cubic-bezier(.2, .8, .2, 1);
   --wall-line-transition: 120ms linear;
   color-scheme: dark;
 }
 
-/* Presentation themes. Midnight is the default token set above; light inverts
- * the ground, and ember and tide re-point the dark wall tokens. Every
- * variable-driven surface (home, sheet, profile, auth) follows from these. */
+/* Presentation themes. The default token set is Render's pure neutral
+ * monochrome; light inverts the ground, and ember and tide re-point the dark
+ * wall tokens. Every variable-driven surface (home, sheet, profile, auth)
+ * follows from these. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --wall-bg: #f3f0e8;
-  --wall-surface: #ece8df;
-  --wall-raised: #e2ddd2;
-  --wall-line: #d7d1c4;
-  --wall-line-strong: #b8b0a0;
-  --wall-ink: #181915;
-  --wall-muted: #5f6159;
-  --wall-faint: #6b6a5f;
+  --wall-bg: #ffffff;
+  --wall-surface: #fafafa;
+  --wall-raised: #f0f0f0;
+  --wall-line: #e3e3e3;
+  --wall-line-strong: #c7c7c7;
+  --wall-ink: #0d0d0d;
+  --wall-muted: #4d4d4d;
+  --wall-faint: #6b6b6b;
   --wall-paper: #1b1d18;
   --wall-paper-raised: #242620;
   --wall-paper-ink: #f4f1e9;
   --wall-paper-muted: #a8a69b;
   --wall-paper-line: rgb(244 241 233 / 0.16);
-  --wall-signal: #3f59d8;
+  --wall-signal: #6c35f5;
+  --wall-signal-soft: #581ccb;
+  --wall-wipe: #6c35f5;
   --wall-mint: #1f8061;
   --wall-rose: #b0465c;
   --wall-amber: #9a640e;
   --wall-oxblood: #a43b36;
-  --wall-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cpath d='M0.5 0V88M0 0.5H88' fill='none' stroke='%23d7d1c4' stroke-width='1'/%3E%3C/svg%3E");
-  --wall-stripe-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%23181915' stroke-width='1' stroke-opacity='.5'/%3E%3C/svg%3E");
-  --wall-stripe-dark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%23f3f0e8' stroke-width='1' stroke-opacity='.65'/%3E%3C/svg%3E");
+  --wall-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cpath d='M0.5 0V88M0 0.5H88' fill='none' stroke='%23e3e3e3' stroke-width='1'/%3E%3C/svg%3E");
+  --wall-stripe-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%230d0d0d' stroke-width='1' stroke-opacity='.5'/%3E%3C/svg%3E");
+  --wall-stripe-dark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' fill='none' stroke='%23ffffff' stroke-width='1' stroke-opacity='.65'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="ember"] {
@@ -82,6 +87,8 @@
   --wall-paper-muted: #5f5547;
   --wall-paper-line: rgba(29, 24, 20, 0.16);
   --wall-signal: #f2a541;
+  --wall-signal-soft: var(--wall-signal);
+  --wall-wipe: var(--wall-signal);
   --wall-mint: #a8c98c;
   --wall-rose: #e38d7a;
   --wall-amber: #f2b544;
@@ -105,6 +112,8 @@
   --wall-paper-muted: #536065;
   --wall-paper-line: rgba(20, 27, 29, 0.16);
   --wall-signal: #63b3f0;
+  --wall-signal-soft: var(--wall-signal);
+  --wall-wipe: var(--wall-signal);
   --wall-mint: #79ddc2;
   --wall-rose: #dd93a8;
   --wall-amber: #e5c06c;
@@ -132,8 +141,16 @@ body {
 }
 
 body {
-  font-size: 16px;
+  font-size: 14.5px;
   line-height: 1.6;
+}
+
+:root[data-font="sans"] {
+  --wall-sans: var(--font-sans), "Instrument Sans", system-ui, -apple-system, sans-serif;
+}
+
+:root[data-font="sans"] body {
+  font-size: 16px;
 }
 
 ::selection {
@@ -235,6 +252,7 @@ html[data-grid="off"] .gv-stage {
   gap: 8px;
   min-height: 40px;
   border: 1px solid var(--wall-line-strong);
+  border-radius: 0;
   background: transparent;
   color: var(--wall-ink);
   padding: 8px 14px;
@@ -244,12 +262,13 @@ html[data-grid="off"] .gv-stage {
   letter-spacing: 0.16em;
   line-height: 1.2;
   text-transform: uppercase;
-  transition: background var(--wall-line-transition), border-color var(--wall-line-transition), color var(--wall-line-transition);
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
 }
 
 .wall-button:hover {
-  border-color: var(--wall-signal);
-  color: var(--wall-signal);
+  border-color: var(--wall-ink);
+  background-color: var(--wall-raised);
+  color: var(--wall-ink);
 }
 
 .wall-button:disabled {
@@ -257,19 +276,37 @@ html[data-grid="off"] .gv-stage {
   opacity: 0.4;
 }
 
+/* Render's signature CTA: solid inverted fill that wipes left to right on
+ * hover instead of tinting the whole button. */
 .wall-button--primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   border-color: var(--wall-ink);
-  background-color: var(--wall-bg);
-  background-image: var(--wall-stripe-image);
-  background-size: 10px 10px;
-  color: var(--wall-ink);
+  background: var(--wall-ink);
+  color: var(--wall-bg);
+}
+
+.wall-button--primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--wall-wipe);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 300ms var(--wall-ease-wipe);
 }
 
 .wall-button--primary:hover {
-  border-color: var(--wall-ink);
-  background-color: var(--wall-ink);
-  background-image: none;
-  color: var(--wall-bg);
+  border-color: var(--wall-wipe);
+  background: var(--wall-ink);
+  color: #ffffff;
+}
+
+.wall-button--primary:hover::before {
+  transform: scaleX(1);
+  transform-origin: left;
 }
 
 .wall-button--quiet {
@@ -521,5 +558,9 @@ html[data-grid="off"] .gv-stage {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+
+  .wall-button--primary::before {
+    transition: none;
   }
 }

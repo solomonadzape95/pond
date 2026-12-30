@@ -6,21 +6,12 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import { relatedPins, type Pin } from "@pinboard/core";
-import {
-  DROP_ACCENTS,
-  DropCard,
-  dropAccent,
-  dropHue,
-  dropInitial,
-  dropName,
-  dropSeed,
-} from "./drop-card";
+import { DropCard, dropInitial, dropName } from "./drop-card";
 import styles from "./drop-sheet.module.css";
 
 export type DropSheetUpdate = {
@@ -52,6 +43,13 @@ type DropSheetProps = {
 const subscribeToClient = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
+
+const faviconFor = (pin: Pick<Pin, "favicon" | "domain">): string => {
+  const explicit = pin.favicon?.trim();
+  if (explicit) return explicit;
+  const host = pin.domain?.trim() ?? "";
+  return host.includes(".") ? `/api/favicon?domain=${encodeURIComponent(host)}` : "";
+};
 
 const formatAdded = (timestamp: number): string => {
   const date = new Date(timestamp);
@@ -117,7 +115,7 @@ export const DropSheet = ({
   const restoreFocusRef = useRef(false);
   const onCloseRef = useRef(onClose);
   const [brokenImage, setBrokenImage] = useState<string | null>(null);
-  const [brokenIcon, setBrokenIcon] = useState<string | null>(null);
+  const [brokenFavicon, setBrokenFavicon] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
   const editing = editDraft !== null && pinId !== null && editDraft.pinId === pinId;
   const saving = editing && editDraft !== null && editDraft.saving;
@@ -210,25 +208,17 @@ export const DropSheet = ({
 
   const name = dropName(pin);
   const added = formatAdded(pin.createdAt);
-  const hue = dropHue(pin);
-  const accent = dropAccent(pin);
   const initial = dropInitial(pin);
   const image = pin.image?.trim() ?? "";
-  const icon = pin.favicon?.trim() ?? "";
+  const faviconSrc = faviconFor(pin);
   const showImage = Boolean(image) && brokenImage !== image;
-  const showIcon = Boolean(icon) && brokenIcon !== icon;
+  const showFavicon = Boolean(faviconSrc) && brokenFavicon !== faviconSrc;
   const related = relatedPins(pins, pin.id, 6);
-  const chipOffset = dropSeed(pin) % DROP_ACCENTS.length;
   const description = pin.description?.trim() ?? "";
   const selection = pin.selection?.trim() ?? "";
   const note = pin.note?.trim() ?? "";
   const readerText = pin.readerText?.trim() ?? "";
   const displayUrl = cleanUrl(pin.url);
-
-  const bannerStyle = {
-    "--drop-hue": String(hue),
-    "--drop-accent": accent,
-  } as CSSProperties;
 
   const editTitle = editing && editDraft ? editDraft.title : "";
   const editTags = editing && editDraft ? editDraft.tags : "";
@@ -328,83 +318,20 @@ export const DropSheet = ({
         tabIndex={-1}
         onKeyDown={handlePanelKeyDown}
       >
-        <button
-          ref={closeRef}
-          type="button"
-          className={styles.close}
-          onClick={closeSheet}
-          aria-label="close drop"
-        >
-          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
-            <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="1.4" />
-          </svg>
-        </button>
-
-        <div ref={scrollRef} className={styles.scroll}>
-          <div className={styles.banner} style={bannerStyle}>
-            {showImage ? (
-              <img
-                className={styles.bannerImage}
-                src={image}
-                alt=""
-                loading="eager"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onError={() => setBrokenImage(image)}
-              />
-            ) : (
-              <div className={styles.bannerFallback} aria-hidden="true">
-                {showIcon ? (
-                  <img
-                    className={styles.bannerFavicon}
-                    src={icon}
-                    alt=""
-                    loading="eager"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    onError={() => setBrokenIcon(icon)}
-                  />
-                ) : (
-                  <span className={styles.bannerInitial}>{initial}</span>
-                )}
-              </div>
-            )}
-            <span className={styles.bannerScrim} aria-hidden="true" />
-            <span className={styles.bannerRule} aria-hidden="true" />
+        <div className={styles.topbar}>
+          <div className={styles.topMeta}>
+            <a
+              className={styles.sourceLink}
+              href={pin.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {displayUrl}
+            </a>
+            {added ? <span className={styles.date}>{added}</span> : null}
           </div>
 
-          <div className={styles.body}>
-            <header className={styles.header}>
-              <div className={styles.heading}>
-                <h2 id={titleId} className={styles.title}>
-                  {name}
-                </h2>
-                <a
-                  className={styles.domain}
-                  href={pin.url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {displayUrl}
-                </a>
-              </div>
-              <div className={styles.meta}>
-                {added ? <span className={styles.date}>added {added}</span> : null}
-                <a
-                  className={styles.open}
-                  href={pin.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`open ${name} in a new tab`}
-                >
-                  open
-                  <span className={styles.openMark} aria-hidden="true">
-                    ↗
-                  </span>
-                </a>
-              </div>
-            </header>
-
+          <div className={styles.topActions}>
             <div className={styles.actions} role="group" aria-label="drop actions">
               <button
                 type="button"
@@ -430,7 +357,7 @@ export const DropSheet = ({
               </button>
               <button
                 type="button"
-                className={`wall-button wall-button--quiet ${styles.action} ${styles.actionDanger}`}
+                className={`wall-button wall-button--quiet ${styles.action}`}
                 onClick={() => {
                   setEditDraft(null);
                   void onDelete?.(pin);
@@ -439,6 +366,79 @@ export const DropSheet = ({
                 delete
               </button>
             </div>
+            <button
+              ref={closeRef}
+              type="button"
+              className={styles.close}
+              onClick={closeSheet}
+              aria-label="close drop"
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+                <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="1.4" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div ref={scrollRef} className={styles.scroll}>
+          {showImage ? (
+            <div className={styles.cover}>
+              <img
+                className={styles.coverImage}
+                src={image}
+                alt=""
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setBrokenImage(image)}
+              />
+            </div>
+          ) : null}
+
+          <div className={styles.body}>
+            <header className={styles.header}>
+              <div className={styles.heading}>
+                <h2 id={titleId} className={styles.title}>
+                  <a
+                    className={styles.titleLink}
+                    href={pin.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <span className={styles.mark} aria-hidden="true">
+                      {showFavicon ? (
+                        <img
+                          className={styles.favicon}
+                          src={faviconSrc}
+                          alt=""
+                          width={28}
+                          height={28}
+                          loading="eager"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={() => setBrokenFavicon(faviconSrc)}
+                        />
+                      ) : (
+                        <span className={styles.faviconFallback}>{initial}</span>
+                      )}
+                    </span>
+                    <span className={styles.titleText}>{name}</span>
+                  </a>
+                </h2>
+              </div>
+              <a
+                className={`wall-button wall-button--primary ${styles.open}`}
+                href={pin.url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`open ${name} in a new tab`}
+              >
+                open link
+                <span className={styles.openMark} aria-hidden="true">
+                  ↗
+                </span>
+              </a>
+            </header>
 
             {editing ? (
               <form className={styles.editForm} onSubmit={(event) => void submitEdit(event)}>
@@ -508,7 +508,7 @@ export const DropSheet = ({
                 <div className={styles.editActions}>
                   <button
                     type="button"
-                    className="wall-button wall-button--quiet"
+                    className={`wall-button wall-button--quiet ${styles.editCancel}`}
                     onClick={cancelEdit}
                     disabled={saving}
                   >
@@ -516,7 +516,7 @@ export const DropSheet = ({
                   </button>
                   <button
                     type="submit"
-                    className="wall-button wall-button--primary"
+                    className={`wall-button wall-button--primary ${styles.editSave}`}
                     disabled={saving}
                   >
                     {saving ? "saving…" : "save"}
@@ -525,7 +525,11 @@ export const DropSheet = ({
               </form>
             ) : null}
 
-            {description ? <p className={styles.description}>{description}</p> : null}
+            {description ? (
+              <section className={styles.section} aria-label="description">
+                <p className={styles.description}>{description}</p>
+              </section>
+            ) : null}
 
             {selection ? (
               <section className={styles.section} aria-label="highlight">
@@ -542,23 +546,20 @@ export const DropSheet = ({
             ) : null}
 
             {pin.tags.length ? (
-              <section className={styles.section} aria-label="words">
-                <h3 className={styles.eyebrow}>words</h3>
+              <section className={styles.section} aria-label="tags">
+                <h3 className={styles.eyebrow}>tags</h3>
                 <ul className={styles.chips}>
-                  {pin.tags.map((tag, index) => (
+                  {pin.tags.map((tag) => (
                     <li key={tag} className={styles.chipItem}>
                       <button
                         type="button"
                         className={styles.chip}
                         onClick={() => onSelectTag?.(tag)}
                         aria-label={`filter by ${tag}`}
-                        style={
-                          {
-                            "--chip":
-                              DROP_ACCENTS[(chipOffset + index) % DROP_ACCENTS.length],
-                          } as CSSProperties
-                        }
                       >
+                        <span className={styles.chipHash} aria-hidden="true">
+                          #
+                        </span>
                         {tag}
                       </button>
                     </li>

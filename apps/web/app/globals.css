@@ -19,6 +19,10 @@
  * wall.css owns the base tokens; this keeps the app's running text a step
  * larger without touching the wall stylesheet. */
 html body {
+  font-size: 14.5px;
+}
+
+html[data-font="sans"] body {
   font-size: 16px;
 }
 
@@ -602,6 +606,7 @@ body .wall-mono--upper {
   width: 100%;
   height: auto;
   min-height: 0;
+  border-bottom: 1px solid var(--wall-line);
   padding: clamp(72px, 11vh, 116px) 0 clamp(28px, 4.5vh, 44px);
   overflow: hidden;
   transition:
@@ -703,13 +708,13 @@ body .wall-mono--upper {
   position: relative;
   display: flex;
   align-items: flex-end;
-  border-bottom: 1px solid var(--wall-muted);
+  border-bottom: 1px solid var(--wall-line-strong);
   font-size: clamp(30px, 5.8vw, 62px);
   transition: border-color var(--pond-duration) var(--pond-ease);
 }
 
 .pond-search__field:focus-within {
-  border-bottom-color: var(--wall-signal, #6f8cff);
+  border-bottom-color: var(--wall-ink);
 }
 
 .pond-search__input {
@@ -725,7 +730,7 @@ body .wall-mono--upper {
   font-weight: 400;
   letter-spacing: -0.045em;
   line-height: 1.16;
-  caret-color: var(--wall-signal, #6f8cff);
+  caret-color: var(--wall-ink);
   appearance: none;
   transition: padding-bottom var(--pond-duration) var(--pond-ease);
 }
@@ -761,7 +766,7 @@ body .wall-mono--upper {
   width: 1px;
   height: 1.16em;
   flex: none;
-  background: var(--wall-signal, #6f8cff);
+  background: var(--wall-ink);
   animation: pond-caret 1s steps(1, end) infinite;
 }
 
@@ -792,11 +797,11 @@ body .wall-mono--upper {
 }
 
 .pond-search__clear:hover {
-  color: var(--wall-signal, #6f8cff);
+  color: var(--wall-ink);
 }
 
 .pond-search__clear:focus-visible {
-  outline: 1px solid var(--wall-signal, #6f8cff);
+  outline: 1px solid var(--wall-ink);
   outline-offset: 2px;
 }
 
@@ -843,8 +848,28 @@ body .wall-mono--upper {
 }
 
 .pond-utility button:focus-visible {
-  outline: 1px solid var(--wall-signal, #6f8cff);
+  outline: 1px solid var(--wall-ink);
   outline-offset: 3px;
+}
+
+.pond-utility button.pond-utility__font {
+  min-width: 0;
+  border: 1px solid var(--wall-line);
+  color: var(--wall-muted);
+  padding: 0 9px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  transition:
+    color 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.pond-utility button.pond-utility__font:hover {
+  border-color: var(--wall-line-strong);
+  background-color: var(--wall-raised);
+  color: var(--wall-ink);
 }
 
 /* Receipt + sync error ---------------------------------------------- */
@@ -923,8 +948,10 @@ body .wall-mono--upper {
 .pond-results__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 14px;
+  gap: 1px;
   align-items: stretch;
+  border: 1px solid var(--wall-line);
+  background: var(--wall-line);
 }
 
 .pond-results__empty {

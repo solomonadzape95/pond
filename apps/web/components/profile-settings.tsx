@@ -4,6 +4,7 @@ import type { BoardIdentity, ImportedBookmark, Pin, Pond } from "@pinboard/core"
 import { Loader2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
+import { FONTS, setFont, useFont } from "@/lib/client/font";
 import { relativeTime } from "@/lib/client/format";
 import {
   THEMES,
@@ -107,6 +108,7 @@ export const ProfileSettings = ({
 }: ProfileSettingsProps) => {
   const baseId = useId();
   const theme = useTheme();
+  const font = useFont();
   const grid = useGridPreference();
   const autoSync = useAutoSync();
   const smartChoice = useSmartSearchChoice();
@@ -225,6 +227,36 @@ export const ProfileSettings = ({
                 </span>
                 <span className={styles.themeMark} aria-hidden="true">
                   {theme === option.id ? "in use" : ""}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className={`${styles.field} ${styles.fieldSpaced}`}>
+          <legend className={styles.fieldLabel}>font</legend>
+          <div className={styles.themeGrid}>
+            {FONTS.map((option) => (
+              <label
+                key={option.id}
+                className={`${styles.themeOption} ${
+                  font === option.id ? styles.themeOptionActive : ""
+                }`}
+              >
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name={`${baseId}-font`}
+                  value={option.id}
+                  checked={font === option.id}
+                  onChange={() => setFont(option.id)}
+                />
+                <span className={styles.themeCopy}>
+                  <span className={styles.themeName}>{option.label}</span>
+                  <span className={styles.themeNote}>{option.description}</span>
+                </span>
+                <span className={styles.themeMark} aria-hidden="true">
+                  {font === option.id ? "in use" : ""}
                 </span>
               </label>
             ))}
