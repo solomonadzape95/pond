@@ -1,24 +1,31 @@
 import { BRIDGE_TICK_KEY, type BridgeDrop } from "@/src/messages";
+import { isLocalOrigin } from "@/src/settings";
 
 /**
  * Runs only on the pond web app. It relays device-only drops from the
  * extension to the page so both share one pond without an account. The page
  * re-validates every drop; nothing is sent anywhere else.
  */
+const LOCAL_MATCHES = ["http://localhost/*", "http://127.0.0.1/*"];
+
 const origins = (): string[] => {
   const list: string[] = [];
   let configuredValid = false;
+  let configuredIsLocal = false;
   const configured = import.meta.env.WXT_PUBLIC_WEB_URL;
   if (configured) {
     try {
-      list.push(`${new URL(configured).origin}/*`);
+      const origin = new URL(configured).origin;
       configuredValid = true;
+      configuredIsLocal = isLocalOrigin(origin);
+      if (!configuredIsLocal) list.push(`${origin}/*`);
     } catch {
       // A malformed build-time URL only drops that origin.
     }
   }
-  if (import.meta.env.DEV || !configuredValid) {
-    list.push("http://localhost:3000/*");
+  // Omitting the port matches every port a local Pond dev server may use.
+  if (import.meta.env.DEV || !configuredValid || configuredIsLocal) {
+    list.push(...LOCAL_MATCHES);
   }
   return [...new Set(list)];
 };
@@ -46,12 +53,25 @@ export default defineContentScript({
       }
     };
 
+    let reportedOrigin = false;
+    const reportOrigin = () => {
+      if (reportedOrigin) return;
+      reportedOrigin = true;
+      void browser.runtime
+        .sendMessage({ type: "pinboard:bridge-seen", origin: window.location.origin })
+        .catch(() => undefined);
+    };
+
     window.addEventListener("message", (event) => {
       if (event.source !== window || event.origin !== window.location.origin) return;
       const data = event.data as { source?: string; type?: string; since?: unknown } | null;
       if (data?.source !== PAGE) return;
-      if (data.type === "hello") post({ type: "ready" });
+      if (data.type === "hello") {
+        post({ type: "ready" });
+        reportOrigin();
+      }
       if (data.type === "request-drops") {
+        reportOrigin();
         void sendDrops(typeof data.since === "number" ? data.since : undefined);
       }
     });

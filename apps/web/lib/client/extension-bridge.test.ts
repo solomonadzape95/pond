@@ -163,6 +163,21 @@ describe("importDrops", () => {
     expect(imported?.pondId).toBe("pond-1");
   });
 
+  it("preserves unread: true and defaults cleanly when omitted", async () => {
+    const fake = createStore();
+    const count = await importDrops(fake.store, "pond-1", [
+      { url: "https://example.com/read-later", title: "Read later", unread: true, updatedAt: 10 },
+      { url: "https://example.com/regular", title: "Regular", updatedAt: 20 },
+      { url: "https://example.com/truthy", title: "Truthy", unread: "yes", updatedAt: 30 },
+    ]);
+
+    expect(count).toBe(3);
+    const byUrl = (url: string) => fake.rows.find((row) => row.urlCanonical === url);
+    expect(byUrl("https://example.com/read-later")?.unread).toBe(true);
+    expect(byUrl("https://example.com/regular")?.unread).toBeUndefined();
+    expect(byUrl("https://example.com/truthy")?.unread).toBeUndefined();
+  });
+
   it("clamps untrusted fields and rejects non-http URLs", async () => {
     const fake = createStore();
     const before = Date.now();

@@ -60,7 +60,8 @@ export type ExtensionRequest =
   | { type: "pinboard:sync" }
   | { type: "pinboard:import-x"; tabId: number; limit: number }
   | { type: "pinboard:import-progress"; found: number; limit: number }
-  | { type: "pinboard:bridge-pull"; since?: number };
+  | { type: "pinboard:bridge-pull"; since?: number }
+  | { type: "pinboard:bridge-seen"; origin: string };
 
 export type ExtensionStatus = {
   target: "local" | "legacy" | "account";
@@ -112,6 +113,7 @@ export type BridgeDrop = {
   favicon?: string;
   note?: string;
   selection?: string;
+  unread?: boolean;
   tags: string[];
   createdAt: number;
   updatedAt: number;
@@ -136,6 +138,7 @@ const REQUEST_TYPES = new Set<ExtensionRequest["type"]>([
   "pinboard:import-x",
   "pinboard:import-progress",
   "pinboard:bridge-pull",
+  "pinboard:bridge-seen",
 ]);
 
 export const isExtensionRequest = (value: unknown): value is ExtensionRequest =>

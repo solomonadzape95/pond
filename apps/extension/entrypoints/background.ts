@@ -28,7 +28,7 @@ import {
   searchTargetPond,
   updatePinDetails,
 } from "@/src/pond-queries";
-import { getSettings, type ExtensionSettings } from "@/src/settings";
+import { adoptLocalWebUrl, getSettings, type ExtensionSettings } from "@/src/settings";
 import { ensureMigrated, resolveTarget } from "@/src/store";
 import { syncExtension } from "@/src/sync";
 import { importXBookmarks } from "@/src/x-bookmarks";
@@ -85,6 +85,7 @@ const bridgeDrops = async (since?: number): Promise<BridgeDrop[]> => {
       favicon: pin.favicon,
       note: pin.note,
       selection: pin.selection,
+      ...(pin.unread ? { unread: true } : {}),
       tags: pin.tags,
       createdAt: pin.createdAt,
       updatedAt: pin.updatedAt,
@@ -195,6 +196,13 @@ const handle = async (request: ExtensionRequest): Promise<unknown> => {
     }
     case "pinboard:bridge-pull":
       return { drops: await bridgeDrops(request.since) };
+    case "pinboard:bridge-seen":
+      try {
+        await adoptLocalWebUrl(request.origin);
+      } catch {
+        // Best-effort: adoption must never break the bridge handshake.
+      }
+      return { ok: true };
     case "pinboard:sync":
       return action(async () => {
         const outcome = await syncExtension();

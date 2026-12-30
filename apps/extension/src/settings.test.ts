@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   accountPondId,
+  adoptLocalWebUrl,
   DEFAULT_SETTINGS,
   getSettings,
+  isLocalOrigin,
   legacyPondId,
   normalizeWebUrl,
   saveSettings,
@@ -78,6 +80,66 @@ describe("normalizeWebUrl", () => {
       "The dashboard URL must start with http:// or https://",
     );
     expect(() => normalizeWebUrl("not a url")).toThrow();
+  });
+});
+
+describe("isLocalOrigin", () => {
+  it("accepts http(s) origins on localhost, 127.0.0.1, and ipv6 loopback", () => {
+    expect(isLocalOrigin("http://localhost:3010")).toBe(true);
+    expect(isLocalOrigin("http://localhost:3000/some/path")).toBe(true);
+    expect(isLocalOrigin("https://127.0.0.1:8443")).toBe(true);
+    expect(isLocalOrigin("http://[::1]:3010")).toBe(true);
+  });
+
+  it("rejects remote origins, spoofed subdomains, and non-http values", () => {
+    expect(isLocalOrigin("https://pond.example.com")).toBe(false);
+    expect(isLocalOrigin("https://localhost.evil.com")).toBe(false);
+    expect(isLocalOrigin("ftp://localhost:3000")).toBe(false);
+    expect(isLocalOrigin("not a url")).toBe(false);
+    expect(isLocalOrigin("javascript:alert(1)")).toBe(false);
+  });
+});
+
+describe("adoptLocalWebUrl", () => {
+  it("adopts a new local port when unlinked and already local", async () => {
+    await updateSettings({ webUrl: "http://localhost:3000" });
+    await expect(adoptLocalWebUrl("http://localhost:3010/")).resolves.toBe(true);
+    expect((await getSettings()).webUrl).toBe("http://localhost:3010");
+  });
+
+  it("returns false when the local webUrl is unchanged", async () => {
+    await updateSettings({ webUrl: "http://localhost:3010" });
+    await expect(adoptLocalWebUrl("http://localhost:3010")).resolves.toBe(false);
+  });
+
+  it("does not overwrite a non-local webUrl", async () => {
+    await updateSettings({ webUrl: "https://pond.example.com" });
+    await expect(adoptLocalWebUrl("http://localhost:3010")).resolves.toBe(false);
+    expect((await getSettings()).webUrl).toBe("https://pond.example.com");
+  });
+
+  it("does not overwrite when an account is connected", async () => {
+    await updateSettings({
+      webUrl: "http://localhost:3000",
+      account: {
+        boardId: "board-1",
+        deviceToken: "token",
+        deviceId: "device-1",
+        label: "Test",
+        pondId: "account:board-1",
+        connectedAt: 1,
+        status: "ok",
+      },
+    });
+    await expect(adoptLocalWebUrl("http://localhost:3010")).resolves.toBe(false);
+    expect((await getSettings()).webUrl).toBe("http://localhost:3000");
+  });
+
+  it("rejects non-local and invalid origins", async () => {
+    await updateSettings({ webUrl: "http://localhost:3000" });
+    await expect(adoptLocalWebUrl("https://pond.example.com")).resolves.toBe(false);
+    await expect(adoptLocalWebUrl("not a url")).resolves.toBe(false);
+    expect((await getSettings()).webUrl).toBe("http://localhost:3000");
   });
 });
 

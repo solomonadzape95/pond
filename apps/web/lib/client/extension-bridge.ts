@@ -90,6 +90,7 @@ const importCandidates = async (
       return enrichPin({
         ...pin,
         tags: tagsOf(drop.tags),
+        ...(drop.unread === true ? { unread: true } : {}),
         createdAt,
         updatedAt,
       });

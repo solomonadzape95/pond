@@ -39,10 +39,8 @@ import {
 
 const IMPORT_RESULT_TTL = 10 * 60 * 1000;
 const MAX_TAGS = 20;
-const IS_MAC =
-  typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
 
-type TabInfo = { id?: number; title: string; url: string };
+type TabInfo = { id?: number; title: string; url: string; favIconUrl?: string };
 type SearchResponse = { pins: PinSummary[]; total: number };
 type UpdatePinResponse = { ok: boolean; pin?: PinSummary; error?: string };
 type RestorePinResponse = { ok: boolean; pin?: PinSummary; error?: string };
@@ -55,6 +53,7 @@ type Receipt = {
   outcome?: "synced" | "local" | "locked" | "revoked";
 };
 type RemovedPin = { pin: PinSummary; source: "drop" | "search" };
+type SectionKey = "account" | "url" | "autoTags";
 
 const isSavableUrl = (raw: string | undefined): boolean => {
   if (!raw) return false;
@@ -106,8 +105,12 @@ const toSummary = (pin: PinSummary): PinSummary => ({
 const sameTags = (a: string[], b: string[]): boolean =>
   a.length === b.length && a.every((tag, index) => tag === b[index]);
 
+const isSafeFavicon = (raw: string | undefined): raw is string =>
+  Boolean(raw && /^(https?:\/\/|data:image\/)/.test(raw));
+
 function App() {
   const [tab, setTab] = useState<TabInfo | null>(null);
+  const [faviconFailed, setFaviconFailed] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [status, setStatus] = useState<ExtensionStatus | null>(null);
   const [view, setView] = useState<"drop" | "search" | "settings">("drop");
@@ -140,6 +143,11 @@ function App() {
   const [recoveryCode, setRecoveryCode] = useState("");
   const [confirmingMove, setConfirmingMove] = useState(false);
   const [confirmingDisconnect, setConfirmingDisconnect] = useState(false);
+  const [sectionOpen, setSectionOpen] = useState<Record<SectionKey, boolean>>({
+    account: true,
+    url: false,
+    autoTags: false,
+  });
   const [importLimit, setImportLimit] = useState(String(X_IMPORT_DEFAULT));
   const [importing, setImporting] = useState(false);
   const [importProgress, setImportProgress] = useState<ImportProgress | null>(null);
@@ -211,7 +219,12 @@ function App() {
         if (cancelled) return;
         setTab(
           active
-            ? { id: active.id, title: active.title ?? "", url: active.url ?? "" }
+            ? {
+                id: active.id,
+                title: active.title ?? "",
+                url: active.url ?? "",
+                favIconUrl: active.favIconUrl,
+              }
             : null,
         );
         setWebUrl(settings.webUrl);
@@ -346,6 +359,12 @@ function App() {
       event.preventDefault();
       setTags((previous) => previous.slice(0, -1));
     }
+  };
+
+  const setSection = (key: SectionKey, open: boolean) => {
+    setSectionOpen((previous) =>
+      previous[key] === open ? previous : { ...previous, [key]: open },
+    );
   };
 
   const effectiveTags = mergeUniqueTags(tags, parseTagInput(tagInput), MAX_TAGS);
@@ -911,6 +930,25 @@ function App() {
     receipt && receipt.relatedPins.length ? receipt.relatedPins : relatedPins
   ).slice(0, 3);
   const syncSummary = syncStatusText(status, syncState, pendingSyncCount);
+  const faviconUrl = isSafeFavicon(tab?.favIconUrl) ? tab.favIconUrl : null;
+  const showFavicon = Boolean(faviconUrl && !faviconFailed);
+  const accountMeta = account
+    ? account.status === "revoked"
+      ? "revoked"
+      : account.locked
+        ? "locked"
+        : "connected"
+    : "local";
+  const addressMeta = (() => {
+    try {
+      return new URL(webUrl).host || currentAddress || "url";
+    } catch {
+      return currentAddress.replace(/^https?:\/\//, "") || "url";
+    }
+  })();
+  const ruleCount = autoTagRules.split("\n").filter((line) => line.trim()).length;
+  const autoTagMeta =
+    ruleCount > 0 ? `${ruleCount} ${ruleCount === 1 ? "rule" : "rules"}` : "rules";
 
   return (
     <main className="popup">
@@ -935,7 +973,7 @@ function App() {
             aria-pressed={view === "search"}
             title="Search ( / )"
           >
-            <Icon name="search" size={17} />
+            <Icon name="search" size={16} />
             {totalDrops > 0 ? (
               <span className="count-pill">{totalDrops > 99 ? "99+" : totalDrops}</span>
             ) : null}
@@ -949,9 +987,9 @@ function App() {
             title={view === "settings" ? "Close settings" : "Settings"}
           >
             {view === "settings" ? (
-              <Icon name="close" size={18} />
+              <Icon name="close" size={17} />
             ) : (
-              <Icon name="settings" size={18} />
+              <Icon name="settings" size={17} />
             )}
           </button>
         </div>
@@ -959,111 +997,148 @@ function App() {
 
       {view === "settings" ? (
         <section className="view view--settings" aria-label="Settings">
-          <h1 className="view-title">settings.</h1>
-
-          <div className="group" aria-labelledby="account-heading">
-            <h2 className="group-title" id="account-heading">
-              account &amp; sync
-            </h2>
-
-            {account ? (
-              <>
-                <p className="status-line" role="status">
-                  <span
-                    className="status-dot"
-                    data-state={
-                      account.status === "revoked" ? "error" : account.locked ? "warn" : "ok"
-                    }
-                    aria-hidden="true"
-                  />
-                  {account.status === "revoked"
-                    ? "disconnected"
-                    : account.locked
-                      ? "connected, locked"
-                      : "connected"}
-                  <span className="status-meta">{account.label}</span>
-                </p>
-
-                <div className="sync-row">
-                  <span className="sync-status">{syncSummary}</span>
-                  {account.status === "ok" ? (
-                    <button
-                      type="button"
-                      className="mini-button"
-                      onClick={() => void syncNow()}
-                      disabled={busy !== null || syncState.state === "syncing"}
-                    >
-                      <Icon
-                        name="sync"
-                        size={13}
-                        spin={busy === "sync" || syncState.state === "syncing"}
-                      />
-                      {busy === "sync" ? "syncing…" : "sync now"}
-                    </button>
-                  ) : null}
-                </div>
-
-                {account.status === "revoked" ? (
-                  <p className="hint">
-                    This browser was removed from your pond. Drops are still saved here.
-                    Disconnect, then connect again with a new code.
-                  </p>
-                ) : null}
-
-                {account.status === "ok" && account.locked ? (
-                  <div className="field">
-                    <label className="field-label" htmlFor="unlock-code">
-                      recovery code
-                    </label>
-                    <input
-                      id="unlock-code"
-                      className="url-field"
-                      value={recoveryCode}
-                      onChange={(event) => setRecoveryCode(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" && busy === null && recoveryCode.trim()) {
-                          event.preventDefault();
-                          void unlock();
-                        }
-                      }}
-                      placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-                      autoComplete="off"
-                      spellCheck={false}
+          <details
+            className="settings-section"
+            open={sectionOpen.account}
+            onToggle={(event) => setSection("account", event.currentTarget.open)}
+          >
+            <summary className="section-summary">
+              <span className="section-index">01</span>
+              <span className="section-name">account</span>
+              <span className="section-meta">{accountMeta}</span>
+            </summary>
+            <div className="section-body">
+              {account ? (
+                <>
+                  <p className="status-line" role="status">
+                    <span
+                      className="status-dot"
+                      data-state={
+                        account.status === "revoked" ? "error" : account.locked ? "warn" : "ok"
+                      }
+                      aria-hidden="true"
                     />
-                    <button
-                      type="button"
-                      className="primary"
-                      onClick={() => void unlock()}
-                      disabled={busy !== null || !recoveryCode.trim()}
-                    >
-                      <Icon name="lock" size={17} />
-                      {busy === "unlock" ? "unlocking…" : "unlock"}
-                    </button>
-                  </div>
-                ) : null}
+                    {accountMeta}
+                    <span className="status-meta">{account.label}</span>
+                  </p>
 
-                {status && status.localCount > 0 && account.status === "ok" ? (
-                  confirmingMove ? (
+                  <div className="sync-row">
+                    <span className="sync-status">{syncSummary}</span>
+                    {account.status === "ok" ? (
+                      <button
+                        type="button"
+                        className="mini-button"
+                        onClick={() => void syncNow()}
+                        disabled={busy !== null || syncState.state === "syncing"}
+                      >
+                        <Icon
+                          name="sync"
+                          size={12}
+                          spin={busy === "sync" || syncState.state === "syncing"}
+                        />
+                        {busy === "sync" ? "syncing…" : "sync"}
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {account.status === "revoked" ? (
+                    <p className="hint">
+                      removed from your pond — disconnect, then connect with a new code.
+                    </p>
+                  ) : null}
+
+                  {account.status === "ok" && account.locked ? (
+                    <div className="field">
+                      <label className="field-label" htmlFor="unlock-code">
+                        recovery code
+                      </label>
+                      <input
+                        id="unlock-code"
+                        className="url-field"
+                        value={recoveryCode}
+                        onChange={(event) => setRecoveryCode(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" && busy === null && recoveryCode.trim()) {
+                            event.preventDefault();
+                            void unlock();
+                          }
+                        }}
+                        placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                        autoComplete="off"
+                        spellCheck={false}
+                      />
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => void unlock()}
+                        disabled={busy !== null || !recoveryCode.trim()}
+                      >
+                        <Icon name="lock" size={14} />
+                        <span>{busy === "unlock" ? "unlocking…" : "unlock"}</span>
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {status && status.localCount > 0 && account.status === "ok" ? (
+                    confirmingMove ? (
+                      <div className="confirm">
+                        <p className="hint">
+                          move {status.localCount}{" "}
+                          {status.localCount === 1 ? "drop" : "drops"} into your pond? they sync
+                          once unlocked.
+                        </p>
+                        <div className="row">
+                          <button
+                            type="button"
+                            className="primary"
+                            onClick={() => void moveLocal()}
+                            disabled={busy !== null}
+                          >
+                            <span>{busy === "move" ? "moving…" : "move"}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => setConfirmingMove(false)}
+                          >
+                            <span>not now</span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => setConfirmingMove(true)}
+                      >
+                        <span>
+                          move {status.localCount}{" "}
+                          {status.localCount === 1 ? "drop" : "drops"} local
+                        </span>
+                      </button>
+                    )
+                  ) : null}
+
+                  {confirmingDisconnect ? (
                     <div className="confirm">
                       <p className="hint">
-                        Move {status.localCount} {status.localCount === 1 ? "drop" : "drops"} saved
-                        on this browser into your pond? They sync once it&apos;s unlocked.
+                        disconnect this browser? it forgets the pond key; local drops stay.
                       </p>
                       <div className="row">
                         <button
                           type="button"
-                          className="primary"
-                          onClick={() => void moveLocal()}
+                          className="danger"
+                          onClick={() => void disconnect()}
                           disabled={busy !== null}
                         >
-                          {busy === "move" ? "moving…" : "move them"}
+                          {busy === "disconnect" ? "disconnecting…" : "disconnect"}
                         </button>
                         <button
                           type="button"
                           className="secondary"
-                          onClick={() => setConfirmingMove(false)}
+                          onClick={() => setConfirmingDisconnect(false)}
                         >
-                          not now
+                          <span>cancel</span>
                         </button>
                       </div>
                     </div>
@@ -1071,225 +1146,202 @@ function App() {
                     <button
                       type="button"
                       className="secondary"
-                      onClick={() => setConfirmingMove(true)}
+                      onClick={() => setConfirmingDisconnect(true)}
                     >
-                      move {status.localCount}{" "}
-                      {status.localCount === 1 ? "drop" : "drops"} into your pond
+                      <span>disconnect</span>
                     </button>
-                  )
-                ) : null}
-
-                {confirmingDisconnect ? (
-                  <div className="confirm">
-                    <p className="hint">
-                      Disconnect this browser? It stops syncing and forgets the pond key. Drops
-                      saved here stay.
-                    </p>
-                    <div className="row">
-                      <button
-                        type="button"
-                        className="danger"
-                        onClick={() => void disconnect()}
-                        disabled={busy !== null}
-                      >
-                        {busy === "disconnect" ? "disconnecting…" : "disconnect"}
-                      </button>
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() => setConfirmingDisconnect(false)}
-                      >
-                        cancel
-                      </button>
-                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="hint">
+                    get a code in{" "}
+                    <button type="button" className="inline-link" onClick={openDevices}>
+                      pond settings ↗
+                    </button>
+                  </p>
+                  <div className="field">
+                    <label className="field-label" htmlFor="connect-code">
+                      connect code
+                    </label>
+                    <input
+                      id="connect-code"
+                      className="url-field"
+                      value={connectCode}
+                      onChange={(event) => setConnectCode(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (
+                          event.key === "Enter" &&
+                          busy === null &&
+                          connectCode.trim() &&
+                          recoveryCode.trim()
+                        ) {
+                          event.preventDefault();
+                          void connect();
+                        }
+                      }}
+                      placeholder="paste it here"
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
                   </div>
-                ) : (
+                  <div className="field">
+                    <label className="field-label" htmlFor="recovery-code">
+                      recovery code
+                    </label>
+                    <input
+                      id="recovery-code"
+                      className="url-field"
+                      value={recoveryCode}
+                      onChange={(event) => setRecoveryCode(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (
+                          event.key === "Enter" &&
+                          busy === null &&
+                          connectCode.trim() &&
+                          recoveryCode.trim()
+                        ) {
+                          event.preventDefault();
+                          void connect();
+                        }
+                      }}
+                      placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                  </div>
                   <button
                     type="button"
-                    className="secondary"
-                    onClick={() => setConfirmingDisconnect(true)}
+                    className="primary"
+                    onClick={() => void connect()}
+                    disabled={busy !== null || !connectCode.trim() || !recoveryCode.trim()}
                   >
-                    disconnect
+                    <Icon name="link" size={14} />
+                    <span>{busy === "connect" ? "connecting…" : "connect"}</span>
                   </button>
-                )}
-              </>
-            ) : (
-              <>
-                <p className="hint">
-                  Sync your drops across devices. In your pond, go to{" "}
-                  <button type="button" className="inline-link" onClick={openDevices}>
-                    profile → settings → devices
-                  </button>{" "}
-                  and create a connect code.
-                </p>
-                <div className="field">
-                  <label className="field-label" htmlFor="connect-code">
-                    connect code
-                  </label>
-                  <input
-                    id="connect-code"
-                    className="url-field"
-                    value={connectCode}
-                    onChange={(event) => setConnectCode(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (
-                        event.key === "Enter" &&
-                        busy === null &&
-                        connectCode.trim() &&
-                        recoveryCode.trim()
-                      ) {
-                        event.preventDefault();
-                        void connect();
-                      }
-                    }}
-                    placeholder="paste it here"
-                    autoComplete="off"
-                    spellCheck={false}
-                  />
-                </div>
-                <div className="field">
-                  <label className="field-label" htmlFor="recovery-code">
-                    recovery code
-                  </label>
-                  <input
-                    id="recovery-code"
-                    className="url-field"
-                    value={recoveryCode}
-                    onChange={(event) => setRecoveryCode(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (
-                        event.key === "Enter" &&
-                        busy === null &&
-                        connectCode.trim() &&
-                        recoveryCode.trim()
-                      ) {
-                        event.preventDefault();
-                        void connect();
-                      }
-                    }}
-                    placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-                    autoComplete="off"
-                    spellCheck={false}
-                  />
-                </div>
+                </>
+              )}
+            </div>
+          </details>
+
+          <details
+            className="settings-section"
+            open={sectionOpen.url}
+            onToggle={(event) => setSection("url", event.currentTarget.open)}
+          >
+            <summary className="section-summary">
+              <span className="section-index">02</span>
+              <span className="section-name">pond url</span>
+              <span className="section-meta">{addressMeta}</span>
+            </summary>
+            <div className="section-body">
+              <div className="field">
+                <label className="field-label" htmlFor="dashboard-url">
+                  url
+                </label>
+                <input
+                  id="dashboard-url"
+                  className="url-field"
+                  value={webUrl}
+                  onChange={(event) => setWebUrl(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (!account && event.key === "Enter") {
+                      event.preventDefault();
+                      void saveConnectionSettings();
+                    }
+                  }}
+                  placeholder="http://localhost:3000"
+                  spellCheck={false}
+                  disabled={Boolean(account)}
+                  title={account ? "Disconnect to change the address." : undefined}
+                />
+                {showQuickAddress ? (
+                  <button
+                    type="button"
+                    className="inline-link quick-fill"
+                    onClick={() => setWebUrl(quickAddress)}
+                  >
+                    use {quickAddress}
+                  </button>
+                ) : null}
+              </div>
+
+              {!account ? (
+                <details className="legacy">
+                  <summary>legacy sync code</summary>
+                  <div className="field">
+                    <label className="field-label" htmlFor="sync-code">
+                      sync code
+                    </label>
+                    <textarea
+                      id="sync-code"
+                      className="sync-field"
+                      rows={3}
+                      value={syncCode}
+                      onChange={(event) => setSyncCode(event.target.value)}
+                      placeholder="pinboard://..."
+                      spellCheck={false}
+                    />
+                  </div>
+                </details>
+              ) : null}
+
+              {!account ? (
                 <button
                   type="button"
                   className="primary"
-                  onClick={() => void connect()}
-                  disabled={busy !== null || !connectCode.trim() || !recoveryCode.trim()}
+                  onClick={() => void saveConnectionSettings()}
                 >
-                  <Icon name="link" size={17} />
-                  {busy === "connect" ? "connecting…" : "connect"}
-                </button>
-                <p className="fineprint">
-                  Your recovery code unlocks the pond on this browser. It never leaves it.
-                </p>
-              </>
-            )}
-          </div>
-
-          <div className="group" aria-labelledby="dashboard-heading">
-            <h2 className="group-title" id="dashboard-heading">
-              pond address
-            </h2>
-            <div className="field">
-              <label className="field-label" htmlFor="dashboard-url">
-                url
-              </label>
-              <input
-                id="dashboard-url"
-                className="url-field"
-                value={webUrl}
-                onChange={(event) => setWebUrl(event.target.value)}
-                onKeyDown={(event) => {
-                  if (!account && event.key === "Enter") {
-                    event.preventDefault();
-                    void saveConnectionSettings();
-                  }
-                }}
-                placeholder="http://localhost:3000"
-                spellCheck={false}
-                disabled={Boolean(account)}
-                title={account ? "Disconnect to change the address." : undefined}
-              />
-              {showQuickAddress ? (
-                <button
-                  type="button"
-                  className="inline-link quick-fill"
-                  onClick={() => setWebUrl(quickAddress)}
-                >
-                  use {quickAddress}
+                  <Icon name="check" size={14} />
+                  <span>save</span>
                 </button>
               ) : null}
             </div>
+          </details>
 
-            {!account ? (
-              <details className="legacy">
-                <summary>use a sync code instead</summary>
-                <div className="field">
-                  <label className="field-label" htmlFor="sync-code">
-                    sync code
-                  </label>
-                  <textarea
-                    id="sync-code"
-                    className="sync-field"
-                    rows={3}
-                    value={syncCode}
-                    onChange={(event) => setSyncCode(event.target.value)}
-                    placeholder="pinboard://..."
-                    spellCheck={false}
-                  />
-                </div>
-                <p className="fineprint">
-                  Changing or clearing it never deletes drops saved here.
-                </p>
-              </details>
-            ) : null}
-
-            {!account ? (
+          <details
+            className="settings-section"
+            open={sectionOpen.autoTags}
+            onToggle={(event) => setSection("autoTags", event.currentTarget.open)}
+          >
+            <summary className="section-summary">
+              <span className="section-index">03</span>
+              <span className="section-name">auto-tags</span>
+              <span className="section-meta">{autoTagMeta}</span>
+            </summary>
+            <div className="section-body">
+              <div className="field">
+                <label className="field-label" htmlFor="auto-tag-rules">
+                  rules
+                </label>
+                <textarea
+                  id="auto-tag-rules"
+                  className="rules-field"
+                  rows={3}
+                  value={autoTagRules}
+                  onChange={(event) => setAutoTagRules(event.target.value)}
+                  placeholder={'youtube.com video\ngithub.com dev'}
+                  spellCheck={false}
+                />
+              </div>
               <button
                 type="button"
-                className="primary"
-                onClick={() => void saveConnectionSettings()}
+                className="secondary"
+                onClick={() => void saveAutoTagRules()}
               >
-                <Icon name="check" size={16} />
-                save
+                <Icon name="check" size={13} />
+                <span>save</span>
               </button>
-            ) : null}
-          </div>
-
-          <div className="group" aria-labelledby="autotag-heading">
-            <h2 className="group-title" id="autotag-heading">
-              auto-tagging
-            </h2>
-            <div className="field">
-              <label className="field-label" htmlFor="auto-tag-rules">
-                rules
-              </label>
-              <textarea
-                id="auto-tag-rules"
-                className="rules-field"
-                rows={3}
-                value={autoTagRules}
-                onChange={(event) => setAutoTagRules(event.target.value)}
-                placeholder={'youtube.com video\ngithub.com "open source"'}
-                spellCheck={false}
-              />
             </div>
-            <p className="hint">One rule per line: a domain or url pattern, then tags.</p>
-            <button type="button" className="secondary" onClick={() => void saveAutoTagRules()}>
-              <Icon name="check" size={15} />
-              save rules
-            </button>
-          </div>
+          </details>
 
           {error ? (
-            <p className="error" role="alert">
+            <p className="error settings-message" role="alert">
               {error}
             </p>
           ) : null}
           {notice ? (
-            <p className="notice" role="status">
+            <p className="notice settings-message" role="status">
               {notice}
             </p>
           ) : null}
@@ -1297,7 +1349,7 @@ function App() {
       ) : view === "search" ? (
         <section className="view view--search" aria-label="Search your pond">
           <div className="search-bar">
-            <Icon name="search" size={16} />
+            <Icon name="search" size={15} />
             <input
               ref={searchInputRef}
               className="search-input"
@@ -1320,7 +1372,7 @@ function App() {
                 aria-label="Clear search"
                 title="Clear search"
               >
-                <Icon name="close" size={14} />
+                <Icon name="close" size={13} />
               </button>
             ) : null}
           </div>
@@ -1334,7 +1386,7 @@ function App() {
                 onClick={() => void restoreRemoved()}
                 disabled={busy !== null}
               >
-                <Icon name="undo" size={13} />
+                <Icon name="undo" size={12} />
                 {busy === "restore" ? "restoring…" : "undo"}
               </button>
             </div>
@@ -1365,7 +1417,10 @@ function App() {
                     <span className="result-tags">
                       {pin.tags.slice(0, 3).map((tag) => (
                         <span className="result-tag" key={tag}>
-                          #{tag}
+                          <span className="tag-hash" aria-hidden="true">
+                            #
+                          </span>
+                          {tag}
                         </span>
                       ))}
                     </span>
@@ -1379,7 +1434,7 @@ function App() {
                   aria-label={`Delete ${pin.title || "drop"}`}
                   title="Delete drop"
                 >
-                  <Icon name="trash" size={15} />
+                  <Icon name="trash" size={14} />
                 </button>
               </li>
             ))}
@@ -1396,10 +1451,10 @@ function App() {
                 ? `${searchResults.length} of ${searchTotal}`
                 : searchLoading
                   ? "searching…"
-                  : "no matching drops"}
+                  : "0 of 0"}
             </span>
             <button type="button" className="text-button" onClick={openWall}>
-              open full pond
+              open pond ↗
             </button>
           </div>
         </section>
@@ -1409,10 +1464,12 @@ function App() {
           aria-label={receipt.updated ? "Updated" : "Saved"}
         >
           <div className="saved" role="status">
-            <span className="saved-check">
-              <Icon name="check" size={26} play="once" />
-            </span>
-            <h1 className="saved-title">{receipt.updated ? "updated" : "saved"}</h1>
+            <div className="saved-head">
+              <span className="saved-check">
+                <Icon name="check" size={14} play="once" />
+              </span>
+              <h1 className="saved-title">{receipt.updated ? "updated" : "saved"}</h1>
+            </div>
             <p className="saved-page">{receipt.pin.title || tab?.title || "this page"}</p>
             <p className="saved-domain">
               {hostOf(receipt.pin.url || tab?.url || "") || domain}
@@ -1421,6 +1478,9 @@ function App() {
               <ul className="saved-tags" aria-label="Tags">
                 {receipt.pin.tags.map((tag) => (
                   <li className="tag" key={tag}>
+                    <span className="tag-hash" aria-hidden="true">
+                      #
+                    </span>
                     {tag}
                   </li>
                 ))}
@@ -1442,7 +1502,7 @@ function App() {
 
           {receiptRelated.length > 0 ? (
             <div className="related">
-              <h2 className="group-title">related in your pond</h2>
+              <h2 className="group-title">related</h2>
               <ul className="related-list">
                 {receiptRelated.map((pin) => (
                   <li key={pin.id}>
@@ -1460,7 +1520,7 @@ function App() {
                           {hostOf(pin.url)} · {formatRelativeTime(pin.createdAt)}
                         </span>
                       </span>
-                      <Icon name="external" size={14} />
+                      <Icon name="external" size={13} />
                     </button>
                   </li>
                 ))}
@@ -1475,57 +1535,66 @@ function App() {
               </p>
             ) : null}
             <button type="button" className="primary" onClick={openWall}>
-              <Icon name="external" size={16} />
-              open your pond
+              <span>open pond ↗</span>
             </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={editSaved}
-              disabled={saving || busy !== null}
-            >
-              edit
-            </button>
-            <button
-              type="button"
-              className="undo-link"
-              onClick={() => void removeFromReceipt()}
-              disabled={saving || busy !== null}
-            >
-              <Icon name="undo" size={13} />
-              {busy === "remove" ? "removing…" : "undo"}
-            </button>
+            <div className="action-row">
+              <button
+                type="button"
+                className="secondary"
+                onClick={editSaved}
+                disabled={saving || busy !== null}
+              >
+                <span>edit</span>
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => void removeFromReceipt()}
+                disabled={saving || busy !== null}
+              >
+                <Icon name="undo" size={13} />
+                <span>{busy === "remove" ? "removing…" : "undo"}</span>
+              </button>
+            </div>
           </div>
         </section>
       ) : (
         <section className="view view--drop" aria-label="Drop this page">
           <div className="page">
-            <p className="domain">
-              {domain || (hydrated ? "unsupported page" : "loading")}
-            </p>
+            <div className="page-meta">
+              <span className="page-origin" title={tab?.url}>
+                {showFavicon && faviconUrl ? (
+                  <img
+                    className="favicon"
+                    src={faviconUrl}
+                    alt=""
+                    onError={() => setFaviconFailed(true)}
+                  />
+                ) : null}
+                <span className="domain">
+                  {domain || (hydrated ? "unsupported page" : "loading")}
+                </span>
+              </span>
+              {existingPin ? (
+                <span className="existing-inline">
+                  <span className="existing-text">
+                    saved · {formatRelativeTime(existingPin.createdAt)}
+                  </span>
+                  <button
+                    type="button"
+                    className="text-button text-button--quiet"
+                    onClick={() => void removeExisting()}
+                    disabled={busy !== null}
+                  >
+                    remove
+                  </button>
+                </span>
+              ) : null}
+            </div>
             <h1 className="page-title">
               {tab ? tab.title || "Untitled page" : "Loading…"}
             </h1>
-            <p className="page-url" title={tab?.url}>
-              {tab?.url ?? ""}
-            </p>
           </div>
-
-          {existingPin ? (
-            <div className="existing-bar">
-              <span className="existing-text">
-                in your pond · {formatRelativeTime(existingPin.createdAt)}
-              </span>
-              <button
-                type="button"
-                className="text-button text-button--quiet"
-                onClick={() => void removeExisting()}
-                disabled={busy !== null}
-              >
-                remove
-              </button>
-            </div>
-          ) : null}
 
           {removed?.source === "drop" ? (
             <div className="undo-bar" role="status">
@@ -1536,7 +1605,7 @@ function App() {
                 onClick={() => void restoreRemoved()}
                 disabled={busy !== null}
               >
-                <Icon name="undo" size={13} />
+                <Icon name="undo" size={12} />
                 {busy === "restore" ? "restoring…" : "undo"}
               </button>
             </div>
@@ -1546,7 +1615,7 @@ function App() {
             <blockquote className="selection-quote">{selection}</blockquote>
           ) : null}
 
-          <div className="read-later-row">
+          <div className="controls-row">
             <button
               type="button"
               className={`unread-toggle${unread ? " unread-toggle--on" : ""}`}
@@ -1557,24 +1626,53 @@ function App() {
               <span className="unread-toggle-mark" aria-hidden="true" />
               {unread ? "read later · on" : "read later"}
             </button>
+            <button
+              type="button"
+              className="note-toggle"
+              aria-expanded={noteOpen}
+              aria-controls="note-field"
+              onClick={() => setNoteOpen((open) => !open)}
+            >
+              <span className="note-sign" aria-hidden="true">
+                {noteOpen ? "−" : "+"}
+              </span>
+              note
+            </button>
           </div>
 
+          {noteOpen ? (
+            <textarea
+              id="note-field"
+              className="note-field"
+              rows={2}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder="why this one?"
+            />
+          ) : null}
+
           <div className="tags-editor">
-            {tags.map((tag) => (
-              <span className="tag-chip" key={tag}>
-                <span className="tag-chip-text">{tag}</span>
-                <button
-                  type="button"
-                  className="tag-chip-remove"
-                  onClick={() => removeTag(tag)}
-                  aria-label={`Remove tag ${tag}`}
-                  title={`Remove ${tag}`}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
+            <span className="tag-chips">
+              {tags.map((tag) => (
+                <span className="tag-chip" key={tag}>
+                  <span className="tag-hash" aria-hidden="true">
+                    #
+                  </span>
+                  <span className="tag-chip-text">{tag}</span>
+                  <button
+                    type="button"
+                    className="tag-chip-remove"
+                    onClick={() => removeTag(tag)}
+                    aria-label={`Remove tag ${tag}`}
+                    title={`Remove ${tag}`}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </span>
             <input
+              key="ext-tag-input"
               className="tag-input"
               value={tagInput}
               onChange={(event) => setTagInput(event.target.value)}
@@ -1589,40 +1687,14 @@ function App() {
             />
           </div>
 
-          <div className="rule" />
-
-          <div className="note">
-            <button
-              type="button"
-              className="note-toggle"
-              aria-expanded={noteOpen}
-              aria-controls="note-field"
-              onClick={() => setNoteOpen((open) => !open)}
-            >
-              <span className="note-sign" aria-hidden="true">
-                {noteOpen ? "−" : "+"}
-              </span>
-              {noteOpen ? "hide note" : "add a note"}
-            </button>
-            {noteOpen ? (
-              <textarea
-                id="note-field"
-                className="note-field"
-                rows={2}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder="why this one?"
-              />
-            ) : null}
-          </div>
-
           {xBookmarks ? (
             <div className="import-card" aria-label="Import X bookmarks">
               <div className="import-head">
                 <label className="field-label" htmlFor="import-limit">
-                  import the latest
+                  import X bookmarks
                 </label>
                 <div className="import-row">
+                  <span className="import-prefix">latest</span>
                   <input
                     id="import-limit"
                     className="url-field import-limit"
@@ -1633,7 +1705,7 @@ function App() {
                     }
                     disabled={importing}
                   />
-                  <span className="field-label">bookmarks</span>
+                  <span className="field-label">drops</span>
                 </div>
               </div>
               <button
@@ -1642,13 +1714,13 @@ function App() {
                 onClick={() => void importBookmarks()}
                 disabled={importing || !tab?.id}
               >
-                <Icon name="drop" size={15} />
-                {importing ? "importing…" : "import bookmarks"}
+                <Icon name="drop" size={14} />
+                <span>{importing ? "importing…" : "import"}</span>
               </button>
               {importing ? (
                 <div className="import-progress">
                   <p className="progress-text">
-                    collected {progressFound} / {progressLimit} bookmarks…
+                    collected {progressFound} / {progressLimit}…
                   </p>
                   <div
                     className="progress-track"
@@ -1659,9 +1731,7 @@ function App() {
                   >
                     <span className="progress-fill" style={{ width: `${progressPct}%` }} />
                   </div>
-                  <p className="hint">
-                    Keep this tab open while it scrolls. You can close this popup.
-                  </p>
+                  <p className="hint">keep this tab open while it scrolls.</p>
                 </div>
               ) : null}
               {importResult ? (
@@ -1674,7 +1744,7 @@ function App() {
 
           {existingPin && relatedPins.length > 0 ? (
             <div className="related">
-              <h2 className="group-title">related in your pond</h2>
+              <h2 className="group-title">related</h2>
               <ul className="related-list">
                 {relatedPins.slice(0, 3).map((pin) => (
                   <li key={pin.id}>
@@ -1692,7 +1762,7 @@ function App() {
                           {hostOf(pin.url)} · {formatRelativeTime(pin.createdAt)}
                         </span>
                       </span>
-                      <Icon name="external" size={14} />
+                      <Icon name="external" size={13} />
                     </button>
                   </li>
                 ))}
@@ -1707,57 +1777,54 @@ function App() {
               </p>
             ) : null}
             {!savable && hydrated ? <p className="hint">This page cannot be dropped.</p> : null}
-            {existingPin ? (
-              edited ? (
+            <div className="action-row">
+              {existingPin ? (
+                edited ? (
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => void updateExisting()}
+                    disabled={saving || busy !== null}
+                  >
+                    <Icon name="check" size={15} />
+                    <span>{saving ? "saving…" : "save changes"}</span>
+                  </button>
+                ) : (
+                  <button type="button" className="primary" onClick={openWall}>
+                    <span>open pond ↗</span>
+                  </button>
+                )
+              ) : (
                 <button
                   type="button"
                   className="primary"
-                  onClick={() => void updateExisting()}
-                  disabled={saving || busy !== null}
+                  onClick={() => void capturePage()}
+                  disabled={saving || busy !== null || !savable}
                 >
-                  <Icon name="check" size={17} />
-                  {saving ? "saving…" : "save changes"}
+                  <Icon name="drop" size={15} />
+                  <span>{saving ? "saving…" : "save"}</span>
+                </button>
+              )}
+              {existingPin ? (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => void capturePage()}
+                  disabled={saving || busy !== null || !savable}
+                >
+                  <Icon name="sync" size={14} />
+                  <span>re-capture</span>
                 </button>
               ) : (
-                <button type="button" className="primary" onClick={openWall}>
-                  <Icon name="external" size={16} />
-                  open your pond
+                <button type="button" className="secondary" onClick={openWall}>
+                  <Icon name="external" size={14} />
+                  <span>open pond</span>
                 </button>
-              )
-            ) : (
-              <button
-                type="button"
-                className="primary"
-                onClick={() => void capturePage()}
-                disabled={saving || busy !== null || !savable}
-              >
-                <Icon name="drop" size={17} />
-                {saving ? "saving…" : "save this page"}
-              </button>
-            )}
-            {existingPin ? (
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => void capturePage()}
-                disabled={saving || busy !== null || !savable}
-              >
-                <Icon name="sync" size={15} />
-                re-capture
-              </button>
-            ) : (
-              <button type="button" className="secondary" onClick={openWall}>
-                <Icon name="external" size={15} />
-                open your pond
-              </button>
-            )}
+              )}
+            </div>
           </div>
         </section>
       )}
-
-      <footer className="shortcut-footer" aria-hidden="true">
-        {IS_MAC ? "⌘⇧S to drop" : "Ctrl+Shift+S to drop"}
-      </footer>
     </main>
   );
 }

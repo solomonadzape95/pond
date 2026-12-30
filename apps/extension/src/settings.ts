@@ -78,3 +78,44 @@ export const normalizeWebUrl = (value: string): string => {
   }
   return url.origin;
 };
+
+/** True for http(s) URLs served from the local machine on any port. */
+export const isLocalOrigin = (value: string): boolean => {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    return (
+      url.hostname === "localhost" ||
+      url.hostname === "127.0.0.1" ||
+      url.hostname === "[::1]" ||
+      url.hostname === "::1"
+    );
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Adopts the local Pond web app that just announced itself over the bridge.
+ * Only updates an unlinked extension that is already pointed at a local URL,
+ * so a production or account-linked install is never redirected.
+ */
+export const adoptLocalWebUrl = async (origin: string): Promise<boolean> => {
+  let normalized: string;
+  try {
+    normalized = normalizeWebUrl(origin);
+  } catch {
+    return false;
+  }
+  if (!isLocalOrigin(normalized)) return false;
+  const settings = await getSettings();
+  if (
+    settings.account ||
+    !isLocalOrigin(settings.webUrl) ||
+    settings.webUrl === normalized
+  ) {
+    return false;
+  }
+  await updateSettings({ webUrl: normalized });
+  return true;
+};
