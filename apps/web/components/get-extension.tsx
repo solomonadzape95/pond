@@ -18,13 +18,19 @@ type Props = {
   /** `button`: one call to action for this browser. `list`: every store. */
   variant?: "button" | "list";
   className?: string;
+  /** Open the install steps right away instead of collapsing them. */
+  helpDefaultOpen?: boolean;
 };
 
 /**
  * "Get the extension". Hidden once the extension is detected on this page.
  * Stores without a listing download the bundled zip directly.
  */
-export const GetExtension = ({ variant = "button", className }: Props) => {
+export const GetExtension = ({
+  variant = "button",
+  className,
+  helpDefaultOpen = false,
+}: Props) => {
   const installed = useExtensionInstalled();
   const agent = useSyncExternalStore(subscribeNever, readAgent, noAgent);
   const mine = agent ? storeForBrowser(agent) : null;
@@ -104,7 +110,7 @@ export const GetExtension = ({ variant = "button", className }: Props) => {
         })}
       </ul>
       {needsUnpackedHelp ? (
-        <details className="get-extension__help">
+        <details className="get-extension__help" open={helpDefaultOpen || undefined}>
           <summary>how to install</summary>
           <div className="get-extension__help-body">
             {needsChromiumHelp ? (

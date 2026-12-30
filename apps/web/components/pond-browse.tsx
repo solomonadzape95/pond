@@ -48,6 +48,7 @@ type PondBrowseProps = {
   onDeleteBundle: (id: string) => void;
   onAddLink?: () => void;
   onOpenImport?: () => void;
+  onOpenExtension?: () => void;
 };
 
 const PAGE_SIZE = 36;
@@ -100,6 +101,7 @@ export const PondBrowse = ({
   onDeleteBundle,
   onAddLink,
   onOpenImport,
+  onOpenExtension,
 }: PondBrowseProps) => {
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedBundleId, setSelectedBundleId] = useState<string | null>(null);
@@ -311,7 +313,7 @@ export const PondBrowse = ({
           <p className={styles.emptyCopy}>
             save a link directly, or import your browser bookmarks.
           </p>
-          {onAddLink || onOpenImport ? (
+          {onAddLink || onOpenImport || onOpenExtension ? (
             <div className={styles.emptyActions}>
               {onAddLink ? (
                 <button
@@ -325,6 +327,11 @@ export const PondBrowse = ({
               {onOpenImport ? (
                 <button type="button" className="wall-button" onClick={onOpenImport}>
                   import
+                </button>
+              ) : null}
+              {onOpenExtension ? (
+                <button type="button" className="wall-button" onClick={onOpenExtension}>
+                  get extension
                 </button>
               ) : null}
             </div>

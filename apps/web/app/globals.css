@@ -842,6 +842,34 @@ body .wall-mono--upper {
   outline-offset: 3px;
 }
 
+.pond-utility .pond-utility__ext {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  height: 28px;
+  margin-right: 6px;
+  border: 1px solid var(--wall-line);
+  border-radius: 2px;
+  background: var(--wall-surface);
+  color: var(--wall-muted);
+  padding: 0 9px;
+  font-family: var(--wall-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  transition:
+    border-color var(--wall-line-transition),
+    color var(--wall-line-transition);
+}
+
+.pond-utility .pond-utility__ext:hover {
+  border-color: var(--wall-line-strong);
+  color: var(--wall-ink);
+}
+
 /* Receipt + sync error ---------------------------------------------- */
 
 .pond-toasts {
@@ -1081,6 +1109,12 @@ body .wall-mono--upper {
   .pond-utility button {
     min-height: 30px;
     font-size: 10px;
+  }
+
+  .pond-utility .pond-utility__ext {
+    height: 26px;
+    padding: 0 7px;
+    margin-right: 2px;
   }
 
   .pond-toasts {

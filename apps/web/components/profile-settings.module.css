@@ -659,12 +659,6 @@
   outline: 0;
 }
 
-.extensionRow {
-  margin-top: 22px;
-  border-top: 1px solid var(--wall-line);
-  padding-top: 18px;
-}
-
 .extensionList {
   margin-top: 14px;
   max-width: 420px;

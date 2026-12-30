@@ -1,7 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Plus } from "lucide-react";
+import { Plus, Puzzle } from "lucide-react";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   activePond,
@@ -81,6 +81,7 @@ import {
   useSmartSearchStatus,
 } from "@/lib/client/semantic";
 import { useQueryVector, useSemanticUpgrade } from "@/lib/client/semantic-upgrade";
+import { useExtensionInstalled } from "@/lib/client/extension";
 import { connectExtensionBridge } from "@/lib/client/extension-bridge";
 import { relativeTime } from "@/lib/client/format";
 import { createLocalPond, loadOrNull, writeRegistry } from "@/lib/client/pond-registry";
@@ -96,6 +97,7 @@ import { AnimatedIcon } from "./animated-icon";
 import { DropCard } from "./drop-card";
 import { DropLinkForm, type DropLinkInput } from "./drop-link-form";
 import { DropSheet, type DropSheetUpdate } from "./drop-sheet";
+import { ExtensionDialog } from "./extension-dialog";
 import { HeroField } from "./hero-field";
 import { LandingView } from "./landing-view";
 import { PondBrowse, type BulkAction } from "./pond-browse";
@@ -410,10 +412,12 @@ export const PinboardApp = () => {
   const [activePinId, setActivePinId] = useState<string | null>(null);
   const [dropOpen, setDropOpen] = useState(false);
   const [dropInitial, setDropInitial] = useState({ url: "", title: "", note: "" });
+  const [extensionOpen, setExtensionOpen] = useState(false);
   const [mergeState, setMergeState] = useState<MergeState | null>(null);
   const autoSync = useAutoSync();
   const autoTagRules = useAutoTagRules();
   const bundles = useBundles();
+  const extensionInstalled = useExtensionInstalled();
   // True when the user pressed sync; overrides "sync automatically: off".
   const explicitSyncRef = useRef(false);
   // Resolves a pending link/merge without a dialog (one pond per person).
@@ -2376,6 +2380,7 @@ export const PinboardApp = () => {
         autoTagRules={autoTagRules}
       />
 
+      <ExtensionDialog open={extensionOpen} onClose={() => setExtensionOpen(false)} />
 
       <RecoveryUnlockDialog
         open={Boolean(unlockRequest)}
@@ -2587,6 +2592,19 @@ export const PinboardApp = () => {
       <HeroField />
 
       <div className="pond-utility">
+        {extensionInstalled !== true ? (
+          <button
+            type="button"
+            className="pond-utility__ext"
+            onClick={() => setExtensionOpen(true)}
+            aria-label="Get browser extension"
+            title="Get browser extension"
+          >
+            <Puzzle size={13} strokeWidth={1.7} aria-hidden="true" />
+            extension
+          </button>
+        ) : null}
+
         <button
           type="button"
           onClick={handleSyncButton}
@@ -2683,6 +2701,7 @@ export const PinboardApp = () => {
           onDeleteBundle={handleDeleteBundle}
           onAddLink={() => openDropForm()}
           onOpenImport={() => go("profile")}
+          onOpenExtension={extensionInstalled !== true ? () => setExtensionOpen(true) : undefined}
         />
       )}
 

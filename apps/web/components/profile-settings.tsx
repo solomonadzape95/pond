@@ -4,6 +4,7 @@ import { tagCounts, type BoardIdentity, type ImportedBookmark, type Pin, type Po
 import { ChevronDown, Loader2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useMemo, useState, type ReactNode } from "react";
+import { useExtensionInstalled } from "@/lib/client/extension";
 import { FONTS, setFont, useFont } from "@/lib/client/font";
 import { relativeTime } from "@/lib/client/format";
 import {
@@ -159,6 +160,7 @@ export const ProfileSettings = ({
   const font = useFont();
   const grid = useGridPreference();
   const autoSync = useAutoSync();
+  const extensionInstalled = useExtensionInstalled();
   const smartChoice = useSmartSearchChoice();
   const smartStatus = useSmartSearchStatus();
   const smartOn = smartChoice === "on";
@@ -228,6 +230,7 @@ export const ProfileSettings = ({
   const lifecycleShown = Boolean(account && onExportAccount && onDeleteAccount);
   const sectionIds = [
     "appearance",
+    "extension",
     "sync",
     "data",
     "tags",
@@ -353,6 +356,20 @@ export const ProfileSettings = ({
 
       <CollapsibleSection
         index="02"
+        title="extension"
+        headingId={`${baseId}-extension`}
+        open={Boolean(openSections.extension)}
+        onToggle={() => toggleSection("extension")}
+        meta={extensionInstalled ? "installed" : "chrome · firefox · edge"}
+      >
+        <p className={styles.note}>
+          Save any page from your toolbar. It shares this pond, even without an account.
+        </p>
+        <GetExtension variant="list" className={styles.extensionList} />
+      </CollapsibleSection>
+
+      <CollapsibleSection
+        index="03"
         title="sync"
         headingId={`${baseId}-sync`}
         open={Boolean(openSections.sync)}
@@ -539,7 +556,7 @@ export const ProfileSettings = ({
       </CollapsibleSection>
 
       <CollapsibleSection
-        index="03"
+        index="04"
         title="data"
         headingId={`${baseId}-data`}
         open={Boolean(openSections.data)}
@@ -600,14 +617,6 @@ export const ProfileSettings = ({
             : "Deleting it only clears this browser. Your synced pond stays safe."}
         </p>
 
-        <div className={styles.extensionRow}>
-          <span className={styles.fieldLabel}>browser extension</span>
-          <p className={styles.note}>
-            Save any page from your toolbar. It shares this pond, even without an account.
-          </p>
-          <GetExtension variant="list" className={styles.extensionList} />
-        </div>
-
         <Link className={styles.adminLink} href="/privacy">
           privacy <span aria-hidden="true">→</span>
         </Link>{" "}
@@ -617,7 +626,7 @@ export const ProfileSettings = ({
       </CollapsibleSection>
 
       <CollapsibleSection
-        index="04"
+        index="05"
         title="tags & rules"
         headingId={`${baseId}-tags`}
         open={Boolean(openSections.tags)}
@@ -634,7 +643,7 @@ export const ProfileSettings = ({
       </CollapsibleSection>
 
       <CollapsibleSection
-        index="05"
+        index="06"
         title="account"
         headingId={`${baseId}-account`}
         open={Boolean(openSections.account)}
@@ -682,26 +691,26 @@ export const ProfileSettings = ({
 
       {devicesShown && account ? (
         <CollapsibleSection
-          index="06"
+          index="07"
           title="devices"
           headingId={`${baseId}-devices`}
           open={Boolean(openSections.devices)}
           onToggle={() => toggleSection("devices")}
         >
-          <DevicesSection index="06" headingId={`${baseId}-devices`} embedded />
+          <DevicesSection index="07" headingId={`${baseId}-devices`} embedded />
         </CollapsibleSection>
       ) : null}
 
       {lifecycleShown && account && onExportAccount && onDeleteAccount ? (
         <CollapsibleSection
-          index={devicesShown ? "07" : "06"}
+          index={devicesShown ? "08" : "07"}
           title="export & delete"
           headingId={`${baseId}-lifecycle`}
           open={Boolean(openSections.export)}
           onToggle={() => toggleSection("export")}
         >
           <AccountLifecycleSection
-            index={devicesShown ? "07" : "06"}
+            index={devicesShown ? "08" : "07"}
             headingId={`${baseId}-lifecycle`}
             email={account.email}
             onExportAccount={onExportAccount}

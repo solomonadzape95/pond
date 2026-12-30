@@ -8,7 +8,7 @@
 .browse {
   width: min(1120px, 100%);
   margin: 0 auto;
-  padding: 0 clamp(20px, 5vw, 48px) clamp(64px, 10vh, 96px);
+  padding: 12px clamp(20px, 5vw, 48px) clamp(64px, 10vh, 96px);
 }
 
 .toolbar {
@@ -40,7 +40,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--wall-muted, #8f8f8f);
-  padding: 0 1px;
+  padding: 11px 1px;
   font-family: var(--wall-sans, system-ui, -apple-system, sans-serif);
   font-size: 13px;
   font-weight: 500;
@@ -616,7 +616,7 @@
 
 @media (max-width: 760px) {
   .browse {
-    padding: 0 20px 64px;
+    padding: 18px 20px 64px;
   }
 
   .grid {
@@ -624,13 +624,32 @@
   }
 
   .toolbar {
-    align-items: flex-start;
+    align-items: stretch;
     flex-direction: column;
+    gap: 0;
+    min-height: 0;
+  }
+
+  .tabs {
+    width: 100%;
+    align-self: auto;
+    gap: 20px;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--wall-line, #272727);
+  }
+
+  .tab {
+    padding: 10px 1px 12px;
+  }
+
+  .tab::after {
+    bottom: -1px;
   }
 
   .controls {
     width: 100%;
     justify-content: flex-start;
+    padding: 12px 0;
   }
 
   .sortMenu {
