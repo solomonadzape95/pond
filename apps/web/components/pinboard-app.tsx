@@ -97,6 +97,7 @@ import { AnimatedIcon } from "./animated-icon";
 import { DropCard } from "./drop-card";
 import { DropLinkForm, type DropLinkInput } from "./drop-link-form";
 import { DropSheet, type DropSheetUpdate } from "./drop-sheet";
+import { HeroField } from "./hero-field";
 import { LandingView } from "./landing-view";
 import { PondBrowse, type BulkAction } from "./pond-browse";
 import { PondSearch } from "./pond-search";
@@ -1786,9 +1787,9 @@ export const PinboardApp = () => {
 
   const handleSelectTag = useCallback(
     (tag: string) => {
-      const normalized = tag.trim().toLowerCase();
+      const normalized = tag.trim().toLowerCase().replace(/^#+/, "").replace(/[\s-]+/g, "-");
       if (!normalized) return;
-      const token = /\s/.test(normalized) ? `#"${normalized}"` : `#${normalized}`;
+      const token = `#${normalized}`;
       setActivePinId(null);
       setQuery(token);
       go("home");
@@ -2585,6 +2586,7 @@ export const PinboardApp = () => {
 
   return (
     <main className="pond-home">
+      <HeroField />
 
       <div className="pond-utility">
         <button
@@ -2694,6 +2696,7 @@ export const PinboardApp = () => {
           onSaveBundle={handleSaveBundle}
           onDeleteBundle={handleDeleteBundle}
           onAddLink={() => openDropForm()}
+          onOpenImport={() => go("profile")}
         />
       )}
 

@@ -309,6 +309,9 @@ const pinSearchText = (pin: Pin): string =>
     .join(" ")
     .toLowerCase();
 
+const tagKey = (value: string): string =>
+  value.trim().toLowerCase().replace(/[\s-]+/g, "-");
+
 const matchesStructuredFilters = (
   pin: Pin,
   parsed: ParsedSearchQuery,
@@ -327,9 +330,9 @@ const matchesStructuredFilters = (
   if (parsed.unread === "yes" && !pin.unread) return false;
   if (parsed.unread === "no" && pin.unread) return false;
 
-  const tags = pin.tags.map((tag) => tag.trim().toLowerCase());
-  if (parsed.includeTags.some((tag) => !tags.includes(tag))) return false;
-  if (parsed.excludeTags.some((tag) => tags.includes(tag))) return false;
+  const tags = pin.tags.map(tagKey);
+  if (parsed.includeTags.some((tag) => !tags.includes(tagKey(tag)))) return false;
+  if (parsed.excludeTags.some((tag) => tags.includes(tagKey(tag)))) return false;
   if (parsed.includeDomains.some((site) => !matchesDomain(pin.domain, site))) return false;
   if (parsed.excludeDomains.some((site) => matchesDomain(pin.domain, site))) return false;
 

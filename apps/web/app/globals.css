@@ -589,6 +589,22 @@ body .wall-mono--upper {
   color: var(--wall-ink);
 }
 
+.pond-home > .hero-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  pointer-events: none;
+}
+
+.pond-home > section {
+  position: relative;
+  z-index: 1;
+}
+
 .pond-home *,
 .pond-home *::before,
 .pond-home *::after {
@@ -599,6 +615,7 @@ body .wall-mono--upper {
 
 .pond-hero {
   position: relative;
+  z-index: 1;
   isolation: isolate;
   display: flex;
   align-items: center;
@@ -607,38 +624,11 @@ body .wall-mono--upper {
   height: auto;
   min-height: 0;
   border-bottom: 1px solid var(--wall-line);
-  padding: clamp(72px, 11vh, 116px) 0 clamp(28px, 4.5vh, 44px);
+  padding: clamp(68px, 10vh, 108px) 0 clamp(24px, 4vh, 36px);
   overflow: hidden;
   transition:
     height var(--pond-duration) var(--pond-ease),
     min-height var(--pond-duration) var(--pond-ease);
-}
-
-.pond-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-image: var(--wall-grid-image);
-  background-position: 0 0;
-  background-size: 88px 88px;
-  opacity: 0.32;
-  pointer-events: none;
-}
-
-.pond-hero .hero-field {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  transition: opacity var(--pond-duration) var(--pond-ease);
-}
-
-.pond-hero[data-searching="true"] .hero-field {
-  opacity: 0.5;
 }
 
 .pond-hero__inner {
@@ -657,10 +647,10 @@ body .wall-mono--upper {
   gap: clamp(10px, 1.4vw, 16px);
   overflow: hidden;
   max-height: 68px;
-  margin: 0 0 clamp(20px, 3.6vh, 36px);
+  margin: 0 0 clamp(18px, 3vh, 28px);
   color: var(--wall-ink);
   font-family: var(--wall-display);
-  font-size: clamp(46px, 6vw, 64px);
+  font-size: clamp(32px, 4vw, 44px);
   font-weight: 400;
   letter-spacing: -0.01em;
   line-height: 0.9;
@@ -709,7 +699,7 @@ body .wall-mono--upper {
   display: flex;
   align-items: flex-end;
   border-bottom: 1px solid var(--wall-line-strong);
-  font-size: clamp(30px, 5.8vw, 62px);
+  font-size: clamp(20px, 2.6vw, 30px);
   transition: border-color var(--pond-duration) var(--pond-ease);
 }
 
@@ -724,7 +714,7 @@ body .wall-mono--upper {
   outline: 0;
   background: transparent;
   color: var(--wall-ink);
-  padding: 0 52px clamp(16px, 2.2vh, 24px) 0;
+  padding: 0 40px 12px 0;
   font-family: var(--wall-sans);
   font-size: inherit;
   font-weight: 400;
@@ -745,8 +735,8 @@ body .wall-mono--upper {
 
 .pond-search__phrase {
   position: absolute;
-  right: 52px;
-  bottom: clamp(16px, 2.2vh, 24px);
+  right: 40px;
+  bottom: 12px;
   left: 0;
   display: flex;
   align-items: center;
@@ -784,7 +774,7 @@ body .wall-mono--upper {
 .pond-search__clear {
   position: absolute;
   right: 0;
-  bottom: clamp(14px, 2vh, 22px);
+  bottom: 8px;
   display: grid;
   place-items: center;
   width: 34px;
@@ -810,7 +800,7 @@ body .wall-mono--upper {
 }
 
 .pond-hero[data-searching="true"] .pond-search__clear {
-  bottom: 10px;
+  bottom: 8px;
 }
 
 /* Floating utility -------------------------------------------------- */
@@ -934,6 +924,8 @@ body .wall-mono--upper {
 /* Search results ---------------------------------------------------- */
 
 .pond-results {
+  position: relative;
+  z-index: 1;
   width: min(1120px, 100%);
   margin: 0 auto;
   padding: clamp(16px, 2.6vh, 30px) clamp(20px, 5vw, 48px) clamp(64px, 10vh, 96px);
@@ -1057,26 +1049,26 @@ body .wall-mono--upper {
   }
 
   .pond-wordmark {
-    margin-bottom: clamp(18px, 3.2vh, 28px);
-    font-size: clamp(42px, 13vw, 52px);
+    margin-bottom: clamp(16px, 3vh, 24px);
+    font-size: clamp(28px, 7vw, 34px);
   }
 
   .pond-search__field {
-    font-size: clamp(28px, 8vw, 36px);
+    font-size: clamp(20px, 5.5vw, 26px);
   }
 
   .pond-search__input {
-    padding-right: 42px;
-    padding-bottom: 14px;
+    padding-right: 36px;
+    padding-bottom: 12px;
   }
 
   .pond-search__phrase {
-    right: 42px;
-    bottom: 14px;
+    right: 36px;
+    bottom: 12px;
   }
 
   .pond-hero[data-searching="true"] .pond-search__input {
-    padding-bottom: 10px;
+    padding-bottom: 12px;
   }
 
   .pond-search__clear {
@@ -1086,7 +1078,7 @@ body .wall-mono--upper {
   }
 
   .pond-hero[data-searching="true"] .pond-search__clear {
-    bottom: 6px;
+    bottom: 8px;
   }
 
   .pond-results {

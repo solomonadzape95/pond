@@ -348,4 +348,14 @@ describe("structured search", () => {
     ];
     expect(searchPins(crowded, "#fruit banana").map((item) => item.id)).toEqual(["tagged"]);
   });
+
+  it("matches hyphenated #tag-name queries against space-separated tags without quotes", () => {
+    const pins = [
+      pin({ id: "multi", title: "Gallery", tags: ["design systems", "dark mode"], createdAt: 2 }),
+      pin({ id: "other", title: "Other", tags: ["engineering"], createdAt: 1 }),
+    ];
+
+    expect(searchPins(pins, "#design-systems").map((item) => item.id)).toEqual(["multi"]);
+    expect(searchPins(pins, "-#dark-mode").map((item) => item.id)).toEqual(["other"]);
+  });
 });

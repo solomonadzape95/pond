@@ -331,53 +331,17 @@ export const DropSheet = ({
             {added ? <span className={styles.date}>{added}</span> : null}
           </div>
 
-          <div className={styles.topActions}>
-            <div className={styles.actions} role="group" aria-label="drop actions">
-              <button
-                type="button"
-                className={`wall-button wall-button--quiet ${styles.action}`}
-                onClick={() => void onToggleUnread?.(pin)}
-              >
-                {pin.unread ? "mark read" : "mark unread"}
-              </button>
-              <button
-                type="button"
-                className={`wall-button wall-button--quiet ${styles.action}`}
-                onClick={() => void onToggleArchive?.(pin)}
-              >
-                {pin.archived ? "unarchive" : "archive"}
-              </button>
-              <button
-                type="button"
-                className={`wall-button wall-button--quiet ${styles.action}`}
-                onClick={toggleEdit}
-                aria-expanded={editing}
-              >
-                edit
-              </button>
-              <button
-                type="button"
-                className={`wall-button wall-button--quiet ${styles.action}`}
-                onClick={() => {
-                  setEditDraft(null);
-                  void onDelete?.(pin);
-                }}
-              >
-                delete
-              </button>
-            </div>
-            <button
-              ref={closeRef}
-              type="button"
-              className={styles.close}
-              onClick={closeSheet}
-              aria-label="close drop"
-            >
-              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
-                <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="1.4" />
-              </svg>
-            </button>
-          </div>
+          <button
+            ref={closeRef}
+            type="button"
+            className={styles.close}
+            onClick={closeSheet}
+            aria-label="close drop"
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+              <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="1.4" />
+            </svg>
+          </button>
         </div>
 
         <div ref={scrollRef} className={styles.scroll}>
@@ -596,6 +560,45 @@ export const DropSheet = ({
             ) : null}
           </div>
         </div>
+
+        {editing ? null : (
+          <div className={styles.footerBar}>
+            <div className={styles.footerActions} role="group" aria-label="drop actions">
+              <button
+                type="button"
+                className={`wall-button wall-button--sm ${styles.footerAction}`}
+                onClick={toggleEdit}
+                aria-expanded={editing}
+              >
+                edit
+              </button>
+              <button
+                type="button"
+                className={`wall-button wall-button--sm ${styles.footerAction}`}
+                onClick={() => void onToggleUnread?.(pin)}
+              >
+                {pin.unread ? "mark read" : "mark unread"}
+              </button>
+              <button
+                type="button"
+                className={`wall-button wall-button--sm ${styles.footerAction}`}
+                onClick={() => void onToggleArchive?.(pin)}
+              >
+                {pin.archived ? "unarchive" : "archive"}
+              </button>
+            </div>
+            <button
+              type="button"
+              className={`wall-button wall-button--sm ${styles.footerAction} ${styles.footerDelete}`}
+              onClick={() => {
+                setEditDraft(null);
+                void onDelete?.(pin);
+              }}
+            >
+              delete
+            </button>
+          </div>
+        )}
       </div>
     </>,
     document.body,

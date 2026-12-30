@@ -57,15 +57,15 @@ const buildCells = (width: number, height: number): Cell[] => {
     {
       x: 0,
       y: 0,
-      width: Math.min(460, width * 0.3),
-      height: Math.min(360, height * 0.34, width * 0.4),
+      width: Math.min(360, width * 0.25),
+      height: Math.min(280, height * 0.30, width * 0.34),
       seed: 11,
     },
     {
-      x: width - Math.min(460, width * 0.3),
-      y: height - Math.min(360, height * 0.36, width * 0.4),
-      width: Math.min(460, width * 0.3),
-      height: Math.min(360, height * 0.36, width * 0.4),
+      x: width - Math.min(360, width * 0.25),
+      y: height - Math.min(280, height * 0.30, width * 0.34),
+      width: Math.min(360, width * 0.25),
+      height: Math.min(280, height * 0.30, width * 0.34),
       seed: 29,
       flipX: true,
       flipY: true,
@@ -96,7 +96,7 @@ const buildCells = (width: number, height: number): Cell[] => {
 
         const alphaRoll = hash(column, row, cluster.seed + 5);
         const brightRoll = hash(column, row, cluster.seed + 11);
-        const alpha = brightRoll > 0.95 ? 0.5 : 0.1 + alphaRoll * 0.26;
+        const alpha = brightRoll > 0.96 ? 0.34 : 0.06 + alphaRoll * 0.16;
         // A 6–14s period and full-turn phase offset keep neighbouring cells
         // from ever pulsing in lockstep.
         const phase = hash(column, row, cluster.seed + 17) * TAU;

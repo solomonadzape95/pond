@@ -31,6 +31,7 @@ type PondBrowseProps = {
   onSaveBundle: (bundle: SavedBundle) => void;
   onDeleteBundle: (id: string) => void;
   onAddLink?: () => void;
+  onOpenImport?: () => void;
 };
 
 const PAGE_SIZE = 36;
@@ -87,6 +88,7 @@ export const PondBrowse = ({
   onSaveBundle,
   onDeleteBundle,
   onAddLink,
+  onOpenImport,
 }: PondBrowseProps) => {
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedBundleId, setSelectedBundleId] = useState<string | null>(null);
@@ -225,6 +227,37 @@ export const PondBrowse = ({
     void runBulk({ kind: "addTags", tags: pendingTags });
   };
 
+  if (livePins.length === 0) {
+    return (
+      <section className={styles.browse} aria-label="Browse drops">
+        <div className={styles.emptyState}>
+          <h2 className={styles.emptyTitle}>your pond is empty</h2>
+          <p className={styles.emptyCopy}>
+            save a link directly, or import your browser bookmarks.
+          </p>
+          {onAddLink || onOpenImport ? (
+            <div className={styles.emptyActions}>
+              {onAddLink ? (
+                <button
+                  type="button"
+                  className="wall-button wall-button--primary"
+                  onClick={onAddLink}
+                >
+                  + add link
+                </button>
+              ) : null}
+              {onOpenImport ? (
+                <button type="button" className="wall-button" onClick={onOpenImport}>
+                  import
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className={styles.browse} aria-label="Browse drops">
       <div className={styles.toolbar}>
@@ -248,12 +281,16 @@ export const PondBrowse = ({
 
         <div className={styles.controls}>
           {onAddLink ? (
-            <button type="button" className={styles.addLink} onClick={onAddLink}>
+            <button
+              type="button"
+              className="wall-button wall-button--primary wall-button--sm"
+              onClick={onAddLink}
+            >
               + add link
             </button>
           ) : null}
           <label className={styles.sort}>
-            <span>sort</span>
+            <span className={styles.sortLabel}>sort:</span>
             <select
               className={styles.sortSelect}
               value={sort}
@@ -262,13 +299,13 @@ export const PondBrowse = ({
             >
               <option value="newest">newest</option>
               <option value="oldest">oldest</option>
-              <option value="updated">recently updated</option>
-              <option value="title">title a–z</option>
+              <option value="updated">updated</option>
+              <option value="title">a–z</option>
             </select>
           </label>
           <button
             type="button"
-            className={`${styles.selectToggle} ${selectMode ? styles.selectOn : ""}`}
+            className={`wall-button wall-button--sm ${selectMode ? styles.selectOn : ""}`}
             aria-pressed={selectMode}
             onClick={toggleSelectMode}
           >
@@ -441,21 +478,8 @@ export const PondBrowse = ({
             </div>
           ) : null}
         </>
-      ) : livePins.length ? (
-        <p className={styles.empty}>nothing in this view.</p>
       ) : (
-        <div className={styles.emptyState}>
-          <p className={styles.empty}>no drops yet.</p>
-          {onAddLink ? (
-            <button
-              type="button"
-              className="wall-button wall-button--primary"
-              onClick={onAddLink}
-            >
-              add your first link
-            </button>
-          ) : null}
-        </div>
+        <p className={styles.empty}>nothing in this view.</p>
       )}
     </section>
   );

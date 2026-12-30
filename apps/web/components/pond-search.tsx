@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useAppName } from "@/lib/client/app-name";
 import { BrandMark } from "./brand-mark";
-import { HeroField } from "./hero-field";
 import { Clickon } from "./icon";
 
 type Props = {
@@ -135,8 +134,6 @@ export const PondSearch = ({ query, searching, onQueryChange }: Props) => {
       data-searching={searching ? "true" : "false"}
       aria-label="Search your pond"
     >
-      <HeroField />
-
       <div className="pond-hero__inner">
         <h1 className="pond-wordmark">
           <BrandMark size={48} className="pond-wordmark__mark" />

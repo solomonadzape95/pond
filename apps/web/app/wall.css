@@ -216,7 +216,6 @@ a {
  * the grounds or the hatch fills used by buttons and cards. */
 html[data-grid="off"] .wall-grid-bg,
 html[data-grid="off"] .landing::before,
-html[data-grid="off"] .pond-hero::before,
 html[data-grid="off"] .gv-stage {
   background-image: none;
 }
@@ -250,19 +249,25 @@ html[data-grid="off"] .gv-stage {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 36px;
   border: 1px solid var(--wall-line-strong);
-  border-radius: 0;
+  border-radius: 2px;
   background: transparent;
   color: var(--wall-ink);
-  padding: 8px 14px;
-  font-family: var(--wall-mono);
-  font-size: 11px;
+  padding: 0 14px;
+  font-family: var(--wall-sans);
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.01em;
   line-height: 1.2;
-  text-transform: uppercase;
+  text-transform: lowercase;
   transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.wall-button--sm {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
 }
 
 .wall-button:hover {
