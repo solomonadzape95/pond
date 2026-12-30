@@ -4,6 +4,8 @@ import { cosineSimilarity, EMBEDDING_MODEL, hashedEmbedding, modelOf, SEMANTIC_M
 const SEMANTIC_MIN_SCORE = 0.3;
 import type { Pin } from "./types";
 
+const READER_INDEX_LIMIT = 6000;
+
 type SearchDoc = {
   id: string;
   title: string;
@@ -12,6 +14,9 @@ type SearchDoc = {
   tags: string;
   domain: string;
   note: string;
+  selection: string;
+  url: string;
+  readerText: string;
 };
 
 export type SearchHit = {
@@ -21,11 +26,30 @@ export type SearchHit = {
 
 export const createSearchIndex = (pins: Pin[]) => {
   const index = new MiniSearch<SearchDoc>({
-    fields: ["title", "description", "summary", "tags", "domain", "note"],
+    fields: [
+      "title",
+      "description",
+      "summary",
+      "tags",
+      "domain",
+      "note",
+      "selection",
+      "url",
+      "readerText",
+    ],
     storeFields: ["id"],
     idField: "id",
     searchOptions: {
-      boost: { title: 3, tags: 2.5, summary: 1.5, description: 1 },
+      boost: {
+        title: 3,
+        tags: 2.5,
+        note: 2,
+        selection: 2,
+        summary: 1.5,
+        description: 1,
+        url: 1,
+        readerText: 0.7,
+      },
       fuzzy: 0.2,
       prefix: true,
     },
@@ -41,16 +65,34 @@ export const createSearchIndex = (pins: Pin[]) => {
         tags: pin.tags.join(" "),
         domain: pin.domain,
         note: pin.note ?? "",
+        selection: pin.selection ?? "",
+        url: pin.url,
+        readerText: (pin.readerText ?? "").slice(0, READER_INDEX_LIMIT),
       })),
   );
   return index;
 };
 
-const keywordHits = (index: ReturnType<typeof createSearchIndex>, query: string, limit: number): SearchHit[] =>
-  (index.search(query) as MiniSearchResult[]).slice(0, limit).map((hit) => ({
-    id: String(hit.id),
-    score: hit.score,
-  }));
+const keywordHits = (
+  index: ReturnType<typeof createSearchIndex>,
+  query: string,
+  limit: number,
+  allowedIds?: Set<string>,
+): SearchHit[] => {
+  let results: MiniSearchResult[];
+  try {
+    results = index.search(query) as MiniSearchResult[];
+  } catch {
+    return [];
+  }
+  return results
+    .filter((hit) => !allowedIds || allowedIds.has(String(hit.id)))
+    .slice(0, limit)
+    .map((hit) => ({
+      id: String(hit.id),
+      score: hit.score,
+    }));
+};
 
 /**
  * One ranked list per embedding model. A pin is only compared with a query
@@ -76,26 +118,255 @@ const semanticLists = (pins: Pin[], query: string, limit: number, vectors: Query
   return [...groups.values()].map((list) => list.sort((a, b) => b.score - a.score).slice(0, limit));
 };
 
+export type ParsedSearchQuery = {
+  includeTags: string[];
+  excludeTags: string[];
+  includeDomains: string[];
+  excludeDomains: string[];
+  phrases: string[];
+  unread: "any" | "yes" | "no";
+  archived: "any" | "yes" | "no";
+  freeText: string;
+};
+
+type QueryToken = { text: string; quoted: boolean };
+
+const tokenizeSearchQuery = (raw: string): QueryToken[] => {
+  const tokens: QueryToken[] = [];
+  let i = 0;
+  while (i < raw.length) {
+    while (i < raw.length && /\s/.test(raw[i] ?? "")) i += 1;
+    if (i >= raw.length) break;
+    let text = "";
+    let quoted = false;
+    while (i < raw.length && !/\s/.test(raw[i] ?? "")) {
+      if (raw[i] === '"') {
+        quoted = true;
+        i += 1;
+        while (i < raw.length && raw[i] !== '"') {
+          text += raw[i] ?? "";
+          i += 1;
+        }
+        if (i < raw.length && raw[i] === '"') i += 1;
+      } else {
+        text += raw[i] ?? "";
+        i += 1;
+      }
+    }
+    if (text || quoted) tokens.push({ text, quoted });
+  }
+  return tokens;
+};
+
+type ParsedTerm =
+  | { kind: "includeTag" | "excludeTag" | "includeDomain" | "excludeDomain"; value: string }
+  | { kind: "unread"; value: "yes" | "no" }
+  | { kind: "archived"; value: "yes" | "no" }
+  | { kind: "phrase"; value: string }
+  | { kind: "text"; value: string };
+
+const isOperatorBody = (value: string): boolean => {
+  const lower = value.toLowerCase();
+  return (
+    value.startsWith("#") ||
+    lower.startsWith("tag:") ||
+    lower.startsWith("site:") ||
+    lower.startsWith("is:")
+  );
+};
+
+const classifyQueryToken = (token: QueryToken, negate: boolean): ParsedTerm => {
+  const raw = token.text;
+  let body = raw;
+  let negative = negate;
+  if (raw.startsWith("-") && raw.length > 1 && isOperatorBody(raw.slice(1))) {
+    body = raw.slice(1);
+    negative = true;
+  }
+  const bodyLower = body.toLowerCase();
+
+  if (body.startsWith("#")) {
+    const value = body.slice(1).trim().toLowerCase();
+    if (!value) return { kind: "text", value: raw };
+    return { kind: negative ? "excludeTag" : "includeTag", value };
+  }
+  if (bodyLower.startsWith("tag:")) {
+    const value = body.slice(4).trim().toLowerCase();
+    if (!value) return { kind: "text", value: raw };
+    return { kind: negative ? "excludeTag" : "includeTag", value };
+  }
+  if (bodyLower.startsWith("site:")) {
+    const value = body.slice(5).trim().toLowerCase().replace(/^www\./, "");
+    if (!value) return { kind: "text", value: raw };
+    return { kind: negative ? "excludeDomain" : "includeDomain", value };
+  }
+  if (bodyLower.startsWith("is:")) {
+    const flag = body.slice(3).trim().toLowerCase();
+    if (flag === "unread") return { kind: "unread", value: negative ? "no" : "yes" };
+    if (flag === "read") return { kind: "unread", value: negative ? "yes" : "no" };
+    if (flag === "archived") return { kind: "archived", value: negative ? "no" : "yes" };
+    if (flag === "active") return { kind: "archived", value: negative ? "yes" : "no" };
+    return { kind: "text", value: raw };
+  }
+  if (token.quoted) {
+    const value = body.trim();
+    if (!value) return { kind: "text", value: "" };
+    return { kind: "phrase", value };
+  }
+  return { kind: "text", value: raw };
+};
+
+export const parseSearchQuery = (raw: string): ParsedSearchQuery => {
+  const result: ParsedSearchQuery = {
+    includeTags: [],
+    excludeTags: [],
+    includeDomains: [],
+    excludeDomains: [],
+    phrases: [],
+    unread: "any",
+    archived: "any",
+    freeText: "",
+  };
+  const source = typeof raw === "string" ? raw : "";
+  const tokens = tokenizeSearchQuery(source);
+  const freeTextParts: string[] = [];
+  const pushUnique = (list: string[], value: string) => {
+    if (!list.includes(value)) list.push(value);
+  };
+  const apply = (term: ParsedTerm) => {
+    switch (term.kind) {
+      case "includeTag":
+        pushUnique(result.includeTags, term.value);
+        break;
+      case "excludeTag":
+        pushUnique(result.excludeTags, term.value);
+        break;
+      case "includeDomain":
+        pushUnique(result.includeDomains, term.value);
+        break;
+      case "excludeDomain":
+        pushUnique(result.excludeDomains, term.value);
+        break;
+      case "unread":
+        result.unread = term.value;
+        break;
+      case "archived":
+        result.archived = term.value;
+        break;
+      case "phrase":
+        pushUnique(result.phrases, term.value);
+        break;
+      case "text":
+        if (term.value) freeTextParts.push(term.value);
+        break;
+    }
+  };
+
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (!token) continue;
+    const next = tokens[i + 1];
+    if (!token.quoted && token.text.toLowerCase() === "not" && next) {
+      const term = classifyQueryToken(next, true);
+      const negatable =
+        term.kind === "includeTag" ||
+        term.kind === "excludeTag" ||
+        term.kind === "includeDomain" ||
+        term.kind === "excludeDomain" ||
+        term.kind === "unread" ||
+        term.kind === "archived";
+      if (negatable) {
+        apply(term);
+        i += 1;
+        continue;
+      }
+    }
+    apply(classifyQueryToken(token, false));
+  }
+  result.freeText = freeTextParts.join(" ").trim();
+  return result;
+};
+
+const matchesDomain = (domain: string, site: string): boolean => {
+  const host = domain.toLowerCase().replace(/^www\./, "");
+  const target = site.toLowerCase().replace(/^www\./, "");
+  if (!target) return false;
+  return host === target || host.endsWith(`.${target}`);
+};
+
+const pinSearchText = (pin: Pin): string =>
+  [
+    pin.title,
+    pin.description,
+    pin.summary,
+    pin.note,
+    pin.selection,
+    pin.url,
+    pin.readerText,
+    pin.tags.join(" "),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+const matchesStructuredFilters = (
+  pin: Pin,
+  parsed: ParsedSearchQuery,
+  includeArchived: boolean,
+): boolean => {
+  if (pin.deleted) return false;
+
+  if (parsed.archived === "yes") {
+    if (!pin.archived) return false;
+  } else if (parsed.archived === "no") {
+    if (pin.archived) return false;
+  } else if (!includeArchived && pin.archived) {
+    return false;
+  }
+
+  if (parsed.unread === "yes" && !pin.unread) return false;
+  if (parsed.unread === "no" && pin.unread) return false;
+
+  const tags = pin.tags.map((tag) => tag.trim().toLowerCase());
+  if (parsed.includeTags.some((tag) => !tags.includes(tag))) return false;
+  if (parsed.excludeTags.some((tag) => tags.includes(tag))) return false;
+  if (parsed.includeDomains.some((site) => !matchesDomain(pin.domain, site))) return false;
+  if (parsed.excludeDomains.some((site) => matchesDomain(pin.domain, site))) return false;
+
+  if (parsed.phrases.length) {
+    const text = pinSearchText(pin);
+    if (parsed.phrases.some((phrase) => !text.includes(phrase.toLowerCase()))) return false;
+  }
+  return true;
+};
+
 export const searchPins = (
   pins: Pin[],
   query: string,
   index = createSearchIndex(pins),
   limit = 40,
-  options: { queryVectors?: QueryVectors } = {},
+  options: { queryVectors?: QueryVectors; includeArchived?: boolean } = {},
 ): Pin[] => {
-  const trimmed = query.trim();
-  const visible = pins.filter((pin) => !pin.deleted);
-  if (!trimmed) return visible.sort((a, b) => b.createdAt - a.createdAt);
+  const parsed = parseSearchQuery(query);
+  const includeArchived = options.includeArchived === true;
+  const visible = pins.filter((pin) => matchesStructuredFilters(pin, parsed, includeArchived));
+  if (!parsed.freeText) {
+    return [...visible].sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
+  }
 
-  const keyword = keywordHits(index, trimmed, limit * 2);
-  const semantic = semanticLists(visible, trimmed, limit * 2, options.queryVectors ?? {});
+  const byId = new Map(visible.map((pin) => [pin.id, pin]));
+  const allowedIds = new Set(byId.keys());
+  const keyword = keywordHits(index, parsed.freeText, limit * 2, allowedIds);
+  const semantic = semanticLists(visible, parsed.freeText, limit * 2, options.queryVectors ?? {});
   const fused = new Map<string, number>();
-  const byId = new Map(visible.map((p) => [p.id, p]));
 
-  for (const [rank, hit] of keyword.entries()) fused.set(hit.id, (fused.get(hit.id) ?? 0) + 1 / (60 + rank + 1));
+  for (const [rank, hit] of keyword.entries()) {
+    if (!byId.has(hit.id)) continue;
+    fused.set(hit.id, (fused.get(hit.id) ?? 0) + 1 / (60 + rank + 1));
+  }
   for (const list of semantic) {
     for (const [rank, hit] of list.entries()) {
-      if (hit.score <= 0) continue;
+      if (hit.score <= 0 || !byId.has(hit.id)) continue;
       fused.set(hit.id, (fused.get(hit.id) ?? 0) + 1 / (60 + rank + 1));
     }
   }

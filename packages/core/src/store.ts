@@ -245,33 +245,56 @@ const safeAsset = (value: string | undefined): string | undefined => {
   return clipped && isHttpUrl(clipped) ? clipped : undefined;
 };
 
+const normalizeTags = (tags: string[] | undefined): string[] => {
+  if (!Array.isArray(tags)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const tag of tags) {
+    const normalized = tag.trim().toLowerCase();
+    if (!normalized || seen.has(normalized)) continue;
+    seen.add(normalized);
+    result.push(normalized);
+  }
+  return result;
+};
+
 export const makePin = async (
   capture: CapturedPage,
   boardOrPondId?: string,
 ): Promise<LocalPin> => {
   const now = Date.now();
-  const url = canonicalizeUrl(capture.url);
-  const domain = domainOf(url);
-  const title = clip(capture.title, 300) || titleFromUrl(url);
+  const url = capture.url.trim();
+  const urlCanonical = canonicalizeUrl(capture.url);
+  const domain = domainOf(urlCanonical);
+  const title = clip(capture.title, 300) || titleFromUrl(urlCanonical);
   const description = clip(capture.description, 2000) ?? "";
   const scopeId = boardOrPondId?.trim();
+  const createdAt =
+    typeof capture.createdAt === "number" &&
+    Number.isFinite(capture.createdAt) &&
+    capture.createdAt > 0
+      ? capture.createdAt
+      : now;
   return {
-    id: scopeId ? await stablePinId(scopeId, url) : crypto.randomUUID(),
+    id: scopeId ? await stablePinId(scopeId, urlCanonical) : crypto.randomUUID(),
     ...(scopeId ? { pondId: scopeId } : {}),
     url,
-    urlCanonical: url,
+    urlCanonical,
     domain,
     title,
     description,
     summary: description || title,
-    tags: [],
+    tags: normalizeTags(capture.tags),
     favicon: safeAsset(capture.favicon),
     image: safeAsset(capture.image),
     note: clip(capture.note, 1000),
     selection: clip(capture.selection, 4000),
+    ...(typeof capture.unread === "boolean" ? { unread: capture.unread } : {}),
+    ...(typeof capture.archived === "boolean" ? { archived: capture.archived } : {}),
+    readerText: clip(capture.readerText, 20_000),
     status: "pending",
-    createdAt: now,
-    updatedAt: now,
+    createdAt,
+    updatedAt: Math.max(now, createdAt),
     dirty: 1,
   };
 };
@@ -303,6 +326,78 @@ export const enrichPins = async (store: PinStore): Promise<number> => {
   const enriched = pending.map(enrichPin);
   if (enriched.length) await store.bulkPut(enriched);
   return enriched.length;
+};
+
+export const bulkUpdatePins = async (
+  store: PinStore,
+  ids: string[],
+  updater: (pin: LocalPin) => LocalPin | null,
+): Promise<number> => {
+  if (!ids.length) return 0;
+  const wanted = new Set(ids);
+  const pins = await store.all();
+  const writes: LocalPin[] = [];
+  for (const pin of pins) {
+    if (pin.deleted || !wanted.has(pin.id)) continue;
+    const next = updater(pin);
+    if (!next) continue;
+    writes.push({ ...next, dirty: 1, updatedAt: touch(pin) });
+  }
+  if (writes.length) await store.bulkPut(writes);
+  return writes.length;
+};
+
+export const renameTagInStore = async (
+  store: PinStore,
+  fromTag: string,
+  toTag: string,
+): Promise<number> => {
+  const from = fromTag.trim().toLowerCase();
+  const to = toTag.trim().toLowerCase();
+  if (!from || !to) return 0;
+  const pins = await store.all();
+  const writes: LocalPin[] = [];
+  for (const pin of pins) {
+    if (pin.deleted) continue;
+    const seen = new Set<string>();
+    const tags: string[] = [];
+    let changed = false;
+    for (const rawTag of pin.tags) {
+      const normalized = rawTag.trim().toLowerCase();
+      const nextTag = normalized === from ? to : rawTag;
+      if (nextTag !== rawTag) changed = true;
+      const key = nextTag.toLowerCase();
+      if (seen.has(key)) {
+        changed = true;
+        continue;
+      }
+      seen.add(key);
+      tags.push(nextTag);
+    }
+    if (!changed) continue;
+    const next: LocalPin = { ...pin, tags, dirty: 1, updatedAt: touch(pin) };
+    if (pin.embeddingModel === EMBEDDING_MODEL) next.embedding = embedPin(next);
+    writes.push(next);
+  }
+  if (writes.length) await store.bulkPut(writes);
+  return writes.length;
+};
+
+export const deleteTagFromStore = async (store: PinStore, tag: string): Promise<number> => {
+  const target = tag.trim().toLowerCase();
+  if (!target) return 0;
+  const pins = await store.all();
+  const writes: LocalPin[] = [];
+  for (const pin of pins) {
+    if (pin.deleted) continue;
+    const tags = pin.tags.filter((candidate) => candidate.trim().toLowerCase() !== target);
+    if (tags.length === pin.tags.length) continue;
+    const next: LocalPin = { ...pin, tags, dirty: 1, updatedAt: touch(pin) };
+    if (pin.embeddingModel === EMBEDDING_MODEL) next.embedding = embedPin(next);
+    writes.push(next);
+  }
+  if (writes.length) await store.bulkPut(writes);
+  return writes.length;
 };
 
 /**

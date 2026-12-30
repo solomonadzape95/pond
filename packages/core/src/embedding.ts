@@ -65,8 +65,29 @@ export const hashedEmbedding = (text: string, dimensions = EMBEDDING_DIMENSIONS)
   return Array.from(vector, (value) => value / norm);
 };
 
-export const embeddingText = (pin: Pick<Pin, "title" | "description" | "summary" | "tags" | "domain" | "note">): string =>
-  [pin.title, pin.description, pin.summary, pin.tags.join(" "), pin.domain, pin.note]
+const READER_TEXT_EMBED_LIMIT = 2000;
+
+const stripProtocol = (url: string | undefined): string =>
+  url ? url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "") : "";
+
+export const embeddingText = (
+  pin: Pick<Pin, "title" | "description" | "summary" | "tags" | "domain" | "note"> & {
+    selection?: string;
+    readerText?: string;
+    url?: string;
+  },
+): string =>
+  [
+    pin.title,
+    pin.description,
+    pin.summary,
+    pin.tags.join(" "),
+    pin.domain,
+    pin.note,
+    pin.selection,
+    pin.readerText?.slice(0, READER_TEXT_EMBED_LIMIT),
+    stripProtocol(pin.url),
+  ]
     .filter(Boolean)
     .join(" ");
 

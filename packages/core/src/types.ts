@@ -21,6 +21,9 @@ export type Pin = {
   updatedAt: number;
   deleted?: boolean;
   dirty?: 0 | 1;
+  unread?: boolean;
+  archived?: boolean;
+  readerText?: string;
 };
 
 export type RemoteRecord = {
@@ -110,6 +113,11 @@ export type CapturedPage = {
   favicon?: string;
   selection?: string;
   note?: string;
+  unread?: boolean;
+  archived?: boolean;
+  readerText?: string;
+  tags?: string[];
+  createdAt?: number;
 };
 
 export type BoardStats = {

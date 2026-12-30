@@ -2,17 +2,21 @@ import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { canonicalizeUrl } from "./canonical";
+import { embedPin, EMBEDDING_MODEL, SEMANTIC_MODEL } from "./embedding";
 import { linkPond, setActivePond } from "./ponds";
 import {
+  bulkUpdatePins,
   createPinboardDb,
   createPinStore,
   createPondStore,
+  deleteTagFromStore,
   enrichPins,
   ensureBoard,
   LEGACY_POND_ID,
   makePin,
   mergeRemote,
   mergeRemoteBatch,
+  renameTagInStore,
   stablePinId,
   syncLocalStore,
   type PinboardDatabase,
@@ -439,5 +443,194 @@ describe("pond-scoped store", () => {
     expect(first.id).toBe(second.id);
     expect(first.id).toBe(await stablePinId("pond-local", canonical));
     expect(first.id).not.toBe(other.id);
+  });
+});
+
+describe("makePin fidelity and optional fields", () => {
+  it("stores the raw trimmed url while keeping canonical fields for identity", async () => {
+    const raw = "  https://Example.com/Path?utm_source=newsletter&b=2#section  ";
+    const expectedCanonical = canonicalizeUrl(raw);
+    const captured = await makePin({ url: raw, title: "Raw" }, "pond-a");
+
+    expect(captured.url).toBe("https://Example.com/Path?utm_source=newsletter&b=2#section");
+    expect(captured.urlCanonical).toBe(expectedCanonical);
+    expect(captured.url).not.toBe(captured.urlCanonical);
+    expect(captured.domain).toBe("example.com");
+    expect(captured.id).toBe(await stablePinId("pond-a", expectedCanonical));
+
+    const sameTarget = await makePin(
+      { url: "https://example.com/Path?b=2", title: "Canonical" },
+      "pond-a",
+    );
+    expect(sameTarget.id).toBe(captured.id);
+  });
+
+  it("persists unread, archived, bounded readerText, normalized tags, and imported createdAt", async () => {
+    const store = newStore();
+    const past = Date.now() - 60_000;
+    const captured = await makePin({
+      url: "https://example.com/article",
+      title: "Article",
+      unread: true,
+      archived: true,
+      readerText: "r".repeat(25_000),
+      tags: ["  Design ", "design", "UI", "", "  "],
+      createdAt: past,
+    });
+
+    expect(captured.unread).toBe(true);
+    expect(captured.archived).toBe(true);
+    expect(captured.readerText).toHaveLength(20_000);
+    expect(captured.tags).toEqual(["design", "ui"]);
+    expect(captured.createdAt).toBe(past);
+    expect(captured.updatedAt).toBeGreaterThanOrEqual(past);
+    expect(captured.updatedAt).toBeGreaterThanOrEqual(Date.now() - 5_000);
+
+    await store.put(captured);
+    const stored = await store.get(captured.id);
+    expect(stored?.unread).toBe(true);
+    expect(stored?.archived).toBe(true);
+    expect(stored?.readerText).toHaveLength(20_000);
+    expect(stored?.createdAt).toBe(past);
+    expect(stored?.tags).toEqual(["design", "ui"]);
+  });
+
+  it("omits unread and archived when unspecified and respects explicit false", async () => {
+    const omitted = await makePin({ url: "https://example.com/a", title: "A" });
+    expect("unread" in omitted).toBe(false);
+    expect("archived" in omitted).toBe(false);
+    expect(omitted.tags).toEqual([]);
+
+    const explicit = await makePin({
+      url: "https://example.com/b",
+      title: "B",
+      unread: false,
+      archived: false,
+      createdAt: Number.NaN,
+    });
+    expect(explicit.unread).toBe(false);
+    expect(explicit.archived).toBe(false);
+    expect(explicit.createdAt).toBeGreaterThan(0);
+  });
+
+  it("lets an imported future createdAt win for updatedAt", async () => {
+    const future = Date.now() + 120_000;
+    const captured = await makePin({
+      url: "https://example.com/c",
+      title: "C",
+      createdAt: future,
+    });
+    expect(captured.createdAt).toBe(future);
+    expect(captured.updatedAt).toBe(future);
+  });
+});
+
+describe("store mutation helpers", () => {
+  it("bulkUpdatePins updates matching non-deleted pins in one bulkPut", async () => {
+    const store = newStore();
+    await store.put(pin({ id: "a", updatedAt: 100 }));
+    await store.put(pin({ id: "b", updatedAt: 100 }));
+    await store.put(pin({ id: "deleted", updatedAt: 100, deleted: true }));
+    await store.put(pin({ id: "untouched", updatedAt: 100 }));
+    const bulkPut = vi.spyOn(store, "bulkPut");
+
+    const count = await bulkUpdatePins(store, ["a", "b", "deleted", "missing"], (item) => {
+      if (item.id === "b") return null;
+      return { ...item, title: "Updated", archived: true };
+    });
+
+    expect(count).toBe(1);
+    expect(bulkPut).toHaveBeenCalledTimes(1);
+    const updated = await store.get("a");
+    expect(updated?.title).toBe("Updated");
+    expect(updated?.archived).toBe(true);
+    expect(updated?.dirty).toBe(1);
+    expect(updated?.updatedAt).toBeGreaterThan(100);
+    expect((await store.get("b"))?.title).toBe("Example");
+    expect((await store.get("deleted"))?.title).toBe("Example");
+    expect((await store.get("untouched"))?.updatedAt).toBe(100);
+  });
+
+  it("renameTagInStore renames case-insensitively, dedupes merges, and re-embeds hash-v1 pins only", async () => {
+    const store = newStore();
+    const hashPin = pin({
+      id: "hash",
+      tags: ["design", "web"],
+      embeddingModel: EMBEDDING_MODEL,
+      embedding: [0, 0, 1],
+      updatedAt: 100,
+    });
+    const semanticPin = pin({
+      id: "semantic",
+      tags: ["Design", "design"],
+      embeddingModel: SEMANTIC_MODEL,
+      embedding: [1, 0, 0],
+      updatedAt: 100,
+    });
+    const otherPin = pin({ id: "other", tags: ["other"], updatedAt: 100 });
+    const deletedPin = pin({ id: "deleted", tags: ["design"], deleted: true, updatedAt: 100 });
+    const semanticEmbedding = semanticPin.embedding;
+    await store.bulkPut([hashPin, semanticPin, otherPin, deletedPin]);
+
+    const count = await renameTagInStore(store, " DESIGN ", "  UI ");
+
+    expect(count).toBe(2);
+    const hashStored = await store.get("hash");
+    expect(hashStored?.tags).toEqual(["ui", "web"]);
+    expect(hashStored?.dirty).toBe(1);
+    expect(hashStored?.updatedAt).toBeGreaterThan(100);
+    expect(hashStored?.embedding).toEqual(embedPin(hashStored!));
+
+    const semanticStored = await store.get("semantic");
+    expect(semanticStored?.tags).toEqual(["ui"]);
+    expect(semanticStored?.embeddingModel).toBe(SEMANTIC_MODEL);
+    expect(semanticStored?.embedding).toEqual(semanticEmbedding);
+    expect(semanticStored?.dirty).toBe(1);
+
+    expect((await store.get("other"))?.tags).toEqual(["other"]);
+    expect((await store.get("other"))?.updatedAt).toBe(100);
+    expect((await store.get("deleted"))?.tags).toEqual(["design"]);
+    expect((await store.get("deleted"))?.updatedAt).toBe(100);
+  });
+
+  it("deleteTagFromStore removes tags case-insensitively, re-embeds hash-v1 pins, and marks dirty", async () => {
+    const store = newStore();
+    const hashPin = pin({
+      id: "hash",
+      tags: ["design", "web"],
+      embeddingModel: EMBEDDING_MODEL,
+      embedding: [0, 0, 1],
+      updatedAt: 100,
+    });
+    const semanticPin = pin({
+      id: "semantic",
+      tags: ["Design"],
+      embeddingModel: SEMANTIC_MODEL,
+      embedding: [1, 0, 0],
+      updatedAt: 100,
+    });
+    const deletedPin = pin({ id: "deleted", tags: ["design"], deleted: true, updatedAt: 100 });
+    await store.bulkPut([hashPin, semanticPin, deletedPin]);
+    const bulkPut = vi.spyOn(store, "bulkPut");
+
+    const count = await deleteTagFromStore(store, " DESIGN ");
+
+    expect(count).toBe(2);
+    expect(bulkPut).toHaveBeenCalledTimes(1);
+    const hashStored = await store.get("hash");
+    expect(hashStored?.tags).toEqual(["web"]);
+    expect(hashStored?.dirty).toBe(1);
+    expect(hashStored?.updatedAt).toBeGreaterThan(100);
+    expect(hashStored?.embedding).toEqual(embedPin(hashStored!));
+
+    const semanticStored = await store.get("semantic");
+    expect(semanticStored?.tags).toEqual([]);
+    expect(semanticStored?.embeddingModel).toBe(SEMANTIC_MODEL);
+    expect(semanticStored?.embedding).toEqual([1, 0, 0]);
+    expect(semanticStored?.dirty).toBe(1);
+
+    expect((await store.get("deleted"))?.tags).toEqual(["design"]);
+    expect((await store.get("deleted"))?.updatedAt).toBe(100);
+    await expect(deleteTagFromStore(store, "missing")).resolves.toBe(0);
   });
 });
