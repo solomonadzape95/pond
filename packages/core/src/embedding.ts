@@ -1,12 +1,12 @@
 import type { Pin } from "./types";
 
 const STOPWORDS = new Set([
-  "a", "an", "and", "are", "as", "at", "be", "been", "but", "by", "can", "do", "does",
-  "for", "from", "had", "has", "have", "he", "her", "his", "how", "i", "if", "in", "into",
-  "is", "it", "its", "just", "me", "more", "most", "my", "no", "not", "of", "on", "or",
-  "our", "out", "she", "so", "some", "than", "that", "the", "their", "them", "then", "there",
-  "these", "they", "this", "to", "up", "us", "was", "we", "were", "what", "when", "where",
-  "which", "who", "why", "will", "with", "you", "your",
+  "a", "an", "and", "are", "as", "at", "be", "been", "but", "by", "can", "co", "com", "do",
+  "does", "for", "from", "had", "has", "have", "he", "her", "his", "how", "htm", "html", "http",
+  "https", "i", "if", "in", "into", "io", "is", "it", "its", "just", "me", "more", "most", "my",
+  "net", "no", "not", "of", "on", "or", "org", "our", "out", "she", "so", "some", "than", "that",
+  "the", "their", "them", "then", "there", "these", "they", "this", "to", "up", "us", "was", "we",
+  "were", "what", "when", "where", "which", "who", "why", "will", "with", "www", "you", "your",
 ]);
 
 const tokenize = (text: string): string[] =>

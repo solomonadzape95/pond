@@ -12,6 +12,7 @@ type AccountLifecycleSectionProps = {
   email: string;
   onExportAccount: () => Promise<void>;
   onDeleteAccount: () => Promise<void>;
+  embedded?: boolean;
 };
 
 const CONFIRM_WORD = "delete";
@@ -23,6 +24,7 @@ export const AccountLifecycleSection = ({
   email,
   onExportAccount,
   onDeleteAccount,
+  embedded = false,
 }: AccountLifecycleSectionProps) => {
   const [exporting, setExporting] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -55,17 +57,8 @@ export const AccountLifecycleSection = ({
     }
   };
 
-  return (
-    <section className={styles.section} aria-labelledby={headingId}>
-      <header className={styles.sectionHead}>
-        <span className={styles.index} aria-hidden="true">
-          {index}
-        </span>
-        <h2 className={styles.title} id={headingId}>
-          account
-        </h2>
-      </header>
-
+  const body = (
+    <>
       <p className={styles.note}>
         Download your account details and an encrypted copy of your pond. It can only be read with your recovery code, which isn&apos;t included.
       </p>
@@ -137,6 +130,23 @@ export const AccountLifecycleSection = ({
           {error}
         </p>
       ) : null}
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <section className={styles.section} aria-labelledby={headingId}>
+      <header className={styles.sectionHead}>
+        <span className={styles.index} aria-hidden="true">
+          {index}
+        </span>
+        <h2 className={styles.title} id={headingId}>
+          account
+        </h2>
+      </header>
+
+      {body}
     </section>
   );
 };

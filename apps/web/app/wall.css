@@ -102,6 +102,11 @@ body {
   font-size: 16px;
 }
 
+:root[data-font="maple"] {
+  --wall-sans: var(--font-maple), "Maple Mono", Menlo, Monaco, Consolas, ui-monospace, monospace;
+  --wall-mono: var(--font-maple), "Maple Mono", Menlo, Monaco, Consolas, ui-monospace, monospace;
+}
+
 ::selection {
   background: var(--wall-paper);
   color: var(--wall-paper-ink);
@@ -180,8 +185,7 @@ html[data-grid="off"] .gv-stage {
 }
 
 .wall-focus:focus-visible,
-.wall-button:focus-visible,
-.wall-tag:focus-visible {
+.wall-button:focus-visible {
   outline: 1px solid var(--wall-signal);
   outline-offset: 3px;
 }
@@ -337,36 +341,83 @@ html[data-grid="off"] .gv-stage {
   white-space: nowrap;
 }
 
-/* Tags */
+/* Tags: one global pill style shared by every surface in the app. */
 .wall-tag {
   display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--wall-muted);
-  padding: 2px 0;
-  font-family: var(--wall-mono);
-  font-size: 11px;
-  line-height: 1.4;
-  text-transform: lowercase;
-  transition: color var(--wall-line-transition), border-color var(--wall-line-transition), background var(--wall-line-transition);
-}
-
-.wall-tag:hover,
-.wall-tag.is-active {
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  margin: 0;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--wall-signal) 36%, var(--wall-line));
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--wall-signal) 13%, var(--wall-raised));
   color: var(--wall-ink);
+  font-family: var(--wall-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-transform: lowercase;
+  white-space: nowrap;
+  appearance: none;
+  text-decoration: none;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease,
+    transform 140ms ease;
 }
 
-.wall-tag.is-active {
-  border-color: var(--wall-line-strong);
-  background: var(--wall-raised);
-  padding: 2px 6px;
+.wall-tag__hash {
+  flex: none;
+  color: var(--wall-signal-soft);
+  font-weight: 600;
+}
+
+.wall-tag__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wall-tag__count {
-  color: var(--wall-faint);
+  margin-left: 3px;
+  padding-left: 5px;
+  border-left: 1px solid color-mix(in srgb, var(--wall-signal) 28%, var(--wall-line));
+  color: var(--wall-muted);
   font-size: 10px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+button.wall-tag,
+a.wall-tag {
+  cursor: pointer;
+}
+
+button.wall-tag:hover,
+a.wall-tag:hover {
+  border-color: color-mix(in srgb, var(--wall-signal) 72%, var(--wall-ink));
+  background: color-mix(in srgb, var(--wall-signal) 24%, var(--wall-raised));
+  color: var(--wall-ink);
+  transform: translateY(-1px);
+}
+
+button.wall-tag:hover .wall-tag__hash,
+button.wall-tag:hover .wall-tag__count,
+a.wall-tag:hover .wall-tag__hash,
+a.wall-tag:hover .wall-tag__count {
+  color: var(--wall-ink);
+}
+
+button.wall-tag:active,
+a.wall-tag:active {
+  transform: translateY(0);
+}
+
+.wall-tag:focus {
+  outline: none;
+}
+
+.wall-tag:focus-visible {
+  border-color: var(--wall-ink);
 }
 
 /* Status */
@@ -413,20 +464,6 @@ html[data-grid="off"] .gv-stage {
   color: var(--wall-paper-ink);
 }
 
-.wall-paper .wall-tag {
-  color: var(--wall-paper-muted);
-}
-
-.wall-paper .wall-tag:hover,
-.wall-paper .wall-tag.is-active {
-  color: var(--wall-paper-ink);
-}
-
-.wall-paper .wall-tag.is-active {
-  border-color: var(--wall-paper-line);
-  background: var(--wall-paper-raised);
-}
-
 .wall-paper .wall-mono {
   color: var(--wall-paper-muted);
 }
@@ -467,5 +504,16 @@ html[data-grid="off"] .gv-stage {
 
   .wall-button--primary::before {
     transition: none;
+  }
+
+  .wall-tag {
+    transition: none;
+  }
+
+  button.wall-tag:hover,
+  a.wall-tag:hover,
+  button.wall-tag:active,
+  a.wall-tag:active {
+    transform: none;
   }
 }

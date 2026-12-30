@@ -1,10 +1,26 @@
-import { describe, expect, it } from "vitest";
+import { isValidElement, type ReactElement } from "react";
+import { describe, expect, it, vi } from "vitest";
 import {
   consumeCommaDraft,
   mergeTagTokens,
   normalizeTagToken,
   splitTagTokens,
+  TagInput,
 } from "./tag-input";
+
+// Render TagInput as a plain function so the test can inspect the element tree
+// without a DOM. Hooks are the only React state the component touches.
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return {
+    ...actual,
+    useState: <T>(initial: T | (() => T)) => [
+      typeof initial === "function" ? (initial as () => T)() : initial,
+      () => {},
+    ],
+    useRef: <T>(initial: T) => ({ current: initial }),
+  };
+});
 
 describe("normalizeTagToken", () => {
   it("trims, lowercases, and collapses internal whitespace", () => {
@@ -102,5 +118,31 @@ describe("consumeCommaDraft", () => {
       tags: ["design", "ui"],
       draft: " next",
     });
+  });
+});
+
+describe("TagInput element structure", () => {
+  const childrenFor = (value: string[]) => {
+    const tree = TagInput({ value, onChange: () => {} });
+    const root = tree as unknown as ReactElement<{ children: unknown }>;
+    const children = root.props.children;
+    expect(Array.isArray(children)).toBe(true);
+    return children as unknown[];
+  };
+
+  it("keeps chips in one array slot and the input at a stable sibling index", () => {
+    for (const value of [[], ["design"], ["design", "ui", "later"]]) {
+      const children = childrenFor(value);
+
+      expect(children).toHaveLength(2);
+      expect(Array.isArray(children[0])).toBe(true);
+      expect(children[0]).toHaveLength(value.length);
+
+      const input = children[1];
+      expect(isValidElement(input)).toBe(true);
+      if (!isValidElement(input)) continue;
+      expect(input.type).toBe("input");
+      expect(input.key).toBe("tag-input-field");
+    }
   });
 });

@@ -88,6 +88,58 @@ describe("relatedPins", () => {
     expect(relatedPins(pins, "no-embedding")).toEqual([]);
     expect(relatedPins(pins, "empty-embedding")).toEqual([]);
   });
+
+  it("excludes weak incidental similarity and unrelated .com bookmarks", () => {
+    const weakPins = [
+      pin({ id: "source", embedding: [1, 0, 0] }),
+      pin({ id: "weak-hash", embedding: [0.15, 0.98, 0] }),
+      pin({ id: "strong-hash", embedding: [0.6, 0.8, 0] }),
+      pin({ id: "sem-source", embedding: [1, 0, 0], embeddingModel: SEMANTIC_MODEL }),
+      pin({ id: "sem-weak", embedding: [0.3, 0.95, 0], embeddingModel: SEMANTIC_MODEL }),
+      pin({ id: "sem-strong", embedding: [0.65, 0.76, 0], embeddingModel: SEMANTIC_MODEL }),
+    ];
+    expect(relatedPins(weakPins, "source").map((item) => item.id)).toEqual(["strong-hash"]);
+    expect(relatedPins(weakPins, "sem-source").map((item) => item.id)).toEqual(["sem-strong"]);
+
+    const realPins = [
+      pin({
+        id: "render",
+        url: "https://render.com/docs/web-services",
+        domain: "render.com",
+        title: "Deploy web services on Render",
+        description: "Zero-downtime cloud deploys for containers and APIs",
+        tags: ["cloud", "deploy"],
+      }),
+      pin({
+        id: "fly",
+        url: "https://fly.io/docs/apps/deploy",
+        domain: "fly.io",
+        title: "Deploy cloud web services on Fly",
+        description: "Run containers close to users with zero-downtime deploys",
+        tags: ["cloud", "deploy"],
+      }),
+      pin({
+        id: "sourdough",
+        url: "https://kingarthurbaking.com/recipes/sourdough",
+        domain: "kingarthurbaking.com",
+        title: "Country Sourdough Bread Recipe",
+        description: "Overnight fermentation with levain and crusty dutch oven bake",
+        tags: ["baking", "bread"],
+      }),
+      pin({
+        id: "guitar",
+        url: "https://jazzguitar.com/lessons/voicings",
+        domain: "jazzguitar.com",
+        title: "Drop 2 Jazz Guitar Chord Voicings",
+        description: "Voice leading across minor seventh and dominant chords",
+        tags: ["music", "guitar"],
+      }),
+    ].map((item) => ({ ...item, embedding: embedPin(item) }));
+
+    expect(relatedPins(realPins, "render").map((item) => item.id)).toEqual(["fly"]);
+    expect(relatedPins(realPins, "sourdough")).toEqual([]);
+    expect(relatedPins(realPins, "guitar")).toEqual([]);
+  });
 });
 
 describe("expanded search fields", () => {

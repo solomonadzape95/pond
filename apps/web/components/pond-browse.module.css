@@ -17,13 +17,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 18px;
+  min-height: 44px;
   border-bottom: 1px solid var(--wall-line, #272727);
 }
 
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-self: stretch;
+  align-items: stretch;
   gap: 22px;
   margin-bottom: -1px;
 }
@@ -38,7 +40,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--wall-muted, #8f8f8f);
-  padding: 9px 1px 10px;
+  padding: 0 1px;
   font-family: var(--wall-sans, system-ui, -apple-system, sans-serif);
   font-size: 13px;
   font-weight: 500;
@@ -82,6 +84,7 @@
   color: var(--wall-faint, #6b6b6b);
   font-family: var(--wall-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10px;
+  font-variant-numeric: tabular-nums;
   font-weight: 400;
   letter-spacing: 0;
 }
@@ -94,67 +97,188 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 4px 0;
+  gap: 6px;
+  padding: 6px 0;
 }
 
-.sort {
+.sortWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.sortTrigger {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 32px;
   border: 1px solid var(--wall-line, #272727);
   border-radius: 2px;
-  background: transparent;
-  padding: 0 8px 0 10px;
-  color: var(--wall-muted, #8f8f8f);
+  background: var(--wall-surface, #141414);
+  padding: 0 10px;
+  color: var(--wall-ink, #ffffff);
   font-family: var(--wall-sans, system-ui, -apple-system, sans-serif);
   font-size: 12px;
-  line-height: 1.2;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color 160ms linear,
+    background-color 160ms linear,
+    color 160ms linear;
 }
 
-.sortLabel {
+.sortTrigger:hover,
+.sortTrigger[aria-expanded="true"] {
+  border-color: var(--wall-line-strong, #4d4d4d);
+  background: var(--wall-raised, #1b1b1b);
+}
+
+.sortTrigger:focus,
+.sortTrigger:focus-visible {
+  outline: none;
+}
+
+.sortTrigger:focus-visible {
+  border-color: var(--wall-ink, #ffffff);
+}
+
+.sortIcon,
+.sortChevron {
+  flex: none;
   color: var(--wall-muted, #8f8f8f);
 }
 
-.sortSelect {
-  appearance: none;
-  height: 100%;
+.sortChevron {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sortTrigger[aria-expanded="true"] .sortChevron {
+  transform: rotate(180deg);
+}
+
+.sortValue {
+  color: var(--wall-ink, #ffffff);
+  font-weight: 500;
+}
+
+.sortMenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 164px;
+  border: 1px solid var(--wall-line-strong, #4d4d4d);
+  border-radius: 2px;
+  background: var(--wall-surface, #141414);
+  padding: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+:global(:root[data-theme="light"]) .sortMenu {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+
+.sortOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 30px;
   border: 0;
   border-radius: 2px;
-  background-color: transparent;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M0 0l4 5 4-5' fill='none' stroke='%238f8f8f' stroke-width='1'/%3E%3C/svg%3E");
-  background-position: right center;
-  background-repeat: no-repeat;
-  background-size: 8px 5px;
-  color: var(--wall-ink, #ffffff);
-  padding: 0 14px 0 0;
+  background: transparent;
+  padding: 0 9px;
+  color: var(--wall-muted, #8f8f8f);
   font-family: var(--wall-sans, system-ui, -apple-system, sans-serif);
   font-size: 12px;
-  line-height: 1.2;
+  font-weight: 500;
+  line-height: 1;
+  text-align: left;
+  white-space: nowrap;
   cursor: pointer;
-  transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  outline: none;
+  transition:
+    background-color 120ms linear,
+    color 120ms linear;
 }
 
-.sortSelect:hover {
+.sortOption:hover,
+.sortOptionHighlighted {
+  background: var(--wall-raised, #1b1b1b);
   color: var(--wall-ink, #ffffff);
 }
 
-.sortSelect:focus-visible {
-  outline: 1px solid var(--wall-ink, #ffffff);
-  outline-offset: 2px;
+.sortOption:focus,
+.sortOption:focus-visible {
+  outline: none;
 }
 
-.selectOn.selectOn {
+.sortOptionActive {
+  color: var(--wall-ink, #ffffff);
+}
+
+.sortCheck {
+  flex: none;
+  color: var(--wall-signal-soft, #968dfa);
+}
+
+.controlButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  border: 1px solid var(--wall-line, #272727);
+  border-radius: 2px;
+  background: var(--wall-surface, #141414);
+  padding: 0 10px;
+  color: var(--wall-muted, #8f8f8f);
+  font-family: var(--wall-sans, system-ui, -apple-system, sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color 160ms linear,
+    background-color 160ms linear,
+    color 160ms linear;
+}
+
+.controlButton:hover {
+  border-color: var(--wall-line-strong, #4d4d4d);
+  background: var(--wall-raised, #1b1b1b);
+  color: var(--wall-ink, #ffffff);
+}
+
+.controlButton:focus,
+.controlButton:focus-visible {
+  outline: none;
+}
+
+.controlButton:focus-visible {
+  border-color: var(--wall-ink, #ffffff);
+}
+
+.selectOn,
+.selectOn:hover {
   border-color: var(--wall-ink, #ffffff);
   background: var(--wall-ink, #ffffff);
   color: var(--wall-bg, #0d0d0d);
 }
 
-.selectOn.selectOn:hover {
-  border-color: var(--wall-ink, #ffffff);
-  background: color-mix(in srgb, var(--wall-ink, #ffffff) 86%, var(--wall-line, #272727));
-  color: var(--wall-bg, #0d0d0d);
+.addLink.addLink {
+  height: 32px;
+  min-height: 32px;
+  gap: 5px;
+  padding: 0 12px;
+  white-space: nowrap;
 }
 
 .bundles {
@@ -506,7 +630,12 @@
 
   .controls {
     width: 100%;
-    justify-content: space-between;
+    justify-content: flex-start;
+  }
+
+  .sortMenu {
+    right: auto;
+    left: 0;
   }
 
   .bulkTagForm {
@@ -522,7 +651,10 @@
 @media (prefers-reduced-motion: reduce) {
   .tab,
   .tab::after,
-  .sortSelect,
+  .sortTrigger,
+  .sortChevron,
+  .sortOption,
+  .controlButton,
   .bundleChip,
   .bundleSelect,
   .bundleRemove,

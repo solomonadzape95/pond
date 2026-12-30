@@ -842,26 +842,6 @@ body .wall-mono--upper {
   outline-offset: 3px;
 }
 
-.pond-utility button.pond-utility__font {
-  min-width: 0;
-  border: 1px solid var(--wall-line);
-  color: var(--wall-muted);
-  padding: 0 9px;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: lowercase;
-  transition:
-    color 180ms ease,
-    border-color 180ms ease,
-    background-color 180ms ease;
-}
-
-.pond-utility button.pond-utility__font:hover {
-  border-color: var(--wall-line-strong);
-  background-color: var(--wall-raised);
-  color: var(--wall-ink);
-}
-
 /* Receipt + sync error ---------------------------------------------- */
 
 .pond-toasts {

@@ -1,9 +1,9 @@
 "use client";
 
-import type { BoardIdentity, ImportedBookmark, Pin, Pond } from "@pinboard/core";
-import { Loader2, Trash2 } from "lucide-react";
+import { tagCounts, type BoardIdentity, type ImportedBookmark, type Pin, type Pond } from "@pinboard/core";
+import { ChevronDown, Loader2, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { FONTS, setFont, useFont } from "@/lib/client/font";
 import { relativeTime } from "@/lib/client/format";
 import {
@@ -61,6 +61,57 @@ const THEME_SWATCHES: Record<ThemeId, readonly string[]> = {
 
 const pondBoardId = (pond: Pond): string =>
   pond.link.mode === "synced" ? pond.link.boardId : pond.id;
+
+type CollapsibleSectionProps = {
+  index: string;
+  title: string;
+  headingId: string;
+  open: boolean;
+  onToggle: () => void;
+  meta?: ReactNode;
+  children: ReactNode;
+};
+
+export const CollapsibleSection = ({
+  index,
+  title,
+  headingId,
+  open,
+  onToggle,
+  meta,
+  children,
+}: CollapsibleSectionProps) => {
+  const panelId = `${headingId}-panel`;
+  return (
+    <section className={`${styles.section} ${styles.collapsible}`} aria-labelledby={headingId}>
+      <h2 className={styles.sectionHeading}>
+        <button
+          type="button"
+          id={headingId}
+          aria-expanded={open}
+          aria-controls={panelId}
+          className={styles.sectionToggle}
+          onClick={onToggle}
+        >
+          <span className={styles.index} aria-hidden="true">
+            {index}
+          </span>
+          <span className={styles.title}>{title}</span>
+          {meta ? <span className={styles.sectionMeta}>{meta}</span> : null}
+          <ChevronDown
+            size={14}
+            strokeWidth={1.6}
+            aria-hidden="true"
+            className={`${styles.chevron} ${open ? styles.chevronOpen : ""}`}
+          />
+        </button>
+      </h2>
+      <div id={panelId} className={styles.sectionBody} hidden={!open}>
+        {open ? children : null}
+      </div>
+    </section>
+  );
+};
 
 const statusLabelOf = (
   kind: ProfileSyncKind,
@@ -123,6 +174,14 @@ export const ProfileSettings = ({
   const [copied, setCopied] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [addingPasskey, setAddingPasskey] = useState(false);
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    appearance: true,
+  });
+  const uniqueTagCount = useMemo(() => tagCounts(pins).length, [pins]);
+
+  const toggleSection = (id: string) => {
+    setOpenSections((current) => ({ ...current, [id]: !current[id] }));
+  };
 
   const addPasskey = async () => {
     if (!onAddPasskey) return;
@@ -166,19 +225,37 @@ export const ProfileSettings = ({
             : "wall-status";
   const statusLabel = statusLabelOf(syncKind, locked, syncState, lastSync);
   const devicesShown = syncKind === "account" && account !== null;
+  const lifecycleShown = Boolean(account && onExportAccount && onDeleteAccount);
+  const sectionIds = [
+    "appearance",
+    "sync",
+    "data",
+    "tags",
+    "account",
+    ...(devicesShown ? ["devices"] : []),
+    ...(lifecycleShown ? ["export"] : []),
+  ];
+  const allOpen = sectionIds.every((id) => Boolean(openSections[id]));
+  const toggleAll = () => {
+    setOpenSections(allOpen ? {} : Object.fromEntries(sectionIds.map((id) => [id, true])));
+  };
 
   return (
     <div className={styles.settings}>
-      <section className={styles.section} aria-labelledby={`${baseId}-appearance`}>
-        <header className={styles.sectionHead}>
-          <span className={styles.index} aria-hidden="true">
-            01
-          </span>
-          <h2 className={styles.title} id={`${baseId}-appearance`}>
-            appearance
-          </h2>
-        </header>
+      <div className={styles.sectionControls}>
+        <button type="button" className={styles.sectionControlButton} onClick={toggleAll}>
+          {allOpen ? "collapse all" : "expand all"}
+        </button>
+      </div>
 
+      <CollapsibleSection
+        index="01"
+        title="appearance"
+        headingId={`${baseId}-appearance`}
+        open={Boolean(openSections.appearance)}
+        onToggle={() => toggleSection("appearance")}
+        meta={`${theme} · ${font}`}
+      >
         <fieldset className={styles.field}>
           <legend className={styles.fieldLabel}>theme</legend>
           <div className={styles.themeGrid}>
@@ -220,7 +297,7 @@ export const ProfileSettings = ({
 
         <fieldset className={`${styles.field} ${styles.fieldSpaced}`}>
           <legend className={styles.fieldLabel}>font</legend>
-          <div className={styles.themeGrid}>
+          <div className={styles.fontGrid}>
             {FONTS.map((option) => (
               <label
                 key={option.id}
@@ -272,22 +349,21 @@ export const ProfileSettings = ({
             <span className={styles.switchLabel}>{grid === "on" ? "on" : "off"}</span>
           </button>
         </div>
-      </section>
+      </CollapsibleSection>
 
-      <section className={styles.section} aria-labelledby={`${baseId}-sync`}>
-        <header className={styles.sectionHead}>
-          <span className={styles.index} aria-hidden="true">
-            02
-          </span>
-          <h2 className={styles.title} id={`${baseId}-sync`}>
-            sync
-          </h2>
-          <span className={`${statusClass} ${styles.status}`} role="status" aria-live="polite">
+      <CollapsibleSection
+        index="02"
+        title="sync"
+        headingId={`${baseId}-sync`}
+        open={Boolean(openSections.sync)}
+        onToggle={() => toggleSection("sync")}
+        meta={
+          <span className={statusClass} role="status" aria-live="polite">
             <span className="wall-status__dot" aria-hidden="true" />
             {statusLabel}
           </span>
-        </header>
-
+        }
+      >
         {syncKind === "legacy" && identity ? (
           <div className={styles.codeSlip}>
             <code className={styles.code}>{identity.syncCode}</code>
@@ -460,18 +536,16 @@ export const ProfileSettings = ({
             either way.
           </p>
         ) : null}
-      </section>
+      </CollapsibleSection>
 
-      <section className={styles.section} aria-labelledby={`${baseId}-data`}>
-        <header className={styles.sectionHead}>
-          <span className={styles.index} aria-hidden="true">
-            03
-          </span>
-          <h2 className={styles.title} id={`${baseId}-data`}>
-            data
-          </h2>
-        </header>
-
+      <CollapsibleSection
+        index="03"
+        title="data"
+        headingId={`${baseId}-data`}
+        open={Boolean(openSections.data)}
+        onToggle={() => toggleSection("data")}
+        meta={`${pinCount} drops`}
+      >
         <div className={styles.gridRow}>
           <div className={styles.gridCopy}>
             <span className={styles.fieldLabel} id={`${baseId}-smart`}>
@@ -540,18 +614,16 @@ export const ProfileSettings = ({
         <Link className={styles.adminLink} href="/admin" target="_blank" rel="noreferrer">
           open admin preview <span aria-hidden="true">↗</span>
         </Link>
-      </section>
+      </CollapsibleSection>
 
-      <section className={styles.section} aria-labelledby={`${baseId}-tags`}>
-        <header className={styles.sectionHead}>
-          <span className={styles.index} aria-hidden="true">
-            04
-          </span>
-          <h2 className={styles.title} id={`${baseId}-tags`}>
-            tags &amp; rules
-          </h2>
-        </header>
-
+      <CollapsibleSection
+        index="04"
+        title="tags & rules"
+        headingId={`${baseId}-tags`}
+        open={Boolean(openSections.tags)}
+        onToggle={() => toggleSection("tags")}
+        meta={`${uniqueTagCount} tags`}
+      >
         <AutoTagRulesSection rules={autoTagRules} onSaveRules={onSaveAutoTagRules} />
         <TagManagerSection
           pins={pins}
@@ -559,18 +631,15 @@ export const ProfileSettings = ({
           onDeleteTag={onDeleteTag}
           onSelectTag={onSelectTag}
         />
-      </section>
+      </CollapsibleSection>
 
-      <section className={styles.section} aria-labelledby={`${baseId}-account`}>
-        <header className={styles.sectionHead}>
-          <span className={styles.index} aria-hidden="true">
-            05
-          </span>
-          <h2 className={styles.title} id={`${baseId}-account`}>
-            account
-          </h2>
-        </header>
-
+      <CollapsibleSection
+        index="05"
+        title="account"
+        headingId={`${baseId}-account`}
+        open={Boolean(openSections.account)}
+        onToggle={() => toggleSection("account")}
+      >
         <dl className={styles.rows}>
           {account ? (
             <div className={styles.row}>
@@ -609,20 +678,37 @@ export const ProfileSettings = ({
               ? "Sign out from the overview tab. Your drops stay on this browser."
               : "This pond opens with a sync code. Anyone with the code can open it."}
         </p>
-      </section>
+      </CollapsibleSection>
 
       {devicesShown && account ? (
-        <DevicesSection index="06" headingId={`${baseId}-devices`} />
+        <CollapsibleSection
+          index="06"
+          title="devices"
+          headingId={`${baseId}-devices`}
+          open={Boolean(openSections.devices)}
+          onToggle={() => toggleSection("devices")}
+        >
+          <DevicesSection index="06" headingId={`${baseId}-devices`} embedded />
+        </CollapsibleSection>
       ) : null}
 
-      {account && onExportAccount && onDeleteAccount ? (
-        <AccountLifecycleSection
+      {lifecycleShown && account && onExportAccount && onDeleteAccount ? (
+        <CollapsibleSection
           index={devicesShown ? "07" : "06"}
+          title="export & delete"
           headingId={`${baseId}-lifecycle`}
-          email={account.email}
-          onExportAccount={onExportAccount}
-          onDeleteAccount={onDeleteAccount}
-        />
+          open={Boolean(openSections.export)}
+          onToggle={() => toggleSection("export")}
+        >
+          <AccountLifecycleSection
+            index={devicesShown ? "07" : "06"}
+            headingId={`${baseId}-lifecycle`}
+            email={account.email}
+            onExportAccount={onExportAccount}
+            onDeleteAccount={onDeleteAccount}
+            embedded
+          />
+        </CollapsibleSection>
       ) : null}
     </div>
   );

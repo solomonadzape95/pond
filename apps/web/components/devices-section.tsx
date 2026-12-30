@@ -17,6 +17,7 @@ import styles from "./profile-settings.module.css";
 type DevicesSectionProps = {
   index: string;
   headingId: string;
+  embedded?: boolean;
 };
 
 const errorText = (cause: unknown, fallback: string): string => {
@@ -39,7 +40,7 @@ const deviceState = (device: ApiDeviceToken, now: number): "active" | "revoked" 
  * revoke device tokens. Only token metadata reaches the browser; raw tokens
  * are shown to the device that redeems a code and nowhere else.
  */
-export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
+export const DevicesSection = ({ index, headingId, embedded = false }: DevicesSectionProps) => {
   const [devices, setDevices] = useState<ApiDeviceToken[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [connect, setConnect] = useState<IssuedConnectCode | null>(null);
@@ -133,17 +134,8 @@ export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
   const visible = (devices ?? []).filter((device) => deviceState(device, now) === "active");
   const inactive = (devices ?? []).length - visible.length;
 
-  return (
-    <section className={styles.section} aria-labelledby={headingId}>
-      <header className={styles.sectionHead}>
-        <span className={styles.index} aria-hidden="true">
-          {index}
-        </span>
-        <h2 className={styles.title} id={headingId}>
-          devices
-        </h2>
-      </header>
-
+  const body = (
+    <>
       <p className={styles.note}>
         Create a connect code, then paste it into the extension&apos;s settings along with your recovery
         code. The recovery code stays in the extension and is never sent anywhere.
@@ -254,6 +246,23 @@ export const DevicesSection = ({ index, headingId }: DevicesSectionProps) => {
           {inactive} removed or expired {inactive === 1 ? "device is" : "devices are"} hidden.
         </p>
       ) : null}
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <section className={styles.section} aria-labelledby={headingId}>
+      <header className={styles.sectionHead}>
+        <span className={styles.index} aria-hidden="true">
+          {index}
+        </span>
+        <h2 className={styles.title} id={headingId}>
+          devices
+        </h2>
+      </header>
+
+      {body}
     </section>
   );
 };

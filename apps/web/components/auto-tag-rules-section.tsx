@@ -16,8 +16,6 @@ const EXAMPLES = [
   "# comment",
 ] as const;
 
-const CHIP_ACCENTS = ["chipSignal", "chipMint", "chipRose"] as const;
-
 export const AutoTagRulesSection = ({ rules, onSaveRules }: AutoTagRulesSectionProps) => {
   const baseId = useId();
   const [draftOverride, setDraftOverride] = useState<string | null>(null);
@@ -121,14 +119,14 @@ export const AutoTagRulesSection = ({ rules, onSaveRules }: AutoTagRulesSectionP
           {testUrl.trim() ? (
             matchedTags.length > 0 ? (
               <ul className={styles.chips}>
-                {matchedTags.map((tag, index) => (
-                  <li
-                    key={tag}
-                    className={`${styles.chip} ${
-                      styles[CHIP_ACCENTS[index % CHIP_ACCENTS.length]!]
-                    }`}
-                  >
-                    {tag}
+                {matchedTags.map((tag) => (
+                  <li key={tag}>
+                    <span className="wall-tag">
+                      <span className="wall-tag__hash" aria-hidden="true">
+                        #
+                      </span>
+                      <span className="wall-tag__label">{tag}</span>
+                    </span>
                   </li>
                 ))}
               </ul>

@@ -75,8 +75,6 @@ const rank = (counts: Map<string, number>, limit: number): Counted[] =>
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
     .slice(0, limit);
 
-const WORD_ACCENTS = [styles.wordSignal, styles.wordMint, styles.wordRose] as const;
-
 const syncLabelOf = (
   kind: ProfileSyncKind,
   locked: boolean,
@@ -156,8 +154,8 @@ export const ProfileView = ({
       words: words.size,
       first,
       last,
-      topDomains: rank(domains, 6),
-      topWords: rank(words, 18),
+      topDomains: rank(domains, 5),
+      topWords: rank(words, 5),
       recent: [...pins].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5),
     };
   }, [pins]);
@@ -323,30 +321,32 @@ export const ProfileView = ({
 
               {stats.topWords.length ? (
                 <ul className={styles.wordCloud}>
-                  {stats.topWords.map((word, index) => {
-                    const accent = WORD_ACCENTS[index % WORD_ACCENTS.length];
-                    return (
-                      <li key={word.label}>
-                        {onSelectTag ? (
-                          <button
-                            type="button"
-                            className={`${styles.word} ${accent} wall-focus`}
-                            style={{ background: "transparent", textAlign: "left" }}
-                            onClick={() => onSelectTag(word.label)}
-                            title={`Show drops tagged ${word.label}`}
-                          >
-                            {word.label}
-                            <span className={styles.wordCount}>{word.count}</span>
-                          </button>
-                        ) : (
-                          <span className={`${styles.word} ${accent}`}>
-                            {word.label}
-                            <span className={styles.wordCount}>{word.count}</span>
+                  {stats.topWords.map((word) => (
+                    <li key={word.label}>
+                      {onSelectTag ? (
+                        <button
+                          type="button"
+                          className="wall-tag"
+                          onClick={() => onSelectTag(word.label)}
+                          title={`Show drops tagged #${word.label}`}
+                        >
+                          <span className="wall-tag__hash" aria-hidden="true">
+                            #
                           </span>
-                        )}
-                      </li>
-                    );
-                  })}
+                          <span className="wall-tag__label">{word.label}</span>
+                          <span className="wall-tag__count">{word.count}</span>
+                        </button>
+                      ) : (
+                        <span className="wall-tag">
+                          <span className="wall-tag__hash" aria-hidden="true">
+                            #
+                          </span>
+                          <span className="wall-tag__label">{word.label}</span>
+                          <span className="wall-tag__count">{word.count}</span>
+                        </span>
+                      )}
+                    </li>
+                  ))}
                 </ul>
               ) : (
                 <p className={styles.empty}>no words have surfaced yet.</p>

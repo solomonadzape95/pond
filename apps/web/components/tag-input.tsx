@@ -2,6 +2,7 @@
 
 import {
   createElement,
+  useRef,
   useState,
   type ChangeEvent,
   type ClipboardEvent,
@@ -99,6 +100,8 @@ export const TagInput = ({
   maxTags,
 }: TagInputProps) => {
   const [internalDraft, setInternalDraft] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const controlled = draft !== undefined;
   const currentDraft = controlled ? draft : internalDraft;
 
@@ -155,7 +158,7 @@ export const TagInput = ({
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
     const nextFocus = event.relatedTarget;
-    if (nextFocus instanceof Node && event.currentTarget.parentElement?.contains(nextFocus)) {
+    if (nextFocus instanceof Node && containerRef.current?.contains(nextFocus)) {
       return;
     }
     if (!currentDraft.trim()) return;
@@ -166,11 +169,12 @@ export const TagInput = ({
   const handleBoxClick = (event: MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement | null;
     if (target?.closest("button")) return;
-    event.currentTarget.querySelector("input")?.focus();
+    inputRef.current?.focus();
   };
 
   const removeTag = (tag: string, index: number) => {
     onChange(value.filter((item, itemIndex) => !(item === tag && itemIndex === index)));
+    inputRef.current?.focus();
   };
 
   const shownPlaceholder =
@@ -179,37 +183,50 @@ export const TagInput = ({
     .filter(Boolean)
     .join(" ");
 
+  // Chips live in one array slot and the input is a separately keyed sibling,
+  // so adding tags never shifts the input's position in the children list.
+  // createElement is used instead of JSX so vitest can parse this file under
+  // the project's `jsx: preserve` setting.
+  /* eslint-disable react-hooks/refs -- refs are attached via createElement props */
+  const chips = value.map((tag, index) =>
+    createElement(
+      "span",
+      { key: `${tag}-${index}`, className: styles.chip },
+      createElement(
+        "span",
+        { className: styles.hash, "aria-hidden": "true" },
+        "#",
+      ),
+      createElement("span", { className: styles.label }, tag),
+      createElement(
+        "button",
+        {
+          type: "button",
+          className: styles.remove,
+          onClick: (event: MouseEvent<HTMLButtonElement>) => {
+            event.stopPropagation();
+            removeTag(tag, index);
+          },
+          disabled,
+          "aria-label": `remove tag ${tag}`,
+        },
+        "×",
+      ),
+    ),
+  );
+
   return createElement(
     "div",
     {
+      ref: containerRef,
       className: boxClassName,
       "data-disabled": disabled ? "true" : undefined,
       onClick: handleBoxClick,
     },
-    ...value.map((tag, index) =>
-      createElement(
-        "span",
-        { key: `${tag}-${index}`, className: styles.chip },
-        createElement(
-          "span",
-          { className: styles.hash, "aria-hidden": "true" },
-          "#",
-        ),
-        createElement("span", { className: styles.label }, tag),
-        createElement(
-          "button",
-          {
-            type: "button",
-            className: styles.remove,
-            onClick: () => removeTag(tag, index),
-            disabled,
-            "aria-label": `remove tag ${tag}`,
-          },
-          "×",
-        ),
-      ),
-    ),
+    chips,
     createElement("input", {
+      key: "tag-input-field",
+      ref: inputRef,
       id,
       name,
       className: styles.input,
@@ -227,6 +244,7 @@ export const TagInput = ({
       spellCheck: false,
     }),
   );
+  /* eslint-enable react-hooks/refs */
 };
 
 export default TagInput;

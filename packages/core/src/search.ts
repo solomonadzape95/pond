@@ -381,11 +381,16 @@ export const searchPins = (
     .slice(0, limit);
 };
 
+const MIN_RELATED_SCORE_HASH = 0.28;
+const MIN_RELATED_SCORE_SEMANTIC = 0.42;
+
 export const relatedPins = (pins: Pin[], pinId: string, limit = 6): Pin[] => {
   const source = pins.find((pin) => pin.id === pinId);
   if (!source?.embedding?.length) return [];
   const sourceModel = modelOf(source);
   const sourceEmbedding = source.embedding;
+  const minScore =
+    sourceModel === SEMANTIC_MODEL ? MIN_RELATED_SCORE_SEMANTIC : MIN_RELATED_SCORE_HASH;
   return pins
     .filter(
       (pin) =>
@@ -395,7 +400,7 @@ export const relatedPins = (pins: Pin[], pinId: string, limit = 6): Pin[] => {
         modelOf(pin) === sourceModel,
     )
     .map((pin) => ({ pin, score: cosineSimilarity(sourceEmbedding, pin.embedding ?? []) }))
-    .filter(({ score }) => score > 0)
+    .filter(({ score }) => score >= minScore)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map(({ pin }) => pin);

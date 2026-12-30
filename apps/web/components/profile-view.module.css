@@ -349,38 +349,6 @@
   list-style: none;
 }
 
-.word {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 7px;
-  max-width: 100%;
-  border: 1px solid var(--wall-line-strong);
-  border-left: 2px solid var(--word-accent, var(--wall-line-strong));
-  padding: 7px 10px 7px 9px;
-  color: var(--wall-ink);
-  font-size: 13px;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-
-.wordSignal {
-  --word-accent: var(--wall-signal);
-}
-
-.wordMint {
-  --word-accent: var(--wall-mint);
-}
-
-.wordRose {
-  --word-accent: var(--wall-rose);
-}
-
-.wordCount {
-  color: var(--wall-muted);
-  font-family: var(--wall-mono);
-  font-size: 9px;
-}
-
 .empty {
   margin: 16px 0 0;
   color: var(--wall-muted);

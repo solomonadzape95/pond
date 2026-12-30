@@ -24,6 +24,16 @@ const mono = localFont({
   display: "swap",
 });
 
+const maple = localFont({
+  src: [
+    { path: "../fonts/maple-mono-400.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/maple-mono-500.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/maple-mono-600.woff2", weight: "600", style: "normal" },
+  ],
+  variable: "--font-maple",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: `${DEFAULT_APP_NAME} — keep what matters`,
   description:
@@ -38,12 +48,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${mono.variable} ${maple.variable}`} suppressHydrationWarning>
       <head>
         {/* Apply the saved theme, font, and grid before the first paint so nothing flashes. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var d=document.documentElement;d.dataset.theme=localStorage.getItem("pinboard.theme")==="light"?"light":"dark";var f=localStorage.getItem("pinboard.font");d.dataset.font=(f==="sans"||f==="menlo")?f:"menlo";d.dataset.grid=localStorage.getItem("pinboard.grid")==="off"?"off":"on";}catch(e){}})();`,
+            __html: `(function(){try{var d=document.documentElement;d.dataset.theme=localStorage.getItem("pinboard.theme")==="light"?"light":"dark";var f=localStorage.getItem("pinboard.font");d.dataset.font=(f==="sans"||f==="menlo"||f==="maple")?f:"menlo";d.dataset.grid=localStorage.getItem("pinboard.grid")==="off"?"off":"on";}catch(e){}})();`,
           }}
         />
         <link rel="preload" href="/fonts/opencode.otf" as="font" type="font/otf" crossOrigin="anonymous" />

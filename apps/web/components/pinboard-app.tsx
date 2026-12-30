@@ -82,7 +82,6 @@ import {
 } from "@/lib/client/semantic";
 import { useQueryVector, useSemanticUpgrade } from "@/lib/client/semantic-upgrade";
 import { connectExtensionBridge } from "@/lib/client/extension-bridge";
-import { setFont, useFont } from "@/lib/client/font";
 import { relativeTime } from "@/lib/client/format";
 import { createLocalPond, loadOrNull, writeRegistry } from "@/lib/client/pond-registry";
 import { clearSyncCode, loadSyncCode, saveSyncCode } from "@/lib/client/storage";
@@ -415,7 +414,6 @@ export const PinboardApp = () => {
   const autoSync = useAutoSync();
   const autoTagRules = useAutoTagRules();
   const bundles = useBundles();
-  const font = useFont();
   // True when the user pressed sync; overrides "sync automatically: off".
   const explicitSyncRef = useRef(false);
   // Resolves a pending link/merge without a dialog (one pond per person).
@@ -2589,18 +2587,6 @@ export const PinboardApp = () => {
       <HeroField />
 
       <div className="pond-utility">
-        <button
-          type="button"
-          className="pond-utility__font"
-          onClick={() => setFont(font === "menlo" ? "sans" : "menlo")}
-          aria-label={
-            font === "menlo" ? "Switch font to Instrument Sans" : "Switch font to Menlo"
-          }
-          title={font === "menlo" ? "Switch font to Instrument Sans" : "Switch font to Menlo"}
-        >
-          {font}
-        </button>
-
         <button
           type="button"
           onClick={handleSyncButton}

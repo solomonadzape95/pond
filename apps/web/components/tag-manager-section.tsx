@@ -278,14 +278,22 @@ export const TagManagerSection = ({
                         {onSelectTag ? (
                           <button
                             type="button"
-                            className={styles.tagLink}
+                            className="wall-tag"
                             onClick={() => onSelectTag(tag.label)}
-                            title={`Show drops tagged ${tag.label}`}
+                            title={`Show drops tagged #${tag.label}`}
                           >
-                            {tag.label}
+                            <span className="wall-tag__hash" aria-hidden="true">
+                              #
+                            </span>
+                            <span className="wall-tag__label">{tag.label}</span>
                           </button>
                         ) : (
-                          <span className={styles.tagName}>{tag.label}</span>
+                          <span className="wall-tag">
+                            <span className="wall-tag__hash" aria-hidden="true">
+                              #
+                            </span>
+                            <span className="wall-tag__label">{tag.label}</span>
+                          </span>
                         )}
                         <span className={styles.count}>{dropLabel(tag.count)}</span>
                       </div>

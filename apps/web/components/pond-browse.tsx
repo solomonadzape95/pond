@@ -1,6 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import {
   bundleFromSearch,
   bundleToSearchQuery,
@@ -8,6 +15,14 @@ import {
   type Pin,
   type SavedBundle,
 } from "@pinboard/core";
+import {
+  ArrowUpDown,
+  Check,
+  ChevronDown,
+  ListChecks,
+  Plus,
+  X,
+} from "lucide-react";
 import { DropCard, dropName } from "./drop-card";
 import { TagInput, mergeTagTokens, splitTagTokens } from "./tag-input";
 import styles from "./pond-browse.module.css";
@@ -41,6 +56,13 @@ const FILTERS: ReadonlyArray<{ id: Filter; label: string }> = [
   { id: "all", label: "all" },
   { id: "unread", label: "unread" },
   { id: "archived", label: "archived" },
+];
+
+const SORT_OPTIONS: ReadonlyArray<{ id: Sort; shortLabel: string; label: string }> = [
+  { id: "newest", shortLabel: "newest", label: "newest first" },
+  { id: "oldest", shortLabel: "oldest", label: "oldest first" },
+  { id: "updated", shortLabel: "updated", label: "recently updated" },
+  { id: "title", shortLabel: "a–z", label: "title a–z" },
 ];
 
 const sortPins = (pins: Pin[], sort: Sort): Pin[] => {
@@ -82,11 +104,32 @@ export const PondBrowse = ({
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedBundleId, setSelectedBundleId] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("newest");
+  const [sortOpen, setSortOpen] = useState(false);
+  const [highlightedSortIndex, setHighlightedSortIndex] = useState(0);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkTags, setBulkTags] = useState<string[]>([]);
   const [bulkTagDraft, setBulkTagDraft] = useState("");
+  const sortWrapRef = useRef<HTMLDivElement>(null);
+  const sortTriggerRef = useRef<HTMLButtonElement>(null);
+  const sortMenuId = useId();
+  const activeSortIndex = Math.max(
+    0,
+    SORT_OPTIONS.findIndex((option) => option.id === sort),
+  );
+  const activeSort = SORT_OPTIONS[activeSortIndex];
+
+  useEffect(() => {
+    if (!sortOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!sortWrapRef.current?.contains(event.target as Node)) {
+        setSortOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [sortOpen]);
 
   const livePins = useMemo(() => pins.filter((pin) => !pin.deleted), [pins]);
   const counts = useMemo(() => {
@@ -177,9 +220,49 @@ export const PondBrowse = ({
     onSaveBundle(bundleFromSearch(name, filterSearch, bundles));
   };
 
-  const toggleSort = (value: string) => {
-    setSort(value as Sort);
+  const selectSort = (value: Sort) => {
+    setSort(value);
+    setSortOpen(false);
     setLimit(PAGE_SIZE);
+    sortTriggerRef.current?.focus();
+  };
+
+  const toggleSortMenu = () => {
+    if (sortOpen) {
+      setSortOpen(false);
+      return;
+    }
+    setHighlightedSortIndex(activeSortIndex);
+    setSortOpen(true);
+  };
+
+  const handleSortKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "Escape") {
+      if (!sortOpen) return;
+      event.preventDefault();
+      setSortOpen(false);
+      sortTriggerRef.current?.focus();
+      return;
+    }
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!sortOpen) {
+        setHighlightedSortIndex(activeSortIndex);
+        setSortOpen(true);
+        return;
+      }
+      const delta = event.key === "ArrowDown" ? 1 : -1;
+      setHighlightedSortIndex(
+        (current) => (current + delta + SORT_OPTIONS.length) % SORT_OPTIONS.length,
+      );
+      return;
+    }
+
+    if (sortOpen && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      selectSort(SORT_OPTIONS[highlightedSortIndex].id);
+    }
   };
 
   const toggleSelectMode = () => {
@@ -273,37 +356,93 @@ export const PondBrowse = ({
         </div>
 
         <div className={styles.controls}>
-          {onAddLink ? (
+          <div ref={sortWrapRef} className={styles.sortWrap}>
             <button
+              ref={sortTriggerRef}
               type="button"
-              className="wall-button wall-button--primary wall-button--sm"
-              onClick={onAddLink}
+              className={styles.sortTrigger}
+              aria-haspopup="listbox"
+              aria-expanded={sortOpen}
+              aria-controls={sortMenuId}
+              aria-label={`Sort drops: ${activeSort.shortLabel}`}
+              onClick={toggleSortMenu}
+              onKeyDown={handleSortKeyDown}
             >
-              + add link
+              <ArrowUpDown
+                size={12}
+                strokeWidth={1.6}
+                className={styles.sortIcon}
+                aria-hidden="true"
+              />
+              <span className={styles.sortValue}>{activeSort.shortLabel}</span>
+              <ChevronDown
+                size={12}
+                strokeWidth={1.6}
+                className={styles.sortChevron}
+                aria-hidden="true"
+              />
             </button>
-          ) : null}
-          <label className={styles.sort}>
-            <span className={styles.sortLabel}>sort:</span>
-            <select
-              className={styles.sortSelect}
-              value={sort}
-              onChange={(event) => toggleSort(event.target.value)}
-              aria-label="Sort drops"
-            >
-              <option value="newest">newest</option>
-              <option value="oldest">oldest</option>
-              <option value="updated">updated</option>
-              <option value="title">a–z</option>
-            </select>
-          </label>
+            {sortOpen ? (
+              <div
+                id={sortMenuId}
+                className={styles.sortMenu}
+                role="listbox"
+                aria-label="Sort order"
+              >
+                {SORT_OPTIONS.map((option, index) => {
+                  const selected = option.id === sort;
+                  const highlighted = index === highlightedSortIndex;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      tabIndex={-1}
+                      className={`${styles.sortOption} ${
+                        selected ? styles.sortOptionActive : ""
+                      } ${highlighted ? styles.sortOptionHighlighted : ""}`}
+                      onMouseEnter={() => setHighlightedSortIndex(index)}
+                      onClick={() => selectSort(option.id)}
+                    >
+                      <span>{option.label}</span>
+                      {selected ? (
+                        <Check
+                          size={12}
+                          strokeWidth={2}
+                          className={styles.sortCheck}
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
           <button
             type="button"
-            className={`wall-button wall-button--sm ${selectMode ? styles.selectOn : ""}`}
+            className={`${styles.controlButton} ${selectMode ? styles.selectOn : ""}`}
             aria-pressed={selectMode}
             onClick={toggleSelectMode}
           >
+            {selectMode ? (
+              <X size={13} strokeWidth={1.8} aria-hidden="true" />
+            ) : (
+              <ListChecks size={13} strokeWidth={1.6} aria-hidden="true" />
+            )}
             {selectMode ? "done" : "select"}
           </button>
+          {onAddLink ? (
+            <button
+              type="button"
+              className={`wall-button wall-button--primary wall-button--sm ${styles.addLink}`}
+              onClick={onAddLink}
+            >
+              <Plus size={13} strokeWidth={2} aria-hidden="true" />
+              add link
+            </button>
+          ) : null}
         </div>
       </div>
 

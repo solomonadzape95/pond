@@ -123,31 +123,6 @@
   list-style: none;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--wall-line-strong);
-  border-left: 2px solid var(--chip-accent, var(--wall-signal));
-  background: var(--wall-surface);
-  color: var(--wall-ink);
-  padding: 4px 8px;
-  font-family: var(--wall-mono);
-  font-size: 11px;
-  line-height: 1.3;
-}
-
-.chipSignal {
-  --chip-accent: var(--wall-signal);
-}
-
-.chipMint {
-  --chip-accent: var(--wall-mint);
-}
-
-.chipRose {
-  --chip-accent: var(--wall-rose);
-}
-
 .noMatch {
   color: var(--wall-faint);
   font-family: var(--wall-mono);

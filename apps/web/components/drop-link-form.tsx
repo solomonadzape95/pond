@@ -278,11 +278,11 @@ const DropLinkPanel = ({
                 <span className={styles.autoLabel}>auto tags</span>
                 <ul className={styles.autoChips}>
                   {autoTags.map((tag) => (
-                    <li key={tag} className={styles.autoChip}>
-                      <span className={styles.autoHash} aria-hidden="true">
+                    <li key={tag} className="wall-tag">
+                      <span className="wall-tag__hash" aria-hidden="true">
                         #
                       </span>
-                      {tag}
+                      <span className="wall-tag__label">{tag}</span>
                     </li>
                   ))}
                 </ul>

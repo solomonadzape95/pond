@@ -13,20 +13,16 @@ type Cell = {
 };
 
 type Cluster = {
-  x: number;
-  y: number;
+  corner: "top-left" | "bottom-right";
   width: number;
   height: number;
   seed: number;
-  flipX?: boolean;
-  flipY?: boolean;
 };
 
-const RADIUS = 150;
-const SHADOW_OFFSET = 4;
-const MAX_PUSH = 3.5;
+const MAX_PUSH = 2.5;
 const TAU = Math.PI * 2;
-const AMBIENT_START = 0.55;
+const AMBIENT_START = 0.62;
+const AMBIENT_DEPTH = 0.65;
 
 const hash = (x: number, y: number, seed: number): number => {
   let value = Math.imul(x + 1, 374761393) + Math.imul(y + 1, 668265263) + Math.imul(seed + 1, 1442695041);
@@ -39,37 +35,29 @@ const smoothstep = (edge0: number, edge1: number, value: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-// Keep the corner-side half of each cluster stable; cells toward the
-// page-centre edge fade on their own seeded, seconds-long cycles.
+// Keep the corner-side cells stable; only the outer fringe breathes on its
+// own seeded, seconds-long cycle.
 const ambientVisibility = (cell: Cell, time: number): number => {
   if (cell.distance <= AMBIENT_START) return 1;
 
-  const depth = smoothstep(AMBIENT_START, 1, cell.distance);
+  const depth = smoothstep(AMBIENT_START, 0.95, cell.distance);
   const wave = 0.5 - 0.5 * Math.cos(time * cell.speed + cell.phase);
 
-  return 1 - depth * wave;
+  return 1 - depth * AMBIENT_DEPTH * wave;
 };
 
-const buildCells = (width: number, height: number): Cell[] => {
-  const cellSize = width < 640 ? 18 : width < 1100 ? 20 : 22;
+const buildCells = (
+  width: number,
+  height: number,
+): { cells: Cell[]; cellSize: number } => {
+  const cellSize = width < 640 ? 28 : width < 1100 ? 32 : 36;
+  const narrow = width < 760;
+  const clusterWidth = narrow ? Math.min(200, width * 0.32) : Math.min(340, width * 0.24);
+  const clusterHeight = narrow ? Math.min(180, height * 0.20) : Math.min(340, height * 0.36);
 
   const clusters: Cluster[] = [
-    {
-      x: 0,
-      y: 0,
-      width: Math.min(360, width * 0.25),
-      height: Math.min(280, height * 0.30, width * 0.34),
-      seed: 11,
-    },
-    {
-      x: width - Math.min(360, width * 0.25),
-      y: height - Math.min(280, height * 0.30, width * 0.34),
-      width: Math.min(360, width * 0.25),
-      height: Math.min(280, height * 0.30, width * 0.34),
-      seed: 29,
-      flipX: true,
-      flipY: true,
-    },
+    { corner: "top-left", width: clusterWidth, height: clusterHeight, seed: 11 },
+    { corner: "bottom-right", width: clusterWidth, height: clusterHeight, seed: 29 },
   ];
 
   const cells: Cell[] = [];
@@ -82,29 +70,36 @@ const buildCells = (width: number, height: number): Cell[] => {
       for (let column = 0; column < columns; column += 1) {
         const nx = (column + 0.5) / columns;
         const ny = (row + 0.5) / rows;
-        const dx = cluster.flipX ? 1 - nx : nx;
-        const dy = cluster.flipY ? 1 - ny : ny;
 
-        // Course noise breaks up the radial envelope so the cluster edge
-        // stays ragged instead of becoming a smooth quarter-circle.
-        const edgeNoise = (hash(column >> 1, row >> 1, cluster.seed + 7) - 0.5) * 0.1;
-        const distance = Math.min(1, Math.sqrt(dx * dx + dy * dy) / Math.SQRT2 + edgeNoise);
-        const density = 1 - smoothstep(0.04, 1, distance);
+        // Gentle block noise keeps the diagonal triangle edge ragged while
+        // staying dense near the corner and sparse further out.
+        const edgeNoise = (hash(column >> 1, row >> 1, cluster.seed + 7) - 0.5) * 0.16;
+        const distance = nx + ny + edgeNoise;
+        if (distance >= 0.95) continue;
+
         const presence = hash(column, row, cluster.seed);
-
-        if (presence > density * 0.88 + 0.02) continue;
+        const density = distance < 0.52 ? 1 : 1 - smoothstep(0.52, 0.95, distance);
+        if (presence > density) continue;
 
         const alphaRoll = hash(column, row, cluster.seed + 5);
-        const brightRoll = hash(column, row, cluster.seed + 11);
-        const alpha = brightRoll > 0.96 ? 0.34 : 0.06 + alphaRoll * 0.16;
-        // A 6–14s period and full-turn phase offset keep neighbouring cells
+        const alpha = 0.07 + alphaRoll * 0.07;
+        // An 8–16s period and full-turn phase offset keep neighbouring cells
         // from ever pulsing in lockstep.
         const phase = hash(column, row, cluster.seed + 17) * TAU;
-        const period = 6 + hash(column, row, cluster.seed + 23) * 8;
+        const period = 8 + hash(column, row, cluster.seed + 23) * 8;
+
+        const x =
+          cluster.corner === "bottom-right"
+            ? width - (column + 1) * cellSize
+            : column * cellSize;
+        const y =
+          cluster.corner === "bottom-right"
+            ? height - (row + 1) * cellSize
+            : row * cellSize;
 
         cells.push({
-          x: cluster.x + column * cellSize,
-          y: cluster.y + row * cellSize,
+          x,
+          y,
           size: cellSize,
           alpha,
           distance,
@@ -115,7 +110,7 @@ const buildCells = (width: number, height: number): Cell[] => {
     }
   }
 
-  return cells;
+  return { cells, cellSize };
 };
 
 export const HeroField = () => {
@@ -135,6 +130,7 @@ export const HeroField = () => {
     let height = 0;
     let dpr = 1;
     let cells: Cell[] = [];
+    let cellSize = 36;
     let frame = 0;
     let lastFrameTime = 0;
     let ambientTime = 0;
@@ -143,7 +139,6 @@ export const HeroField = () => {
     let onScreen = true;
     let colors = {
       ink: "#e8eaeb",
-      ground: "#08090a",
     };
 
     // The canvas cannot resolve CSS variables itself, so read the active
@@ -152,7 +147,6 @@ export const HeroField = () => {
       const styles = window.getComputedStyle(document.documentElement);
       colors = {
         ink: styles.getPropertyValue("--wall-ink").trim() || colors.ink,
-        ground: styles.getPropertyValue("--wall-bg").trim() || colors.ground,
       };
     };
 
@@ -174,8 +168,8 @@ export const HeroField = () => {
       context.clearRect(0, 0, width, height);
       context.lineWidth = 1;
       context.strokeStyle = colors.ink;
-      context.fillStyle = colors.ground;
 
+      const hoverRadius = cellSize * 1.6;
       const lifted: Array<{
         cell: Cell;
         alpha: number;
@@ -195,7 +189,7 @@ export const HeroField = () => {
           const distanceX = centerX - pointer.x;
           const distanceY = centerY - pointer.y;
           const distance = Math.hypot(distanceX, distanceY);
-          const falloff = Math.max(0, 1 - distance / RADIUS);
+          const falloff = Math.max(0, 1 - distance / hoverRadius);
           const influence = falloff * falloff * (3 - 2 * falloff) * pointer.strength;
 
           if (influence > 0.015) {
@@ -212,34 +206,18 @@ export const HeroField = () => {
         }
 
         context.globalAlpha = alpha;
-        context.strokeRect(cell.x + 0.5, cell.y + 0.5, cell.size - 1, cell.size - 1);
+        context.strokeRect(cell.x + 0.5, cell.y + 0.5, cell.size, cell.size);
       }
 
       for (const item of lifted) {
         const { cell, alpha, pushX, pushY, strength } = item;
 
-        // A translucent offset plate gives the lifted square a visible
-        // physical edge against the ground.
-        context.globalAlpha = 0.07 + strength * 0.1;
-        context.fillStyle = colors.ink;
-        context.fillRect(
-          cell.x + SHADOW_OFFSET + pushX,
-          cell.y + SHADOW_OFFSET + pushY,
-          cell.size,
-          cell.size,
-        );
-
-        context.globalAlpha = 1;
-        context.fillStyle = colors.ground;
-        context.fillRect(cell.x + pushX, cell.y + pushY, cell.size, cell.size);
-
-        context.globalAlpha = Math.min(1, alpha + 0.28 + strength * 0.42);
-        context.strokeStyle = colors.ink;
+        context.globalAlpha = Math.min(0.32, alpha + strength * 0.18);
         context.strokeRect(
           cell.x + 0.5 + pushX,
           cell.y + 0.5 + pushY,
-          cell.size - 1,
-          cell.size - 1,
+          cell.size,
+          cell.size,
         );
       }
 
@@ -288,7 +266,9 @@ export const HeroField = () => {
 
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      cells = buildCells(width, height);
+      const built = buildCells(width, height);
+      cells = built.cells;
+      cellSize = built.cellSize;
 
       draw(reduceMotion.matches ? null : ambientTime);
     };

@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-export type FontId = "menlo" | "sans";
+export type FontId = "menlo" | "maple" | "sans";
 
 export type FontOption = {
   id: FontId;
@@ -15,7 +15,8 @@ export const FONT_STORAGE_KEY = "pinboard.font";
 
 export const FONTS = [
   { id: "menlo", label: "menlo", description: "crisp system monospace" },
-  { id: "sans", label: "instrument sans", description: "geometric grotesque" },
+  { id: "maple", label: "maple mono", description: "rounded monospace, soft ink" },
+  { id: "sans", label: "instrument sans", description: "clean geometric sans" },
 ] as const;
 
 const FONT_EVENT = "pinboard:font";

@@ -436,49 +436,6 @@
   padding: 0;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  margin: 0;
-  padding: 4px 9px;
-  border: 1px solid var(--wall-line, #1f2426);
-  border-radius: 0;
-  background: transparent;
-  color: var(--wall-muted, #7b8487);
-  font-family: var(--wall-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 10px;
-  line-height: 1.4;
-  letter-spacing: 0.03em;
-  text-transform: lowercase;
-  white-space: nowrap;
-  appearance: none;
-  cursor: pointer;
-  transition:
-    background var(--wall-line-transition, 120ms linear),
-    border-color var(--wall-line-transition, 120ms linear),
-    color var(--wall-line-transition, 120ms linear);
-}
-
-.chipHash {
-  color: var(--wall-faint, #4d5558);
-  transition: color var(--wall-line-transition, 120ms linear);
-}
-
-.chip:hover {
-  border-color: var(--wall-line-strong, #2c3335);
-  color: var(--wall-ink, #e8eaeb);
-}
-
-.chip:hover .chipHash {
-  color: var(--wall-muted, #7b8487);
-}
-
-.chip:focus-visible {
-  outline: 1px solid var(--wall-ink, #e8eaeb);
-  outline-offset: 2px;
-}
-
 /* Saved reading copy */
 .reader {
   border: 1px solid var(--wall-line, #1f2426);
@@ -669,9 +626,7 @@
   .sourceLink,
   .close,
   .mark,
-  .openMark,
-  .chip,
-  .chipHash {
+  .openMark {
     transition: none;
   }
 

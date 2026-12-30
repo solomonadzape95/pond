@@ -508,17 +508,26 @@ export const DropSheet = ({
                 <ul className={styles.chips}>
                   {pin.tags.map((tag) => (
                     <li key={tag} className={styles.chipItem}>
-                      <button
-                        type="button"
-                        className={styles.chip}
-                        onClick={() => onSelectTag?.(tag)}
-                        aria-label={`filter by ${tag}`}
-                      >
-                        <span className={styles.chipHash} aria-hidden="true">
-                          #
+                      {onSelectTag ? (
+                        <button
+                          type="button"
+                          className="wall-tag"
+                          onClick={() => onSelectTag(tag)}
+                          aria-label={`filter by ${tag}`}
+                        >
+                          <span className="wall-tag__hash" aria-hidden="true">
+                            #
+                          </span>
+                          <span className="wall-tag__label">{tag}</span>
+                        </button>
+                      ) : (
+                        <span className="wall-tag">
+                          <span className="wall-tag__hash" aria-hidden="true">
+                            #
+                          </span>
+                          <span className="wall-tag__label">{tag}</span>
                         </span>
-                        {tag}
-                      </button>
+                      )}
                     </li>
                   ))}
                 </ul>
