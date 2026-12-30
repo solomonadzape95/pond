@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-export type ThemeId = "midnight" | "light" | "ember" | "tide";
+export type ThemeId = "dark" | "light";
 export type GridPreference = "on" | "off";
 
 export type ThemeOption = {
@@ -11,16 +11,14 @@ export type ThemeOption = {
   description: string;
 };
 
-export const DEFAULT_THEME: ThemeId = "midnight";
+export const DEFAULT_THEME: ThemeId = "dark";
 export const DEFAULT_GRID: GridPreference = "on";
 export const THEME_STORAGE_KEY = "pinboard.theme";
 export const GRID_STORAGE_KEY = "pinboard.grid";
 
 export const THEMES: readonly ThemeOption[] = [
-  { id: "midnight", label: "midnight", description: "ink black, signal blue" },
-  { id: "light", label: "light", description: "warm paper, ink black" },
-  { id: "ember", label: "ember", description: "warm amber, low lamp light" },
-  { id: "tide", label: "tide", description: "cool blue, sea-glass green" },
+  { id: "dark", label: "dark", description: "pure neutral dark" },
+  { id: "light", label: "light", description: "clean paper white" },
 ];
 
 const THEME_EVENT = "pinboard:theme";
@@ -40,7 +38,7 @@ const readStorage = (key: string): string | null => {
 };
 
 export const sanitizeTheme = (value: string | null | undefined): ThemeId =>
-  THEMES.some((theme) => theme.id === value) ? (value as ThemeId) : DEFAULT_THEME;
+  value === "light" ? "light" : DEFAULT_THEME;
 
 export const sanitizeGrid = (value: string | null | undefined): GridPreference =>
   value === "off" ? "off" : DEFAULT_GRID;

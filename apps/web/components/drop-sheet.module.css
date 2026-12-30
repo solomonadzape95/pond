@@ -323,8 +323,8 @@
   text-transform: uppercase;
 }
 
-.editForm input,
-.editForm textarea {
+.editForm .editInput,
+.editForm .editTextarea {
   padding: 10px 0;
   font-size: 14px;
 }
@@ -332,11 +332,7 @@
 .editForm .editInput:focus,
 .editForm .editInput:focus-visible,
 .editForm .editTextarea:focus,
-.editForm .editTextarea:focus-visible,
-.editForm input:focus,
-.editForm input:focus-visible,
-.editForm textarea:focus,
-.editForm textarea:focus-visible {
+.editForm .editTextarea:focus-visible {
   border-color: var(--wall-ink, #e8eaeb);
   outline: none;
 }
@@ -357,10 +353,8 @@
 }
 
 .editActions button {
-  min-height: 36px;
-  padding: 7px 14px;
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  min-height: 34px;
+  padding: 0 14px;
 }
 
 .editActions .editCancel:hover {

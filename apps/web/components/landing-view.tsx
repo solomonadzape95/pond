@@ -3,12 +3,12 @@
 import { ArrowLeft, Loader2 } from "lucide-react";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppNameField } from "./app-name-field";
 import { BrandMark } from "./brand-mark";
 import { GetExtension } from "./get-extension";
 import { HeroField } from "./hero-field";
 import { LandingExplainer } from "./landing-explainer";
-import { useAppName, useDocumentTitle } from "@/lib/client/app-name";
+import { DEFAULT_APP_NAME } from "@/lib/app-name";
+import { useDocumentTitle } from "@/lib/client/app-name";
 
 type AuthProvider = "google" | "github";
 
@@ -74,8 +74,7 @@ export const LandingView = ({
   initialAuthOpen = false,
 }: Props) => {
   const preview = mode === "preview";
-  const appName = useAppName();
-  const [editing, setEditing] = useState(false);
+  const appName = DEFAULT_APP_NAME;
   const [authOpen, setAuthOpen] = useState(initialAuthOpen);
   const [syncOpen, setSyncOpen] = useState(false);
   const [email, setEmail] = useState("");
@@ -103,7 +102,6 @@ export const LandingView = ({
   }, []);
 
   const openAuth = () => {
-    setEditing(false);
     setMessage(null);
     setAuthOpen(true);
   };
@@ -297,7 +295,7 @@ export const LandingView = ({
   }, [authOpen, syncOpen, backToLanding]);
 
   return (
-    <main className="landing" data-editing={editing} data-auth={authOpen ? "true" : "false"}>
+    <main className="landing" data-auth={authOpen ? "true" : "false"}>
       <HeroField />
       <h1 className="sr-only">{appName}</h1>
 
@@ -306,14 +304,16 @@ export const LandingView = ({
           <BrandMark className="landing-logo" />
 
           <div className="landing-name-row">
-            <AppNameField variant="hero" readOnly={authOpen} onEditingChange={setEditing} />
+            <span className="app-name-field app-name-field--hero app-name-field--readonly">
+              <span className="app-name-field__text">{DEFAULT_APP_NAME}</span>
+            </span>
           </div>
         </div>
 
         <div
           className="landing-aside"
-          inert={editing || authOpen ? true : undefined}
-          aria-hidden={editing || authOpen ? true : undefined}
+          inert={authOpen ? true : undefined}
+          aria-hidden={authOpen ? true : undefined}
         >
           <p className="landing-sub">
             A quiet place for the links you want to keep. Save once, and find them again by meaning.

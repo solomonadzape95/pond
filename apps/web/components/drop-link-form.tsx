@@ -12,6 +12,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { TagInput, mergeTagTokens, splitTagTokens } from "./tag-input";
 import styles from "./drop-link-form.module.css";
 
 export type DropLinkInput = {
@@ -60,18 +61,6 @@ const urlError = (value: string): string | null => {
   return null;
 };
 
-const parseTags = (value: string): string[] => {
-  const seen = new Set<string>();
-  const tags: string[] = [];
-  for (const part of value.split(",")) {
-    const tag = part.trim().toLowerCase().replace(/\s+/g, " ");
-    if (!tag || seen.has(tag)) continue;
-    seen.add(tag);
-    tags.push(tag);
-  }
-  return tags;
-};
-
 type PanelProps = Omit<DropLinkFormProps, "open">;
 
 const DropLinkPanel = ({
@@ -100,7 +89,8 @@ const DropLinkPanel = ({
 
   const [url, setUrl] = useState(initialUrl);
   const [title, setTitle] = useState(initialTitle);
-  const [tags, setTags] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagDraft, setTagDraft] = useState("");
   const [unread, setUnread] = useState(false);
   const [note, setNote] = useState(initialNote);
   const [urlMessage, setUrlMessage] = useState<string | null>(null);
@@ -214,10 +204,10 @@ const DropLinkPanel = ({
     const input: DropLinkInput = { url: url.trim() };
     const trimmedTitle = title.trim();
     const trimmedNote = note.trim();
-    const parsedTags = parseTags(tags);
+    const finalTags = mergeTagTokens(tags, splitTagTokens(tagDraft));
     if (trimmedTitle) input.title = trimmedTitle;
     if (trimmedNote) input.note = trimmedNote;
-    if (parsedTags.length) input.tags = parsedTags;
+    if (finalTags.length) input.tags = finalTags;
     if (unread) input.unread = true;
 
     setSubmitting(true);
@@ -289,6 +279,9 @@ const DropLinkPanel = ({
                 <ul className={styles.autoChips}>
                   {autoTags.map((tag) => (
                     <li key={tag} className={styles.autoChip}>
+                      <span className={styles.autoHash} aria-hidden="true">
+                        #
+                      </span>
                       {tag}
                     </li>
                   ))}
@@ -318,20 +311,17 @@ const DropLinkPanel = ({
             <label className={styles.label} htmlFor={tagsId}>
               tags
             </label>
-            <input
+            <TagInput
               id={tagsId}
-              className="wall-input"
               name="tags"
-              type="text"
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              placeholder="design, reading, later"
               value={tags}
-              onChange={(event) => setTags(event.target.value)}
+              onChange={setTags}
+              draft={tagDraft}
+              onDraftChange={setTagDraft}
+              placeholder="design, reading, later"
               disabled={pending}
             />
-            <p className={styles.hint}>comma separated.</p>
+            <p className={styles.hint}>comma or enter to add.</p>
           </div>
 
           <div className={styles.field}>

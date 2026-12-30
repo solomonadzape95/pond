@@ -7,22 +7,30 @@ import {
   sanitizeTheme,
 } from "./theme";
 
+describe("themes", () => {
+  it("offers only dark and light", () => {
+    expect(THEMES.map((theme) => theme.id)).toEqual(["dark", "light"]);
+  });
+
+  it("defaults to dark", () => {
+    expect(DEFAULT_THEME).toBe("dark");
+  });
+});
+
 describe("sanitizeTheme", () => {
-  it("accepts every advertised theme", () => {
-    for (const theme of THEMES) {
-      expect(sanitizeTheme(theme.id)).toBe(theme.id);
-    }
+  it("accepts dark and light", () => {
+    expect(sanitizeTheme("dark")).toBe("dark");
+    expect(sanitizeTheme("light")).toBe("light");
   });
 
-  it("falls back to the default for unknown or missing values", () => {
-    expect(sanitizeTheme(null)).toBe(DEFAULT_THEME);
-    expect(sanitizeTheme(undefined)).toBe(DEFAULT_THEME);
-    expect(sanitizeTheme("")).toBe(DEFAULT_THEME);
-    expect(sanitizeTheme("sepia")).toBe(DEFAULT_THEME);
-  });
-
-  it("includes a light option", () => {
-    expect(THEMES.some((theme) => theme.id === "light")).toBe(true);
+  it("migrates legacy and unknown values to dark", () => {
+    expect(sanitizeTheme("midnight")).toBe("dark");
+    expect(sanitizeTheme("ember")).toBe("dark");
+    expect(sanitizeTheme("tide")).toBe("dark");
+    expect(sanitizeTheme("sepia")).toBe("dark");
+    expect(sanitizeTheme(null)).toBe("dark");
+    expect(sanitizeTheme(undefined)).toBe("dark");
+    expect(sanitizeTheme("")).toBe("dark");
   });
 });
 

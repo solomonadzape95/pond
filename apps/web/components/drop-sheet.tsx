@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import { relatedPins, type Pin } from "@pinboard/core";
 import { DropCard, dropInitial, dropName } from "./drop-card";
+import { TagInput, mergeTagTokens, splitTagTokens } from "./tag-input";
 import styles from "./drop-sheet.module.css";
 
 export type DropSheetUpdate = {
@@ -23,7 +24,8 @@ export type DropSheetUpdate = {
 type EditDraft = {
   pinId: string;
   title: string;
-  tags: string;
+  tags: string[];
+  tagDraft: string;
   note: string;
   saving: boolean;
 };
@@ -70,18 +72,6 @@ const cleanUrl = (value: string): string => {
   } catch {
     return value.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
   }
-};
-
-const parseTags = (value: string): string[] => {
-  const seen = new Set<string>();
-  const tags: string[] = [];
-  for (const part of value.split(",")) {
-    const tag = part.trim().toLowerCase().replace(/\s+/g, " ");
-    if (!tag || seen.has(tag)) continue;
-    seen.add(tag);
-    tags.push(tag);
-  }
-  return tags;
 };
 
 export const DropSheet = ({
@@ -221,7 +211,8 @@ export const DropSheet = ({
   const displayUrl = cleanUrl(pin.url);
 
   const editTitle = editing && editDraft ? editDraft.title : "";
-  const editTags = editing && editDraft ? editDraft.tags : "";
+  const editTags = editing && editDraft ? editDraft.tags : [];
+  const editTagDraft = editing && editDraft ? editDraft.tagDraft : "";
   const editNote = editing && editDraft ? editDraft.note : "";
 
   const closeSheet = () => {
@@ -233,7 +224,8 @@ export const DropSheet = ({
     setEditDraft({
       pinId: pin.id,
       title: pin.title ?? "",
-      tags: pin.tags.join(", "),
+      tags: [...pin.tags],
+      tagDraft: "",
       note: pin.note ?? "",
       saving: false,
     });
@@ -258,7 +250,7 @@ export const DropSheet = ({
     const targetId = pin.id;
     const payload: DropSheetUpdate = {
       title: editDraft.title.trim(),
-      tags: parseTags(editDraft.tags),
+      tags: mergeTagTokens(editDraft.tags, splitTagTokens(editDraft.tagDraft)),
       note: editDraft.note.trim(),
     };
     setEditDraft((current) => (current ? { ...current, saving: true } : current));
@@ -432,23 +424,24 @@ export const DropSheet = ({
                   <label className={styles.label} htmlFor={editTagsId}>
                     tags
                   </label>
-                  <input
+                  <TagInput
                     id={editTagsId}
-                    className={`wall-input ${styles.editInput}`}
-                    type="text"
                     value={editTags}
-                    onChange={(event) =>
+                    onChange={(nextTags) =>
                       setEditDraft((current) =>
-                        current ? { ...current, tags: event.target.value } : current,
+                        current ? { ...current, tags: nextTags } : current,
+                      )
+                    }
+                    draft={editTagDraft}
+                    onDraftChange={(nextDraft) =>
+                      setEditDraft((current) =>
+                        current ? { ...current, tagDraft: nextDraft } : current,
                       )
                     }
                     placeholder="design, reading, later"
                     disabled={saving}
-                    autoComplete="off"
-                    autoCapitalize="off"
-                    spellCheck={false}
                   />
-                  <p className={styles.editHint}>comma separated</p>
+                  <p className={styles.editHint}>comma or enter to add</p>
                 </div>
 
                 <div className={styles.field}>

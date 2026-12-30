@@ -18,7 +18,6 @@ import { AnimatedIcon } from "./animated-icon";
 import { setAutoSync, useAutoSync } from "@/lib/client/auto-sync";
 import { setSmartSearch, useSmartSearchChoice, useSmartSearchStatus } from "@/lib/client/semantic";
 import { AccountLifecycleSection } from "./account-lifecycle-section";
-import { AppNameField } from "./app-name-field";
 import { AutoTagRulesSection } from "./auto-tag-rules-section";
 import { DevicesSection } from "./devices-section";
 import { GetExtension } from "./get-extension";
@@ -56,10 +55,8 @@ export type ProfileSettingsProps = {
 };
 
 const THEME_SWATCHES: Record<ThemeId, readonly string[]> = {
-  midnight: ["#08090a", "#6f8cff", "#7bd8b0"],
-  light: ["#f3f0e8", "#3f59d8", "#1f8061"],
-  ember: ["#0c0907", "#f2b544", "#e38d7a"],
-  tide: ["#060b0e", "#63b3f0", "#79ddc2"],
+  dark: ["#0d0d0d", "#141414", "#ffffff"],
+  light: ["#ffffff", "#fafafa", "#0d0d0d"],
 };
 
 const pondBoardId = (pond: Pond): string =>
@@ -182,19 +179,7 @@ export const ProfileSettings = ({
           </h2>
         </header>
 
-        <div className={styles.field}>
-          <p className={styles.fieldLabel}>display name</p>
-          <div className={styles.nameRow}>
-            <AppNameField variant="inline" />
-            <span className={styles.nameHint}>o p e n c d only</span>
-          </div>
-          <p className={styles.note}>
-            The display face only carries six letter shapes, so the name can be spelled with
-            o, p, e, n, c, and d. It stays on this device.
-          </p>
-        </div>
-
-        <fieldset className={`${styles.field} ${styles.fieldSpaced}`}>
+        <fieldset className={styles.field}>
           <legend className={styles.fieldLabel}>theme</legend>
           <div className={styles.themeGrid}>
             {THEMES.map((option) => (

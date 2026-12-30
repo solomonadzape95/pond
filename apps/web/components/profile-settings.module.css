@@ -79,24 +79,6 @@
   text-transform: uppercase;
 }
 
-.nameRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px 18px;
-}
-
-.nameHint {
-  flex: none;
-  padding-bottom: 7px;
-  color: var(--wall-faint);
-  font-family: var(--wall-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-}
-
 .note {
   max-width: 62ch;
   margin: 10px 0 0;
@@ -407,14 +389,6 @@
 
   .gridRow {
     align-items: flex-start;
-  }
-
-  .nameRow {
-    align-items: flex-start;
-  }
-
-  .nameHint {
-    padding-bottom: 0;
   }
 
   .row {

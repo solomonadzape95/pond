@@ -144,7 +144,7 @@
   letter-spacing: -0.035em;
   line-height: 0.82;
   text-transform: lowercase;
-  cursor: text;
+  cursor: default;
   transition:
     font-size var(--landing-motion) var(--landing-ease),
     padding-bottom var(--landing-motion) var(--landing-ease);
@@ -167,10 +167,6 @@
   background: var(--wall-ink);
   opacity: 0;
   transition: opacity 180ms linear;
-}
-
-.app-name-field--hero:focus-within::after {
-  opacity: 0.28;
 }
 
 .app-name-field__ghost,

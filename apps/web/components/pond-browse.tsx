@@ -9,6 +9,7 @@ import {
   type SavedBundle,
 } from "@pinboard/core";
 import { DropCard, dropName } from "./drop-card";
+import { TagInput, mergeTagTokens, splitTagTokens } from "./tag-input";
 import styles from "./pond-browse.module.css";
 
 export type BulkAction =
@@ -41,18 +42,6 @@ const FILTERS: ReadonlyArray<{ id: Filter; label: string }> = [
   { id: "unread", label: "unread" },
   { id: "archived", label: "archived" },
 ];
-
-const parseTags = (value: string): string[] => {
-  const seen = new Set<string>();
-  const tags: string[] = [];
-  for (const part of value.split(",")) {
-    const tag = part.trim().toLowerCase().replace(/\s+/g, " ");
-    if (!tag || seen.has(tag)) continue;
-    seen.add(tag);
-    tags.push(tag);
-  }
-  return tags;
-};
 
 const sortPins = (pins: Pin[], sort: Sort): Pin[] => {
   const next = [...pins];
@@ -96,7 +85,8 @@ export const PondBrowse = ({
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [tagInput, setTagInput] = useState("");
+  const [bulkTags, setBulkTags] = useState<string[]>([]);
+  const [bulkTagDraft, setBulkTagDraft] = useState("");
 
   const livePins = useMemo(() => pins.filter((pin) => !pin.deleted), [pins]);
   const counts = useMemo(() => {
@@ -139,7 +129,7 @@ export const PondBrowse = ({
     [livePins, selectedIds],
   );
   const selectedCount = selectedPins.length;
-  const pendingTags = parseTags(tagInput);
+  const pendingTags = mergeTagTokens(bulkTags, splitTagTokens(bulkTagDraft));
 
   const activeQuery = query.trim();
   const filterSearch = selectedBundle
@@ -219,7 +209,10 @@ export const PondBrowse = ({
     if (!ids.length) return;
     await onBulkAction(ids, action);
     setSelectedIds(new Set());
-    if (action.kind === "addTags") setTagInput("");
+    if (action.kind === "addTags") {
+      setBulkTags([]);
+      setBulkTagDraft("");
+    }
   };
 
   const applyTags = () => {
@@ -376,16 +369,15 @@ export const PondBrowse = ({
                 applyTags();
               }}
             >
-              <input
-                className={styles.bulkTagInput}
-                type="text"
-                value={tagInput}
-                onChange={(event) => setTagInput(event.target.value)}
-                placeholder="add tags"
-                aria-label="Tags to add"
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
+              <TagInput
+                compact
+                className={styles.bulkTagField}
+                value={bulkTags}
+                onChange={setBulkTags}
+                draft={bulkTagDraft}
+                onDraftChange={setBulkTagDraft}
+                placeholder="add tags…"
+                ariaLabel="Tags to add"
               />
               <button
                 type="submit"

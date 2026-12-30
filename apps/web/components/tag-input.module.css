@@ -1,0 +1,142 @@
+.box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid var(--wall-line, #272727);
+  border-radius: 2px;
+  background: var(--wall-surface, #141414);
+  cursor: text;
+  transition: border-color 120ms linear;
+}
+
+.box:focus,
+.box:focus-visible {
+  outline: none;
+}
+
+.box:focus-within {
+  border-color: var(--wall-ink, #ffffff);
+}
+
+.box[data-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.compact {
+  gap: 4px;
+  min-height: 32px;
+  padding: 3px 7px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 6px 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--wall-signal, #6c35f5) 38%, var(--wall-line, #272727));
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--wall-signal, #6c35f5) 15%, var(--wall-raised, #1b1b1b));
+  color: var(--wall-ink, #ffffff);
+  font-family: var(--wall-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.compact .chip {
+  padding: 1px 5px 1px 6px;
+}
+
+.hash {
+  flex: none;
+  color: var(--wall-signal-soft, #968dfa);
+  font-weight: 600;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--wall-muted, #8f8f8f);
+  font-family: var(--wall-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  outline: none;
+  transition:
+    color 120ms linear,
+    border-color 120ms linear;
+}
+
+.remove:hover:not(:disabled) {
+  color: var(--wall-ink, #ffffff);
+}
+
+.remove:focus,
+.remove:focus-visible {
+  outline: none;
+}
+
+.remove:focus-visible {
+  border-color: var(--wall-signal, #6c35f5);
+  color: var(--wall-ink, #ffffff);
+}
+
+.remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.input {
+  flex: 1 1 90px;
+  min-width: 72px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--wall-ink, #ffffff);
+  font-family: var(--wall-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12.5px;
+  line-height: 1.4;
+  outline: none;
+}
+
+.input:focus,
+.input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.input::placeholder {
+  color: var(--wall-faint, #6b6b6b);
+}
+
+.compact .input {
+  flex-basis: 72px;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box,
+  .remove {
+    transition: none;
+  }
+}

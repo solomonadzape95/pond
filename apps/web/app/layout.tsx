@@ -43,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Apply the saved theme, font, and grid before the first paint so nothing flashes. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var d=document.documentElement;var t=localStorage.getItem("pinboard.theme");d.dataset.theme=(t==="midnight"||t==="light"||t==="ember"||t==="tide")?t:"midnight";var f=localStorage.getItem("pinboard.font");d.dataset.font=(f==="sans"||f==="menlo")?f:"menlo";d.dataset.grid=localStorage.getItem("pinboard.grid")==="off"?"off":"on";}catch(e){}})();`,
+            __html: `(function(){try{var d=document.documentElement;d.dataset.theme=localStorage.getItem("pinboard.theme")==="light"?"light":"dark";var f=localStorage.getItem("pinboard.font");d.dataset.font=(f==="sans"||f==="menlo")?f:"menlo";d.dataset.grid=localStorage.getItem("pinboard.grid")==="off"?"off":"on";}catch(e){}})();`,
           }}
         />
         <link rel="preload" href="/fonts/opencode.otf" as="font" type="font/otf" crossOrigin="anonymous" />

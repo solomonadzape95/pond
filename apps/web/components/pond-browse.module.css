@@ -358,31 +358,9 @@
   gap: 4px;
 }
 
-.bulkTagInput {
-  width: 112px;
-  border: 0;
-  border-bottom: 1px solid var(--wall-line-strong, #4d4d4d);
-  border-radius: 0;
-  background: transparent;
-  color: var(--wall-ink, #ffffff);
-  padding: 5px 2px;
-  font-family: var(--wall-sans, system-ui, -apple-system, sans-serif);
-  font-size: 12px;
-  line-height: 1.4;
-  outline: 0;
-  transition: border-color 160ms linear;
-}
-
-.bulkTagInput::placeholder {
-  color: var(--wall-faint, #6b6b6b);
-}
-
-.bulkTagInput:focus {
-  border-color: var(--wall-ink, #ffffff);
-}
-
-.bulkTagInput:focus-visible {
-  outline: none;
+.bulkTagField {
+  min-width: 180px;
+  max-width: 320px;
 }
 
 /* Render-style architectural hairline grid: shared 1px borders, no empty tiles. */
@@ -531,8 +509,13 @@
     justify-content: space-between;
   }
 
-  .bulkTagInput {
-    width: 96px;
+  .bulkTagForm {
+    width: 100%;
+  }
+
+  .bulkTagField {
+    flex: 1 1 180px;
+    max-width: none;
   }
 }
 
@@ -545,7 +528,6 @@
   .bundleRemove,
   .bundleAdd,
   .bulkButton,
-  .bulkTagInput,
   .cardWrap,
   .check {
     transition: none;
