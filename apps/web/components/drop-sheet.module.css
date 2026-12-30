@@ -58,6 +58,11 @@
   pointer-events: none;
 }
 
+.panel:focus,
+.panel:focus-visible {
+  outline: none;
+}
+
 .scroll {
   flex: 1 1 auto;
   min-height: 0;
@@ -401,6 +406,11 @@
 .editForm textarea {
   font-size: 14px;
   padding: 8px 0;
+}
+
+.editInput:focus-visible,
+.editTextarea:focus-visible {
+  outline: none;
 }
 
 .editHint {

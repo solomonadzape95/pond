@@ -573,8 +573,8 @@ body .wall-mono--upper {
 
 /* ------------------------------------------------------------------
    Pond home
-   A headerless, full-bleed search surface. The hero fills the viewport;
-   two opposite marquee rows drift in underneath it.
+   A headerless, full-bleed search surface. The hero stays compact so
+   the search bar and the drop cards are visible above the fold.
 ------------------------------------------------------------------- */
 
 .pond-home {
@@ -600,9 +600,9 @@ body .wall-mono--upper {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 100vh;
-  height: 100svh;
-  min-height: 560px;
+  height: auto;
+  min-height: 0;
+  padding: clamp(72px, 11vh, 116px) 0 clamp(28px, 4.5vh, 44px);
   overflow: hidden;
   transition:
     height var(--pond-duration) var(--pond-ease),
@@ -652,7 +652,7 @@ body .wall-mono--upper {
   gap: clamp(10px, 1.4vw, 16px);
   overflow: hidden;
   max-height: 68px;
-  margin: 0 0 clamp(36px, 8vh, 84px);
+  margin: 0 0 clamp(20px, 3.6vh, 36px);
   color: var(--wall-ink);
   font-family: var(--wall-display);
   font-size: clamp(46px, 6vw, 64px);
@@ -687,8 +687,9 @@ body .wall-mono--upper {
 }
 
 .pond-hero[data-searching="true"] {
-  height: 170px;
-  min-height: 170px;
+  height: auto;
+  min-height: 0;
+  padding: clamp(56px, 7vh, 76px) 0 20px;
 }
 
 /* Search ------------------------------------------------------------ */
@@ -921,8 +922,9 @@ body .wall-mono--upper {
 
 .pond-results__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: clamp(12px, 1.6vw, 20px);
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  align-items: stretch;
 }
 
 .pond-results__empty {
@@ -1014,12 +1016,13 @@ body .wall-mono--upper {
 
 @media (max-width: 760px) {
   .pond-hero {
-    min-height: 480px;
+    padding: clamp(56px, 9vh, 84px) 0 clamp(24px, 4vh, 32px);
   }
 
   .pond-hero[data-searching="true"] {
-    height: 156px;
-    min-height: 156px;
+    height: auto;
+    min-height: 0;
+    padding: clamp(44px, 6vh, 60px) 0 16px;
   }
 
   .pond-hero__inner {
@@ -1027,7 +1030,7 @@ body .wall-mono--upper {
   }
 
   .pond-wordmark {
-    margin-bottom: clamp(30px, 6vh, 56px);
+    margin-bottom: clamp(18px, 3.2vh, 28px);
     font-size: clamp(42px, 13vw, 52px);
   }
 
@@ -1099,18 +1102,6 @@ body .wall-mono--upper {
 
   .receipt--float .receipt-code code {
     width: 100%;
-  }
-}
-
-@media (max-height: 620px) {
-  .pond-hero {
-    min-height: 420px;
-  }
-}
-
-@media (max-height: 460px) {
-  .pond-hero {
-    min-height: 300px;
   }
 }
 

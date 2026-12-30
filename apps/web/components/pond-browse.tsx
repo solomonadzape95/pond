@@ -30,6 +30,7 @@ type PondBrowseProps = {
   onBulkAction: (ids: string[], action: BulkAction) => Promise<void> | void;
   onSaveBundle: (bundle: SavedBundle) => void;
   onDeleteBundle: (id: string) => void;
+  onAddLink?: () => void;
 };
 
 const PAGE_SIZE = 36;
@@ -77,25 +78,6 @@ const sortPins = (pins: Pin[], sort: Sort): Pin[] => {
   return next;
 };
 
-const StatusBadges = ({ pin }: { pin: Pin }) => {
-  const unread = Boolean(pin.unread);
-  const archived = Boolean(pin.archived);
-  const highlight = Boolean(pin.selection?.trim());
-  if (!unread && !archived && !highlight) return null;
-
-  return (
-    <span className={styles.badges} aria-hidden="true">
-      {unread ? <span className={`${styles.badge} ${styles.badgeUnread}`}>unread</span> : null}
-      {archived ? (
-        <span className={`${styles.badge} ${styles.badgeArchived}`}>archived</span>
-      ) : null}
-      {highlight ? (
-        <span className={`${styles.badge} ${styles.badgeHighlight}`}>highlight</span>
-      ) : null}
-    </span>
-  );
-};
-
 export const PondBrowse = ({
   pins,
   bundles,
@@ -104,6 +86,7 @@ export const PondBrowse = ({
   onBulkAction,
   onSaveBundle,
   onDeleteBundle,
+  onAddLink,
 }: PondBrowseProps) => {
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedBundleId, setSelectedBundleId] = useState<string | null>(null);
@@ -242,8 +225,6 @@ export const PondBrowse = ({
     void runBulk({ kind: "addTags", tags: pendingTags });
   };
 
-  if (!livePins.length && !bundles.length) return null;
-
   return (
     <section className={styles.browse} aria-label="Browse drops">
       <div className={styles.toolbar}>
@@ -266,6 +247,11 @@ export const PondBrowse = ({
         </div>
 
         <div className={styles.controls}>
+          {onAddLink ? (
+            <button type="button" className={styles.addLink} onClick={onAddLink}>
+              + add link
+            </button>
+          ) : null}
           <label className={styles.sort}>
             <span>sort</span>
             <select
@@ -438,7 +424,6 @@ export const PondBrowse = ({
                       {selected ? "✓" : ""}
                     </span>
                   ) : null}
-                  <StatusBadges pin={pin} />
                 </div>
               );
             })}
@@ -456,10 +441,21 @@ export const PondBrowse = ({
             </div>
           ) : null}
         </>
+      ) : livePins.length ? (
+        <p className={styles.empty}>nothing in this view.</p>
       ) : (
-        <p className={styles.empty}>
-          {livePins.length ? "nothing in this view." : "no drops yet."}
-        </p>
+        <div className={styles.emptyState}>
+          <p className={styles.empty}>no drops yet.</p>
+          {onAddLink ? (
+            <button
+              type="button"
+              className="wall-button wall-button--primary"
+              onClick={onAddLink}
+            >
+              add your first link
+            </button>
+          ) : null}
+        </div>
       )}
     </section>
   );

@@ -49,17 +49,13 @@ const RecoveryCodePanel = ({ code, onDone }: PanelProps) => {
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const previousFocus = useRef<HTMLElement | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [copied, setCopied] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Mounted only while open: remember the opener, lock the page, focus the
-  // title, and restore everything on close.
+  // Mounted only while open: lock the page and focus the title. This dialog
+  // only closes through an explicit acknowledgement, so focus stays put.
   useEffect(() => {
-    const active = document.activeElement;
-    previousFocus.current = active instanceof HTMLElement ? active : null;
-
     const body = document.body;
     const previousOverflow = body.style.overflow;
     const previousPadding = body.style.paddingRight;
@@ -79,10 +75,6 @@ const RecoveryCodePanel = ({ code, onDone }: PanelProps) => {
       window.cancelAnimationFrame(frame);
       body.style.overflow = previousOverflow;
       body.style.paddingRight = previousPadding;
-
-      const target = previousFocus.current;
-      previousFocus.current = null;
-      if (target?.isConnected) target.focus({ preventScroll: true });
     };
   }, []);
 
@@ -170,6 +162,7 @@ const RecoveryCodePanel = ({ code, onDone }: PanelProps) => {
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
+        tabIndex={-1}
         onKeyDown={handlePanelKeyDown}
       >
         <span className={styles.eyebrow}>recovery key</span>

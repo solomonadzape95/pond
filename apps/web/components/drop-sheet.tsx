@@ -114,6 +114,7 @@ export const DropSheet = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const editTitleRef = useRef<HTMLInputElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const restoreFocusRef = useRef(false);
   const onCloseRef = useRef(onClose);
   const [brokenImage, setBrokenImage] = useState<string | null>(null);
   const [brokenIcon, setBrokenIcon] = useState<string | null>(null);
@@ -125,24 +126,30 @@ export const DropSheet = ({
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  // Remember where focus came from, and put it back when the sheet closes.
+  // Remember where focus came from, and put it back only when the sheet is
+  // dismissed from the keyboard so a pointer close never flashes a focus ring.
   useEffect(() => {
     if (!isOpen) return;
     const active = document.activeElement;
     previousFocus.current = active instanceof HTMLElement ? active : null;
+    restoreFocusRef.current = false;
 
     return () => {
       const target = previousFocus.current;
       previousFocus.current = null;
-      if (target?.isConnected) target.focus({ preventScroll: true });
+      if (restoreFocusRef.current && target?.isConnected) {
+        target.focus({ preventScroll: true });
+      }
+      restoreFocusRef.current = false;
     };
   }, [isOpen]);
 
-  // Move focus into the panel on open and on in-place pin changes.
+  // Move focus to the panel on open and on in-place pin changes. The panel
+  // itself carries no outline, so the sheet opens without a stray focus box.
   useEffect(() => {
     if (!isOpen || !mounted) return;
     const frame = window.requestAnimationFrame(() => {
-      closeRef.current?.focus({ preventScroll: true });
+      panelRef.current?.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [isOpen, mounted, pinId]);
@@ -191,6 +198,7 @@ export const DropSheet = ({
         setEditDraft(null);
         return;
       }
+      restoreFocusRef.current = true;
       setEditDraft(null);
       onCloseRef.current();
     };
@@ -317,6 +325,7 @@ export const DropSheet = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         onKeyDown={handlePanelKeyDown}
       >
         <button
@@ -442,7 +451,7 @@ export const DropSheet = ({
                   <input
                     ref={editTitleRef}
                     id={editTitleId}
-                    className="wall-input"
+                    className={`wall-input ${styles.editInput}`}
                     type="text"
                     value={editTitle}
                     onChange={(event) =>
@@ -461,7 +470,7 @@ export const DropSheet = ({
                   </label>
                   <input
                     id={editTagsId}
-                    className="wall-input"
+                    className={`wall-input ${styles.editInput}`}
                     type="text"
                     value={editTags}
                     onChange={(event) =>
@@ -484,7 +493,7 @@ export const DropSheet = ({
                   </label>
                   <textarea
                     id={editNoteId}
-                    className="wall-textarea"
+                    className={`wall-textarea ${styles.editTextarea}`}
                     rows={3}
                     value={editNote}
                     onChange={(event) =>

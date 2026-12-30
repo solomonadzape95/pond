@@ -940,11 +940,6 @@
   letter-spacing: 0.16em;
 }
 
-.get-extension__button--soon {
-  color: var(--wall-faint, var(--wall-muted));
-  cursor: default;
-}
-
 /* Explainer --------------------------------------------------------- */
 
 .explainer {
@@ -1158,13 +1153,69 @@ a.get-extension__store:focus-visible {
   outline-offset: 2px;
 }
 
-.get-extension__store--soon {
-  color: var(--wall-muted);
-}
-
 .get-extension__meta {
   color: var(--wall-muted);
   font-size: 10.5px;
+}
+
+.get-extension__help {
+  margin-top: 10px;
+  color: var(--wall-muted);
+  font-family: var(--wall-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+
+.get-extension__help summary {
+  display: inline-block;
+  color: var(--wall-muted);
+  cursor: pointer;
+  list-style: none;
+  transition: color var(--wall-line-transition);
+}
+
+.get-extension__help summary::-webkit-details-marker {
+  display: none;
+}
+
+.get-extension__help summary::before {
+  content: "+ ";
+  color: var(--wall-faint);
+}
+
+.get-extension__help[open] summary::before {
+  content: "− ";
+}
+
+.get-extension__help summary:hover {
+  color: var(--wall-ink);
+}
+
+.get-extension__help summary:focus,
+.get-extension__help summary:focus-visible {
+  outline: none;
+}
+
+.get-extension__help-body {
+  margin-top: 8px;
+  border-left: 1px solid var(--wall-line);
+  padding-left: 10px;
+}
+
+.get-extension__help-body p {
+  margin: 0;
+}
+
+.get-extension__help-body p + p {
+  margin-top: 4px;
+}
+
+.get-extension__help-label {
+  margin-right: 6px;
+  color: var(--wall-ink);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .get-extension__done {

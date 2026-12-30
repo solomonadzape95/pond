@@ -3,15 +3,45 @@ import { useEffect, useState } from "react";
 /**
  * Store listings, set at build time once each store approves the extension:
  * NEXT_PUBLIC_CHROME_STORE_URL, NEXT_PUBLIC_FIREFOX_STORE_URL,
- * NEXT_PUBLIC_EDGE_STORE_URL. Unset stores show "coming soon".
+ * NEXT_PUBLIC_EDGE_STORE_URL. Unset stores fall back to the bundled zip.
  */
 export type StoreId = "chrome" | "firefox" | "edge";
 
-export const STORES: Record<StoreId, { label: string; url: string }> = {
-  chrome: { label: "Chrome", url: process.env.NEXT_PUBLIC_CHROME_STORE_URL ?? "" },
-  firefox: { label: "Firefox", url: process.env.NEXT_PUBLIC_FIREFOX_STORE_URL ?? "" },
-  edge: { label: "Edge", url: process.env.NEXT_PUBLIC_EDGE_STORE_URL ?? "" },
+export type Store = {
+  label: string;
+  url: string;
+  downloadUrl: string;
+  filename: string;
+  installHint: string;
 };
+
+export const STORES: Record<StoreId, Store> = {
+  chrome: {
+    label: "Chrome",
+    url: process.env.NEXT_PUBLIC_CHROME_STORE_URL ?? "",
+    downloadUrl: "/downloads/pond-chrome.zip",
+    filename: "pond-chrome.zip",
+    installHint: "Unzip → open chrome://extensions → turn on Developer mode → Load unpacked.",
+  },
+  edge: {
+    label: "Edge",
+    url: process.env.NEXT_PUBLIC_EDGE_STORE_URL ?? "",
+    downloadUrl: "/downloads/pond-chrome.zip",
+    filename: "pond-chrome.zip",
+    installHint: "Unzip → open edge://extensions → turn on Developer mode → Load unpacked.",
+  },
+  firefox: {
+    label: "Firefox",
+    url: process.env.NEXT_PUBLIC_FIREFOX_STORE_URL ?? "",
+    downloadUrl: "/downloads/pond-firefox.zip",
+    filename: "pond-firefox.zip",
+    installHint:
+      "Open about:debugging#/runtime/this-firefox → Load Temporary Add-on → choose the zip.",
+  },
+};
+
+/** Fallback for browsers without a matching store (Safari, mobile, etc.). */
+export const DEFAULT_DOWNLOAD = STORES.chrome;
 
 /** The store for this browser; Chromium browsers other than Edge use Chrome's. */
 export const storeForBrowser = (userAgent: string): StoreId | null => {

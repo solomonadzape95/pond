@@ -51,6 +51,7 @@ const RecoveryUnlockPanel = ({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const codeRef = useRef<HTMLTextAreaElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const restoreFocusRef = useRef(false);
 
   const [code, setCode] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -65,6 +66,7 @@ const RecoveryUnlockPanel = ({
   useEffect(() => {
     const active = document.activeElement;
     previousFocus.current = active instanceof HTMLElement ? active : null;
+    restoreFocusRef.current = false;
 
     const body = document.body;
     const previousOverflow = body.style.overflow;
@@ -88,7 +90,10 @@ const RecoveryUnlockPanel = ({
 
       const target = previousFocus.current;
       previousFocus.current = null;
-      if (target?.isConnected) target.focus({ preventScroll: true });
+      if (restoreFocusRef.current && target?.isConnected) {
+        target.focus({ preventScroll: true });
+      }
+      restoreFocusRef.current = false;
     };
   }, []);
 
@@ -144,6 +149,7 @@ const RecoveryUnlockPanel = ({
     if (event.key === "Escape") {
       if (!pending && onCancel) {
         event.preventDefault();
+        restoreFocusRef.current = true;
         onCancel();
       }
       return;
@@ -191,6 +197,7 @@ const RecoveryUnlockPanel = ({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
+        tabIndex={-1}
         onKeyDown={handlePanelKeyDown}
       >
         <span className={styles.eyebrow}>

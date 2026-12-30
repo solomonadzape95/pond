@@ -216,11 +216,15 @@ html[data-grid="off"] .gv-stage {
 
 .wall-focus:focus-visible,
 .wall-button:focus-visible,
-.wall-input:focus-visible,
-.wall-textarea:focus-visible,
 .wall-tag:focus-visible {
   outline: 1px solid var(--wall-signal);
   outline-offset: 3px;
+}
+
+/* Programmatically focused dialog panels and headings never draw a focus box. */
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 /* Buttons */
@@ -313,6 +317,14 @@ html[data-grid="off"] .gv-stage {
 .wall-input:focus,
 .wall-textarea:focus {
   border-color: var(--wall-signal);
+}
+
+/* Fields signal focus with their bottom border and caret, not a box. */
+.wall-input:focus,
+.wall-input:focus-visible,
+.wall-textarea:focus,
+.wall-textarea:focus-visible {
+  outline: none;
 }
 
 .wall-textarea {

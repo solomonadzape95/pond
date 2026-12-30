@@ -2,7 +2,6 @@
 
 import { useState, type CSSProperties } from "react";
 import type { Pin } from "@pinboard/core";
-import { DropPlaceholder } from "./drop-placeholder";
 import styles from "./drop-card.module.css";
 
 type DropCardProps = {
@@ -47,13 +46,50 @@ export const dropInitial = (pin: Pick<Pin, "domain" | "url" | "title">): string 
   return cleaned.charAt(0).toUpperCase() || "·";
 };
 
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+const formatDropDate = (timestamp: number): string => {
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return "";
+  const date = new Date(timestamp);
+  const year = date.getFullYear();
+  const label = `${MONTHS[date.getMonth()]} ${date.getDate()}`;
+  return year === new Date().getFullYear() ? label : `${label}, ${year}`;
+};
+
 export const DropCard = ({ pin, onOpen, variant = "grid", duplicate = false }: DropCardProps) => {
   const [brokenImage, setBrokenImage] = useState<string | null>(null);
   const [loadedImage, setLoadedImage] = useState<string | null>(null);
 
+  const isMini = variant === "mini";
   const image = pin.image?.trim() ?? "";
-  const showImage = Boolean(image) && brokenImage !== image;
-  const className = [styles.card, styles[variant]].filter(Boolean).join(" ");
+  const showImage = !isMini && Boolean(image) && brokenImage !== image;
+  const domain = pin.domain?.trim() || pin.url || "";
+  const date = formatDropDate(pin.createdAt);
+  const selection = pin.selection?.trim() ?? "";
+  const note = pin.note?.trim() ?? "";
+  const description = pin.description?.trim() ?? "";
+  const snippet = selection || note || description;
+  const highlighted = Boolean(selection);
+  const tags = (pin.tags ?? []).map((tag) => tag.trim()).filter(Boolean);
+  const visibleTags = tags.slice(0, 3);
+  const extraTags = tags.length - visibleTags.length;
+
+  const className = [styles.card, styles[variant], duplicate ? styles.duplicate : ""]
+    .filter(Boolean)
+    .join(" ");
 
   const style = {
     "--drop-hue": String(dropHue(pin)),
@@ -62,9 +98,8 @@ export const DropCard = ({ pin, onOpen, variant = "grid", duplicate = false }: D
 
   const body = (
     <>
-      <div className={styles.media} aria-hidden="true">
-        <DropPlaceholder seed={dropSeed(pin)} />
-        {showImage ? (
+      {showImage ? (
+        <span className={styles.thumb}>
           <img
             className={styles.image}
             data-loaded={loadedImage === image ? "true" : undefined}
@@ -76,11 +111,48 @@ export const DropCard = ({ pin, onOpen, variant = "grid", duplicate = false }: D
             onLoad={() => setLoadedImage(image)}
             onError={() => setBrokenImage(image)}
           />
+        </span>
+      ) : null}
+      <span className={styles.body}>
+        <span className={styles.meta}>
+          <span className={styles.metaSource}>
+            <span className={styles.dot} aria-hidden="true" />
+            <span className={styles.domain}>{domain}</span>
+          </span>
+          {isMini ? null : (
+            <span className={styles.metaRight}>
+              {date ? <span className={styles.date}>{date}</span> : null}
+              {pin.unread ? (
+                <span className={`${styles.pill} ${styles.pillUnread}`}>unread</span>
+              ) : null}
+              {pin.archived ? (
+                <span className={`${styles.pill} ${styles.pillArchived}`}>archived</span>
+              ) : null}
+              {highlighted ? (
+                <span className={`${styles.pill} ${styles.pillHighlight}`}>highlight</span>
+              ) : null}
+            </span>
+          )}
+        </span>
+        <span className={styles.title}>{dropName(pin)}</span>
+        {!isMini && snippet ? (
+          <span
+            className={`${styles.snippet} ${highlighted ? styles.snippetHighlight : ""}`}
+          >
+            {snippet}
+          </span>
         ) : null}
-      </div>
-      <span className={styles.scrim} aria-hidden="true" />
-      <span className={styles.accent} aria-hidden="true" />
-      <span className={styles.name}>{dropName(pin)}</span>
+        {!isMini && visibleTags.length ? (
+          <span className={styles.tags}>
+            {visibleTags.map((tag) => (
+              <span key={tag} className={styles.tag}>
+                #{tag}
+              </span>
+            ))}
+            {extraTags > 0 ? <span className={styles.tagMore}>+{extraTags}</span> : null}
+          </span>
+        ) : null}
+      </span>
     </>
   );
 

@@ -98,7 +98,6 @@ import { DropLinkForm, type DropLinkInput } from "./drop-link-form";
 import { DropSheet, type DropSheetUpdate } from "./drop-sheet";
 import { LandingView } from "./landing-view";
 import { PondBrowse, type BulkAction } from "./pond-browse";
-import { PondMarquee } from "./pond-marquee";
 import { PondSearch } from "./pond-search";
 import { ProfileView } from "./profile-view";
 import { RecoveryCodeDialog } from "./recovery-code-dialog";
@@ -2672,18 +2671,16 @@ export const PinboardApp = () => {
           )}
         </section>
       ) : (
-        <>
-          <PondMarquee pins={visible} onOpen={openPin} />
-          <PondBrowse
-            pins={visible}
-            bundles={bundles}
-            query={query}
-            onOpenPin={openPin}
-            onBulkAction={handleBulkAction}
-            onSaveBundle={handleSaveBundle}
-            onDeleteBundle={handleDeleteBundle}
-          />
-        </>
+        <PondBrowse
+          pins={visible}
+          bundles={bundles}
+          query={query}
+          onOpenPin={openPin}
+          onBulkAction={handleBulkAction}
+          onSaveBundle={handleSaveBundle}
+          onDeleteBundle={handleDeleteBundle}
+          onAddLink={() => openDropForm()}
+        />
       )}
 
       <DropSheet

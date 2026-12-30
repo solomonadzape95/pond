@@ -1,7 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { STORES, storeForBrowser, useExtensionInstalled, type StoreId } from "@/lib/client/extension";
+import {
+  DEFAULT_DOWNLOAD,
+  STORES,
+  storeForBrowser,
+  useExtensionInstalled,
+  type StoreId,
+} from "@/lib/client/extension";
 import { AnimatedIcon } from "./animated-icon";
 
 const readAgent = () => navigator.userAgent;
@@ -16,7 +22,7 @@ type Props = {
 
 /**
  * "Get the extension". Hidden once the extension is detected on this page.
- * Stores without a listing yet read "coming soon" instead of a dead link.
+ * Stores without a listing download the bundled zip directly.
  */
 export const GetExtension = ({ variant = "button", className }: Props) => {
   const installed = useExtensionInstalled();
@@ -33,45 +39,91 @@ export const GetExtension = ({ variant = "button", className }: Props) => {
 
   if (variant === "button") {
     const store = mine ? STORES[mine] : null;
-    if (!store) return null;
-    return store.url ? (
+    const download = store ?? DEFAULT_DOWNLOAD;
+    if (store?.url) {
+      return (
+        <a
+          className={`wall-button get-extension__button ${className ?? ""}`}
+          href={store.url}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <AnimatedIcon name="link" size={18} target="a" />
+          add to {store.label.toLowerCase()}
+        </a>
+      );
+    }
+    return (
       <a
         className={`wall-button get-extension__button ${className ?? ""}`}
-        href={store.url}
-        target="_blank"
-        rel="noreferrer"
+        href={download.downloadUrl}
+        download={download.filename}
       >
         <AnimatedIcon name="link" size={18} target="a" />
-        add to {store.label.toLowerCase()}
+        {store ? `download for ${store.label.toLowerCase()}` : "download extension"}
       </a>
-    ) : (
-      <span className={`wall-button get-extension__button get-extension__button--soon ${className ?? ""}`}>
-        extension coming soon
-      </span>
     );
   }
 
-  const order: StoreId[] = mine ? [mine, ...(["chrome", "firefox", "edge"] as StoreId[]).filter((id) => id !== mine)] : ["chrome", "firefox", "edge"];
+  const order: StoreId[] = mine
+    ? [mine, ...(["chrome", "firefox", "edge"] as StoreId[]).filter((id) => id !== mine)]
+    : ["chrome", "firefox", "edge"];
+  const needsUnpackedHelp = order.some((id) => !STORES[id].url);
+  const needsChromiumHelp = !STORES.chrome.url || !STORES.edge.url;
+  const needsFirefoxHelp = !STORES.firefox.url;
+
   return (
-    <ul className={className ? `get-extension__list ${className}` : "get-extension__list"}>
-      {order.map((id) => {
-        const store = STORES[id];
-        return (
-          <li key={id}>
-            {store.url ? (
-              <a className="get-extension__store" href={store.url} target="_blank" rel="noreferrer">
-                <span>{store.label}</span>
-                <span className="get-extension__meta">add →</span>
-              </a>
-            ) : (
-              <span className="get-extension__store get-extension__store--soon">
-                <span>{store.label}</span>
-                <span className="get-extension__meta">soon</span>
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <ul className={className ? `get-extension__list ${className}` : "get-extension__list"}>
+        {order.map((id) => {
+          const store = STORES[id];
+          return (
+            <li key={id}>
+              {store.url ? (
+                <a
+                  className="get-extension__store"
+                  href={store.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span>{store.label}</span>
+                  <span className="get-extension__meta">add →</span>
+                </a>
+              ) : (
+                <a
+                  className="get-extension__store"
+                  href={store.downloadUrl}
+                  download={store.filename}
+                >
+                  <span>{store.label}</span>
+                  <span className="get-extension__meta">download ↓</span>
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {needsUnpackedHelp ? (
+        <details className="get-extension__help">
+          <summary>how to install</summary>
+          <div className="get-extension__help-body">
+            {needsChromiumHelp ? (
+              <p>
+                <span className="get-extension__help-label">chrome / edge</span>
+                unzip → chrome://extensions or edge://extensions → turn on developer mode → load
+                unpacked
+              </p>
+            ) : null}
+            {needsFirefoxHelp ? (
+              <p>
+                <span className="get-extension__help-label">firefox</span>
+                open about:debugging#/runtime/this-firefox → load temporary add-on → choose the
+                zip
+              </p>
+            ) : null}
+          </div>
+        </details>
+      ) : null}
+    </>
   );
 };

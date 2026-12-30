@@ -90,13 +90,13 @@ const DropLinkPanel = ({
   const tagsId = useId();
   const unreadId = useId();
   const noteId = useId();
-  const hintId = useId();
   const urlErrorId = useId();
   const formErrorId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const urlRef = useRef<HTMLInputElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const restoreFocusRef = useRef(false);
 
   const [url, setUrl] = useState(initialUrl);
   const [title, setTitle] = useState(initialTitle);
@@ -116,6 +116,7 @@ const DropLinkPanel = ({
   useEffect(() => {
     const active = document.activeElement;
     previousFocus.current = active instanceof HTMLElement ? active : null;
+    restoreFocusRef.current = false;
 
     const body = document.body;
     const previousOverflow = body.style.overflow;
@@ -143,7 +144,10 @@ const DropLinkPanel = ({
 
       const target = previousFocus.current;
       previousFocus.current = null;
-      if (target?.isConnected) target.focus({ preventScroll: true });
+      if (restoreFocusRef.current && target?.isConnected) {
+        target.focus({ preventScroll: true });
+      }
+      restoreFocusRef.current = false;
     };
   }, []);
 
@@ -156,6 +160,7 @@ const DropLinkPanel = ({
     if (event.key === "Escape") {
       if (!pending) {
         event.preventDefault();
+        restoreFocusRef.current = true;
         onClose();
       }
       return;
@@ -238,13 +243,9 @@ const DropLinkPanel = ({
         aria-labelledby={headingId}
         onKeyDown={handlePanelKeyDown}
       >
-        <span className={styles.eyebrow}>save</span>
         <h2 id={headingId} ref={titleRef} className={styles.title} tabIndex={-1}>
           save a link
         </h2>
-        <p className={styles.description}>
-          Paste a link to keep it. Add a title or note if you like.
-        </p>
 
         {shownError ? (
           <p id={formErrorId} className={styles.error} role="alert">
@@ -254,12 +255,9 @@ const DropLinkPanel = ({
 
         <form className={styles.form} onSubmit={(event) => void submit(event)} noValidate>
           <div className={styles.field}>
-            <div className={styles.labelRow}>
-              <label className={styles.label} htmlFor={urlId}>
-                link
-              </label>
-              <span className={styles.required}>required</span>
-            </div>
+            <label className={styles.label} htmlFor={urlId}>
+              url
+            </label>
             <input
               ref={urlRef}
               id={urlId}
@@ -270,19 +268,16 @@ const DropLinkPanel = ({
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
-              placeholder="https://example.com/article"
+              placeholder="https://…"
               value={url}
               onChange={(event) => {
                 setUrl(event.target.value);
                 if (urlMessage) setUrlMessage(null);
               }}
               aria-invalid={urlMessage ? true : undefined}
-              aria-describedby={`${hintId}${urlMessage ? ` ${urlErrorId}` : ""}`}
+              aria-describedby={urlMessage ? urlErrorId : undefined}
               disabled={pending}
             />
-            <p id={hintId} className={styles.hint}>
-              http or https only.
-            </p>
             {urlMessage ? (
               <p id={urlErrorId} className={styles.fieldError} role="alert">
                 {urlMessage}
@@ -303,12 +298,9 @@ const DropLinkPanel = ({
           </div>
 
           <div className={styles.field}>
-            <div className={styles.labelRow}>
-              <label className={styles.label} htmlFor={titleFieldId}>
-                title
-              </label>
-              <span className={styles.optional}>optional</span>
-            </div>
+            <label className={styles.label} htmlFor={titleFieldId}>
+              title
+            </label>
             <input
               id={titleFieldId}
               className="wall-input"
@@ -323,12 +315,9 @@ const DropLinkPanel = ({
           </div>
 
           <div className={styles.field}>
-            <div className={styles.labelRow}>
-              <label className={styles.label} htmlFor={tagsId}>
-                tags
-              </label>
-              <span className={styles.optional}>optional</span>
-            </div>
+            <label className={styles.label} htmlFor={tagsId}>
+              tags
+            </label>
             <input
               id={tagsId}
               className="wall-input"
@@ -345,26 +334,10 @@ const DropLinkPanel = ({
             <p className={styles.hint}>comma separated.</p>
           </div>
 
-          <label className={styles.check} htmlFor={unreadId}>
-            <input
-              id={unreadId}
-              className={styles.checkInput}
-              name="unread"
-              type="checkbox"
-              checked={unread}
-              onChange={(event) => setUnread(event.target.checked)}
-              disabled={pending}
-            />
-            <span>mark as unread (read later)</span>
-          </label>
-
           <div className={styles.field}>
-            <div className={styles.labelRow}>
-              <label className={styles.label} htmlFor={noteId}>
-                note
-              </label>
-              <span className={styles.optional}>optional</span>
-            </div>
+            <label className={styles.label} htmlFor={noteId}>
+              note
+            </label>
             <textarea
               id={noteId}
               className="wall-textarea"
@@ -377,9 +350,18 @@ const DropLinkPanel = ({
             />
           </div>
 
-          <p className={styles.notice}>
-            The page itself isn&apos;t fetched, so it may not have a preview.
-          </p>
+          <label className={styles.check} htmlFor={unreadId}>
+            <input
+              id={unreadId}
+              className={styles.checkInput}
+              name="unread"
+              type="checkbox"
+              checked={unread}
+              onChange={(event) => setUnread(event.target.checked)}
+              disabled={pending}
+            />
+            <span>mark unread</span>
+          </label>
 
           <div className={styles.footer}>
             <button
