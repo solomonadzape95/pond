@@ -28,7 +28,8 @@ export type ExtensionSettings = {
 
 const KEY = "pinboard.settings";
 
-export const DEFAULT_WEB_URL = import.meta.env.WXT_PUBLIC_WEB_URL ?? "http://localhost:3000";
+export const DEFAULT_WEB_URL =
+  import.meta.env.WXT_PUBLIC_WEB_URL?.trim() || "http://localhost:3000";
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
   webUrl: DEFAULT_WEB_URL,
@@ -96,9 +97,11 @@ export const isLocalOrigin = (value: string): boolean => {
 };
 
 /**
- * Adopts the local Pond web app that just announced itself over the bridge.
- * Only updates an unlinked extension that is already pointed at a local URL,
- * so a production or account-linked install is never redirected.
+ * Adopts the Pond web app origin that just announced itself over the bridge.
+ * Only updates an unlinked extension that is currently pointed at a local URL,
+ * and only accepts either a local dev origin or this build's own configured
+ * `DEFAULT_WEB_URL`, so a production or account-linked install is never
+ * redirected to an untrusted site.
  */
 export const adoptLocalWebUrl = async (origin: string): Promise<boolean> => {
   let normalized: string;
@@ -107,7 +110,13 @@ export const adoptLocalWebUrl = async (origin: string): Promise<boolean> => {
   } catch {
     return false;
   }
-  if (!isLocalOrigin(normalized)) return false;
+  let configuredDefault: string | null = null;
+  try {
+    configuredDefault = normalizeWebUrl(DEFAULT_WEB_URL);
+  } catch {
+    configuredDefault = null;
+  }
+  if (!isLocalOrigin(normalized) && normalized !== configuredDefault) return false;
   const settings = await getSettings();
   if (
     settings.account ||

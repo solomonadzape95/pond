@@ -28,7 +28,7 @@ import {
   parseTagInput,
   syncStatusText,
 } from "@/src/popup-helpers";
-import { getSettings, normalizeWebUrl, updateSettings } from "@/src/settings";
+import { DEFAULT_WEB_URL, getSettings, normalizeWebUrl, updateSettings } from "@/src/settings";
 import {
   IMPORT_PROGRESS_KEY,
   IMPORT_RUNNING_KEY,
@@ -1250,7 +1250,7 @@ function App() {
                       void saveConnectionSettings();
                     }
                   }}
-                  placeholder="http://localhost:3000"
+                  placeholder={DEFAULT_WEB_URL}
                   spellCheck={false}
                   disabled={Boolean(account)}
                   title={account ? "Disconnect to change the address." : undefined}

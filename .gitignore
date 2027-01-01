@@ -16,3 +16,6 @@ data/
 # Smart search model and runtime, fetched by scripts/fetch-model.mjs
 apps/web/public/models/
 apps/web/public/ort/
+
+# Downloadable extension zips, built for the target app URL by scripts/build-extension.mjs
+apps/web/public/downloads/
