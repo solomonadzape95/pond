@@ -1344,6 +1344,12 @@ a.get-extension__store:focus-visible {
   letter-spacing: 0.12em;
 }
 
+.explainer-footer nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
 .explainer-footer a {
   color: var(--wall-muted);
   text-decoration: underline;

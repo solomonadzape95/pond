@@ -113,6 +113,7 @@ export const LandingExplainer = () => (
     <footer className="explainer-footer">
       <span>pond</span>
       <nav aria-label="Footer">
+        <Link href="/docs">docs</Link>
         <Link href="/privacy">privacy</Link>
       </nav>
     </footer>

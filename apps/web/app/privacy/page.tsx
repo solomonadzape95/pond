@@ -157,6 +157,7 @@ export default function PrivacyPage() {
         ))}
 
         <footer className="privacy-foot">
+          <Link href="/docs">docs</Link>
           <Link href="/">back to pond</Link>
         </footer>
       </div>

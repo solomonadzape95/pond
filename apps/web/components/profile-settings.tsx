@@ -622,6 +622,9 @@ export const ProfileSettings = ({
             : "Deleting it only clears this browser. Your synced pond stays safe."}
         </p>
 
+        <Link className={styles.adminLink} href="/docs">
+          docs <span aria-hidden="true">→</span>
+        </Link>{" "}
         <Link className={styles.adminLink} href="/privacy">
           privacy <span aria-hidden="true">→</span>
         </Link>{" "}
