@@ -46,6 +46,8 @@ export type ProfileSettingsProps = {
   onDeleteAccount: (() => Promise<void>) | null;
   onExport: () => void;
   semanticRemaining: number;
+  unlockedDek?: string | null;
+  extensionInstalled?: boolean | null;
   pins?: Pin[];
   onImportBookmarks?: (bookmarks: ImportedBookmark[]) => Promise<{ added: number; skipped: number }>;
   onRenameTag?: (fromTag: string, toTag: string) => Promise<number>;
@@ -147,6 +149,8 @@ export const ProfileSettings = ({
   onDeleteAccount,
   onExport,
   semanticRemaining,
+  unlockedDek = null,
+  extensionInstalled: extensionInstalledProp,
   pins = [],
   onImportBookmarks,
   onRenameTag,
@@ -160,7 +164,8 @@ export const ProfileSettings = ({
   const font = useFont();
   const grid = useGridPreference();
   const autoSync = useAutoSync();
-  const extensionInstalled = useExtensionInstalled();
+  const detectedExtensionInstalled = useExtensionInstalled();
+  const extensionInstalled = extensionInstalledProp ?? detectedExtensionInstalled;
   const smartChoice = useSmartSearchChoice();
   const smartStatus = useSmartSearchStatus();
   const smartOn = smartChoice === "on";
@@ -697,7 +702,13 @@ export const ProfileSettings = ({
           open={Boolean(openSections.devices)}
           onToggle={() => toggleSection("devices")}
         >
-          <DevicesSection index="07" headingId={`${baseId}-devices`} embedded />
+          <DevicesSection
+            index="07"
+            headingId={`${baseId}-devices`}
+            unlockedDek={unlockedDek}
+            extensionInstalled={extensionInstalled}
+            embedded
+          />
         </CollapsibleSection>
       ) : null}
 

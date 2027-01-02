@@ -1,7 +1,9 @@
 import {
+  base64UrlToBytes,
   bytesToBase64Url,
   mergeLocalIntoPond,
   normalizeRecoveryCode,
+  parsePairCode,
   unwrapDekWithRecovery,
   type RecoveryWrapBlob,
 } from "@pinboard/core";
@@ -50,7 +52,7 @@ const call = async (url: string, init: RequestInit): Promise<Response> => {
 
 const browserName = (): string => {
   const name = import.meta.env.BROWSER;
-  return name ? name[0]!.toUpperCase() + name.slice(1) : "Browser";
+  return name && /^[a-z0-9-]+$/i.test(name) ? name[0]!.toUpperCase() + name.slice(1) : "Browser";
 };
 
 type KeyRow = {
@@ -97,6 +99,24 @@ const normalizeCode = (recoveryCode: string): string => {
     return normalizeRecoveryCode(recoveryCode);
   } catch {
     throw new AccountError("invalid_recovery_code", "That recovery code is not valid.");
+  }
+};
+
+const DEK_RE = /^[A-Za-z0-9_-]{43}$/;
+const DEK_BYTES = 32;
+
+/** Validates that `raw` is a canonical 32-byte base64url pond key. */
+const normalizeDek = (raw: string): string => {
+  const trimmed = raw.trim();
+  try {
+    if (!DEK_RE.test(trimmed)) throw new Error("invalid");
+    const bytes = base64UrlToBytes(trimmed);
+    if (bytes.length !== DEK_BYTES || bytesToBase64Url(bytes) !== trimmed) {
+      throw new Error("invalid");
+    }
+    return trimmed;
+  } catch {
+    throw new AccountError("invalid_input", "That pond key is not valid.");
   }
 };
 
@@ -202,6 +222,80 @@ export const connectAccount = async (input: {
       unlockError: cause instanceof Error ? cause.message : "Could not unlock the pond.",
     };
   }
+};
+
+/**
+ * Connects with a connect code and an already-unlocked pond key, for one-click
+ * pairing from the pond web app or a `pond-pair://` quick-pair code. The key is
+ * sealed locally; it is never sent to the server.
+ */
+export const pairDirect = async (input: {
+  code: string;
+  dek: string;
+  webUrl: string;
+}): Promise<{ label: string }> => {
+  const connectCode = input.code.trim();
+  if (connectCode.length < 16) {
+    throw new AccountError("invalid_connect_code", "Paste the connect code from the pond.");
+  }
+  const dek = normalizeDek(input.dek);
+  let webUrl: string;
+  try {
+    webUrl = normalizeWebUrl(input.webUrl);
+  } catch {
+    throw new AccountError("invalid_input", "The dashboard URL is not valid.");
+  }
+
+  const label = `pond extension · ${browserName()}`;
+  const response = await call(`${webUrl}/api/devices/connect/redeem`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code: connectCode, label }),
+  });
+  if (response.status === 401 || response.status === 400) {
+    throw new AccountError(
+      "invalid_connect_code",
+      "That connect code is wrong, used, or expired. Make a new one in the pond.",
+    );
+  }
+  if (response.status === 429) {
+    throw new AccountError("server", "Too many attempts. Wait a few minutes and try again.");
+  }
+  if (!response.ok) throw new AccountError("server", `The pond answered ${response.status}.`);
+
+  const body = (await response.json()) as {
+    token: string;
+    boardId: string;
+    device: { id: string; label: string };
+  };
+  const pondId = accountPondId(body.boardId);
+  if (!(await keyring.sealDek(pondId, dek))) {
+    throw new AccountError("server", "This browser could not store the pond key.");
+  }
+  await updateSettings({
+    webUrl,
+    account: {
+      boardId: body.boardId,
+      deviceToken: body.token,
+      deviceId: body.device.id,
+      label: body.device.label,
+      pondId,
+      connectedAt: Date.now(),
+      status: "ok",
+    },
+  });
+  return { label: body.device.label };
+};
+
+/** Connects with a one-paste `pond-pair://` code (origin + connect code + DEK). */
+export const connectWithPairCode = async (rawPairCode: string): Promise<{ label: string }> => {
+  let parts: ReturnType<typeof parsePairCode>;
+  try {
+    parts = parsePairCode(rawPairCode);
+  } catch {
+    throw new AccountError("invalid_input", "That quick pair code is not valid.");
+  }
+  return pairDirect({ code: parts.connectCode, dek: parts.dek, webUrl: parts.webUrl });
 };
 
 export const markRevoked = async (): Promise<void> => {

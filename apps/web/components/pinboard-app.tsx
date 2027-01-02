@@ -99,7 +99,7 @@ import { DropLinkForm, type DropLinkInput } from "./drop-link-form";
 import { DropSheet, type DropSheetUpdate } from "./drop-sheet";
 import { ExtensionDialog } from "./extension-dialog";
 import { HeroField } from "./hero-field";
-import { LandingView } from "./landing-view";
+import { LandingView, type AvailableAuthProviders } from "./landing-view";
 import { PondBrowse, type BulkAction } from "./pond-browse";
 import { PondSearch } from "./pond-search";
 import { ProfileView } from "./profile-view";
@@ -433,6 +433,9 @@ export const PinboardApp = () => {
   const [flowSessionId, setFlowSessionId] = useState<string | null>(null);
   const [showLanding, setShowLanding] = useState(false);
   const [landingNotice, setLandingNotice] = useState<string | null>(null);
+  const [availableProviders, setAvailableProviders] = useState<
+    AvailableAuthProviders | undefined
+  >(undefined);
 
   const syncInFlightRef = useRef<string | null>(null);
   const syncStoppedRef = useRef<string | null>(null);
@@ -457,6 +460,34 @@ export const PinboardApp = () => {
   useEffect(() => {
     activeIdRef.current = activeId;
   }, [activeId]);
+
+  // Load which sign-in methods this deployment actually supports once.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/providers")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: unknown) => {
+        if (cancelled) return;
+        if (!data || typeof data !== "object") {
+          setAvailableProviders({ google: false, github: false, emailDelivery: false });
+          return;
+        }
+        const record = data as Record<string, unknown>;
+        setAvailableProviders({
+          google: record.google === true,
+          github: record.github === true,
+          emailDelivery: record.emailDelivery === true,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAvailableProviders({ google: false, github: false, emailDelivery: false });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const rememberIdentity = useCallback((next: BoardIdentity | null) => {
     identityRef.current = next;
@@ -2330,6 +2361,7 @@ export const PinboardApp = () => {
         onEmailAuth={handleEmailAuth}
         onEmailSignUp={handleEmailSignUp}
         onForgotPassword={handleForgotPassword}
+        availableProviders={availableProviders}
         initialAuthOpen={showLanding || (isAccountActive && !session) || (isLegacyActive && !identity)}
       />
       {landingNotice ? (
@@ -2572,6 +2604,8 @@ export const PinboardApp = () => {
           onDeleteAccount={session ? deleteAccountAndData : null}
           onExport={exportBoard}
           semanticRemaining={semanticRemaining}
+          unlockedDek={unlocked?.pondId === active.id ? unlocked.dek : null}
+          extensionInstalled={extensionInstalled}
           onSignOut={session ? signOut : null}
           onOpenPin={openPinFromProfile}
           onSelectTag={handleSelectTag}

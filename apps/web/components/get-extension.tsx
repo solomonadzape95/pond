@@ -1,10 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   DEFAULT_DOWNLOAD,
+  fetchExtensionVersion,
   STORES,
   storeForBrowser,
+  UPDATE_HINT,
   useExtensionInstalled,
   type StoreId,
 } from "@/lib/client/extension";
@@ -12,6 +14,8 @@ import { AnimatedIcon } from "./animated-icon";
 
 const readAgent = () => navigator.userAgent;
 const noAgent = () => "";
+const readOrigin = () => window.location.origin;
+const noOrigin = () => "";
 const subscribeNever = () => () => {};
 
 type Props = {
@@ -31,9 +35,31 @@ export const GetExtension = ({
   className,
   helpDefaultOpen = false,
 }: Props) => {
-  const installed = useExtensionInstalled();
+  const [latestVersion, setLatestVersion] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void fetchExtensionVersion().then((info) => {
+      if (!cancelled) setLatestVersion(info?.version ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const installed = useExtensionInstalled(latestVersion);
   const agent = useSyncExternalStore(subscribeNever, readAgent, noAgent);
+  const origin = useSyncExternalStore(subscribeNever, readOrigin, noOrigin);
   const mine = agent ? storeForBrowser(agent) : null;
+  const updaterCommand = `curl -fsSL ${origin}/api/extension/update.sh | sh`;
+  const copyUpdaterCommand = async () => {
+    try {
+      await navigator.clipboard.writeText(updaterCommand);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Clipboard access may be unavailable in insecure contexts.
+    }
+  };
 
   if (installed) {
     return variant === "list" ? (
@@ -127,6 +153,27 @@ export const GetExtension = ({
                 zip
               </p>
             ) : null}
+            {needsChromiumHelp ? (
+              <div className="get-extension__updater">
+                <div className="get-extension__updater-head">
+                  <span className="get-extension__updater-label">
+                    1-command install / update
+                  </span>
+                  <button
+                    type="button"
+                    className={`get-extension__copy${copied ? " get-extension__copy--done" : ""}`}
+                    onClick={() => void copyUpdaterCommand()}
+                  >
+                    {copied ? "copied" : "copy"}
+                  </button>
+                </div>
+                <code className="get-extension__updater-code">{updaterCommand}</code>
+                <p className="get-extension__updater-note">
+                  works across Chrome, Ardia, Brave, Arc, and Edge (auto-reloads Ardia).
+                </p>
+              </div>
+            ) : null}
+            <p>{UPDATE_HINT}</p>
           </div>
         </details>
       ) : null}

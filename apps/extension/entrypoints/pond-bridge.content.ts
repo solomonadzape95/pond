@@ -36,6 +36,7 @@ export default defineContentScript({
   main() {
     const PAGE = "pond-web";
     const EXTENSION = "pond-extension";
+    const VERSION = browser.runtime.getManifest().version;
 
     const post = (message: Record<string, unknown>) =>
       window.postMessage({ source: EXTENSION, ...message }, window.location.origin);
@@ -64,15 +65,85 @@ export default defineContentScript({
 
     window.addEventListener("message", (event) => {
       if (event.source !== window || event.origin !== window.location.origin) return;
-      const data = event.data as { source?: string; type?: string; since?: unknown } | null;
+      const data = event.data as {
+        source?: string;
+        type?: string;
+        since?: unknown;
+        drops?: unknown;
+        requestId?: unknown;
+        code?: unknown;
+        dek?: unknown;
+        webUrl?: unknown;
+        latestExtensionVersion?: unknown;
+      } | null;
       if (data?.source !== PAGE) return;
       if (data.type === "hello") {
-        post({ type: "ready" });
+        post({ type: "ready", version: VERSION });
         reportOrigin();
+        if (typeof data.latestExtensionVersion === "string") {
+          void browser.runtime
+            .sendMessage({
+              type: "pinboard:check-update",
+              latestVersion: data.latestExtensionVersion,
+              origin: window.location.origin,
+            })
+            .catch(() => undefined);
+        }
       }
       if (data.type === "request-drops") {
         reportOrigin();
         void sendDrops(typeof data.since === "number" ? data.since : undefined);
+      }
+      if (data.type === "push-drops") {
+        void browser.runtime
+          .sendMessage({ type: "pinboard:bridge-push", drops: data.drops })
+          .catch(() => undefined);
+      }
+      if (data.type === "pair-extension") {
+        if (
+          typeof data.requestId !== "string" ||
+          typeof data.code !== "string" ||
+          typeof data.dek !== "string" ||
+          typeof data.webUrl !== "string"
+        ) {
+          if (typeof data.requestId === "string") {
+            post({
+              type: "pair-result",
+              requestId: data.requestId,
+              ok: false,
+              error: "The extension received an incomplete pair request.",
+            });
+          }
+          return;
+        }
+        const { requestId } = data;
+        void browser.runtime
+          .sendMessage({
+            type: "pinboard:pair-direct",
+            code: data.code,
+            dek: data.dek,
+            webUrl: data.webUrl,
+          })
+          .then((res: { ok?: boolean; label?: string; error?: string } | undefined) => {
+            post({
+              type: "pair-result",
+              requestId,
+              ok: Boolean(res?.ok),
+              ...(res?.label ? { label: res.label } : {}),
+              ...(res?.error ? { error: res.error } : {}),
+            });
+          })
+          .catch((cause: unknown) => {
+            post({
+              type: "pair-result",
+              requestId,
+              ok: false,
+              error:
+                cause instanceof Error && cause.message
+                  ? cause.message
+                  : "The extension could not pair.",
+            });
+          });
       }
     });
 
@@ -80,6 +151,6 @@ export default defineContentScript({
       if (area === "local" && changes[BRIDGE_TICK_KEY]) post({ type: "changed" });
     });
 
-    post({ type: "ready" });
+    post({ type: "ready", version: VERSION });
   },
 });

@@ -8,12 +8,14 @@ import {
   matchAutoTagRules,
   relatedPins,
   searchPins,
+  suggestTagsFromPond,
   touch,
   type LocalPin,
   type Pin,
 } from "@pinboard/core";
 import { accountDek, countLocalDrops } from "./account";
 import {
+  AVAILABLE_UPDATE_KEY,
   BRIDGE_TICK_KEY,
   IMPORT_PROGRESS_KEY,
   IMPORT_RUNNING_KEY,
@@ -22,8 +24,10 @@ import {
   type ImportProgress,
   type PinSummary,
   type PopupInitData,
+  type UpdateNotice,
   type XImportResponse,
 } from "./messages";
+import { isNewerVersion } from "./popup-helpers";
 import { getSettings } from "./settings";
 import { db, ensureMigrated, resolveTarget, type CaptureTarget } from "./store";
 import { readSyncState, setSyncCacheInvalidator, syncExtension } from "./sync";
@@ -58,6 +62,197 @@ export const extractTabSelection = async (tabId: number): Promise<string> => {
   }
 };
 
+export type TabContext = {
+  selection: string;
+  description: string;
+  keywords: string[];
+  headings: string;
+  pageType: string;
+  bodyText: string;
+  favicon: string;
+};
+
+const emptyTabContext = (): TabContext => ({
+  selection: "",
+  description: "",
+  keywords: [],
+  headings: "",
+  pageType: "",
+  bodyText: "",
+  favicon: "",
+});
+
+const normalizeTabContext = (value: unknown): TabContext => {
+  if (typeof value === "string") return { ...emptyTabContext(), selection: value };
+  if (!value || typeof value !== "object") return emptyTabContext();
+  const raw = value as Partial<Record<keyof TabContext, unknown>>;
+  const text = (field: unknown): string => (typeof field === "string" ? field : "");
+  const list = (field: unknown): string[] =>
+    Array.isArray(field)
+      ? field
+          .filter((item): item is string => typeof item === "string")
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .slice(0, 25)
+      : [];
+  return {
+    selection: text(raw.selection),
+    description: text(raw.description),
+    keywords: list(raw.keywords),
+    headings: text(raw.headings),
+    pageType: text(raw.pageType),
+    bodyText: text(raw.bodyText),
+    favicon: text(raw.favicon),
+  };
+};
+
+/** One script injection for the page signals used by auto-tagging. */
+export const extractTabContext = async (tabId: number): Promise<TabContext> => {
+  try {
+    const results = await browser.scripting.executeScript({
+      target: { tabId },
+      func: () => {
+        const meta = (name: string): string => {
+          const element =
+            document.querySelector(`meta[property="${name}"]`) ??
+            document.querySelector(`meta[name="${name}"]`);
+          return element?.getAttribute("content")?.trim() ?? "";
+        };
+        const absolute = (value: string): string => {
+          if (!value) return "";
+          try {
+            return new URL(value, window.location.href).toString();
+          } catch {
+            return "";
+          }
+        };
+        const keywords: string[] = [];
+        const seenKeywords = new Set<string>();
+        const addKeyword = (value: string): void => {
+          if (keywords.length >= 25) return;
+          const cleaned = value.replace(/\s+/g, " ").trim().slice(0, 60);
+          if (!cleaned) return;
+          const key = cleaned.toLowerCase();
+          if (seenKeywords.has(key)) return;
+          seenKeywords.add(key);
+          keywords.push(cleaned);
+        };
+        const keywordMeta = meta("keywords");
+        if (keywordMeta) {
+          for (const part of keywordMeta.split(",")) addKeyword(part);
+        }
+        for (const property of ["article:tag", "article:section"]) {
+          for (const element of Array.from(
+            document.querySelectorAll(`meta[property="${property}"]`),
+          )) {
+            addKeyword(element.getAttribute("content") ?? "");
+          }
+        }
+        const pageTypes: string[] = [];
+        const addPageType = (value: string): void => {
+          const cleaned = value.replace(/\s+/g, " ").trim().slice(0, 80);
+          if (!cleaned) return;
+          if (!pageTypes.some((existing) => existing.toLowerCase() === cleaned.toLowerCase())) {
+            pageTypes.push(cleaned);
+          }
+        };
+        const ogType = meta("og:type");
+        if (ogType) addPageType(ogType);
+        const collectJsonLd = (value: unknown, depth: number): void => {
+          if (depth > 5 || value === null || value === undefined) return;
+          if (Array.isArray(value)) {
+            for (const item of value) collectJsonLd(item, depth + 1);
+            return;
+          }
+          if (typeof value !== "object") return;
+          const record = value as Record<string, unknown>;
+          const type = record["@type"];
+          if (typeof type === "string") addPageType(type);
+          else if (Array.isArray(type)) {
+            for (const item of type) if (typeof item === "string") addPageType(item);
+          }
+          const addValue = (item: unknown): void => {
+            if (typeof item === "string") {
+              for (const part of item.split(/[,;|]/)) addKeyword(part);
+            }
+          };
+          for (const field of ["keywords", "applicationCategory", "genre"]) {
+            const fieldValue = record[field];
+            if (Array.isArray(fieldValue)) {
+              for (const item of fieldValue) addValue(item);
+            } else {
+              addValue(fieldValue);
+            }
+          }
+          const addAbout = (item: unknown): void => {
+            if (typeof item === "string") addKeyword(item);
+            else if (Array.isArray(item)) {
+              for (const part of item) addAbout(part);
+            } else if (item && typeof item === "object") {
+              const name = (item as Record<string, unknown>).name;
+              if (typeof name === "string") addKeyword(name);
+            }
+          };
+          addAbout(record["about"]);
+          if (Array.isArray(record["@graph"])) collectJsonLd(record["@graph"], depth + 1);
+        };
+        for (const script of Array.from(
+          document.querySelectorAll('script[type="application/ld+json"]'),
+        )) {
+          try {
+            collectJsonLd(JSON.parse(script.textContent ?? ""), 0);
+          } catch {
+            // Malformed JSON-LD is ignored.
+          }
+        }
+        const headings = Array.from(document.querySelectorAll("h1, h2"))
+          .filter((element) => {
+            if (!(element instanceof HTMLElement)) return true;
+            const style = window.getComputedStyle(element);
+            return style.display !== "none" && style.visibility !== "hidden";
+          })
+          .map((element) => (element.textContent ?? "").replace(/\s+/g, " ").trim())
+          .filter(Boolean)
+          .join(" · ")
+          .slice(0, 600);
+        const root =
+          document.querySelector("article") ?? document.querySelector("main") ?? document.body;
+        const excluded = "nav, header, footer, aside, script, style, noscript";
+        const bodyParts: string[] = [];
+        let bodyLength = 0;
+        if (root) {
+          for (const element of Array.from(root.querySelectorAll("p, li"))) {
+            if (element.closest(excluded)) continue;
+            const text = (element.textContent ?? "").replace(/\s+/g, " ").trim();
+            if (!text) continue;
+            bodyParts.push(text);
+            bodyLength += text.length + 1;
+            if (bodyLength >= 2000) break;
+          }
+        }
+        const bodyText = bodyParts.join(" ").slice(0, 2000).trim();
+        const icon =
+          document.querySelector('link[rel~="icon"]')?.getAttribute("href") ??
+          document.querySelector('link[rel="shortcut icon"]')?.getAttribute("href") ??
+          "";
+        return {
+          selection: window.getSelection()?.toString().trim().slice(0, 4000) ?? "",
+          description:
+            meta("og:description") || meta("description") || meta("twitter:description"),
+          keywords,
+          headings,
+          pageType: pageTypes.join(" ").slice(0, 160),
+          bodyText,
+          favicon: absolute(icon),
+        };
+      },
+    });
+    return normalizeTabContext(results[0]?.result);
+  } catch {
+    return emptyTabContext();
+  }
+};
+
 /** Drops the embedding vector before a pin crosses extension IPC. */
 export const toPinSummary = (pin: LocalPin): PinSummary => ({
   id: pin.id,
@@ -67,6 +262,7 @@ export const toPinSummary = (pin: LocalPin): PinSummary => ({
   title: pin.title,
   description: pin.description,
   ...(pin.image !== undefined ? { image: pin.image } : {}),
+  ...(pin.favicon !== undefined ? { favicon: pin.favicon } : {}),
   ...(pin.note !== undefined ? { note: pin.note } : {}),
   ...(pin.selection !== undefined ? { selection: pin.selection } : {}),
   ...(pin.unread !== undefined ? { unread: pin.unread } : {}),
@@ -188,6 +384,7 @@ const messageOf = (cause: unknown, fallback: string): string =>
 
 export const updatePinDetails = async (input: {
   id: string;
+  title?: string;
   note?: string;
   tags?: string[];
   unread?: boolean;
@@ -200,6 +397,7 @@ export const updatePinDetails = async (input: {
     }
     const next: LocalPin = {
       ...existing,
+      ...(input.title !== undefined ? { title: input.title.trim() || existing.title } : {}),
       ...(input.note !== undefined ? { note: input.note.trim() || undefined } : {}),
       ...(input.tags !== undefined ? { tags: cleanTags(input.tags) } : {}),
       ...(input.unread !== undefined ? { unread: input.unread } : {}),
@@ -254,6 +452,33 @@ export const restorePinById = async (
   }
 };
 
+const installedExtensionVersion = (): string => {
+  try {
+    const version = browser.runtime?.getManifest?.().version;
+    return typeof version === "string" && version ? version : "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+};
+
+const updateNoticeFrom = (value: unknown): UpdateNotice | null => {
+  if (!value || typeof value !== "object") return null;
+  const candidate = value as Partial<UpdateNotice>;
+  if (
+    typeof candidate.version !== "string" ||
+    typeof candidate.downloadUrl !== "string" ||
+    typeof candidate.updaterCommand !== "string"
+  ) {
+    return null;
+  }
+  return {
+    version: candidate.version,
+    downloadUrl: candidate.downloadUrl,
+    updaterCommand: candidate.updaterCommand,
+    checkedAt: typeof candidate.checkedAt === "number" ? candidate.checkedAt : 0,
+  };
+};
+
 export const getPopupInit = async (input: {
   tabId?: number;
   url?: string;
@@ -291,6 +516,7 @@ export const getPopupInit = async (input: {
     LAST_IMPORT_KEY,
     IMPORT_RUNNING_KEY,
     IMPORT_PROGRESS_KEY,
+    AVAILABLE_UPDATE_KEY,
   ]);
   const localCountPromise = countLocalDrops();
   const lockedPromise = connection
@@ -307,8 +533,13 @@ export const getPopupInit = async (input: {
     .filter((pin) => pin.dirty === 1)
     .count();
   const syncStatePromise = readSyncState();
-  const selectionPromise: Promise<string> =
-    tabId !== undefined && isHttp ? extractTabSelection(tabId) : Promise.resolve("");
+  const contextPromise: Promise<TabContext> =
+    tabId !== undefined && isHttp ? extractTabContext(tabId) : Promise.resolve(emptyTabContext());
+  const cachedPinsPromise: Promise<LocalPin[]> = isHttp
+    ? getCache(target)
+        .then((cache) => cache.pins)
+        .catch(() => [])
+    : Promise.resolve([]);
   const relatedPromise = existingPromise.then(async (existing) => {
     if (!existing) return [];
     try {
@@ -327,7 +558,8 @@ export const getPopupInit = async (input: {
     totalDrops,
     pendingSyncCount,
     syncState,
-    selection,
+    context,
+    cachedPins,
     relatedPins,
   ] = await Promise.all([
     existingPromise,
@@ -337,24 +569,44 @@ export const getPopupInit = async (input: {
     totalPromise,
     pendingPromise,
     syncStatePromise,
-    selectionPromise,
+    contextPromise,
+    cachedPinsPromise,
     relatedPromise,
   ]);
 
   const existingPin = existing && !existing.deleted ? toPinSummary(existing) : null;
+  const selection = context.selection;
   const suggestedTags =
     !existingPin && isHttp
       ? cleanTags([
           ...matchAutoTagRules(settings.autoTagRules, url),
-          ...extractTags({
-            title,
-            description: "",
-            selection: "",
-            note: "",
-            url,
-            domain: domainOf(url),
-          }),
-        ])
+          ...extractTags(
+            {
+              title,
+              description: context.description,
+              selection: context.selection,
+              note: "",
+              url,
+              domain: domainOf(url),
+              keywords: context.keywords,
+              headings: context.headings,
+              pageType: context.pageType,
+              bodyText: context.bodyText,
+            },
+            6,
+          ),
+          ...suggestTagsFromPond(
+            {
+              url,
+              domain: domainOf(url),
+              title,
+              description: context.description,
+              selection: context.selection,
+            },
+            cachedPins,
+            3,
+          ),
+        ]).slice(0, 6)
       : [];
 
   const status: ExtensionStatus = {
@@ -377,6 +629,12 @@ export const getPopupInit = async (input: {
     typeof runningSince === "number" &&
     Number.isFinite(runningSince) &&
     Date.now() - runningSince < 6 * 60 * 1000;
+  const extensionVersion = installedExtensionVersion();
+  const storedUpdate = updateNoticeFrom(values[AVAILABLE_UPDATE_KEY]);
+  const updateAvailable =
+    storedUpdate && isNewerVersion(storedUpdate.version, extensionVersion)
+      ? storedUpdate
+      : null;
   return {
     status,
     existingPin,
@@ -391,5 +649,7 @@ export const getPopupInit = async (input: {
     importProgress: importRunning
       ? ((values[IMPORT_PROGRESS_KEY] as ImportProgress | undefined) ?? null)
       : null,
+    extensionVersion,
+    updateAvailable,
   };
 };

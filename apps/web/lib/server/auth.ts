@@ -168,14 +168,16 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: true,
+    // Without a mail provider nobody can click a verification link, so
+    // requiring verification would lock every new email account out.
+    requireEmailVerification: isEmailDeliveryConfigured(),
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       await sendAuthEmail(passwordResetEmail(user.email, url));
     },
   },
   emailVerification: {
-    sendOnSignUp: true,
+    sendOnSignUp: isEmailDeliveryConfigured(),
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
       await sendAuthEmail(verificationEmail(user.email, url));

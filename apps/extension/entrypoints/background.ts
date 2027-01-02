@@ -1,29 +1,37 @@
-import { isHttpUrl } from "@pinboard/core";
+import { canonicalizeUrl, enrichPin, isHttpUrl, makePin, type LocalPin } from "@pinboard/core";
 import {
   accountDek,
   connectAccount,
+  connectWithPairCode,
   countLocalDrops,
   disconnectAccount,
   moveLocalDropsToAccount,
+  pairDirect,
   unlockAccount,
 } from "@/src/account";
 import { captureActiveTab, captureLink, type CaptureResult } from "@/src/capture";
 import {
+  AVAILABLE_UPDATE_KEY,
   IMPORT_PROGRESS_KEY,
   IMPORT_RUNNING_KEY,
   isExtensionRequest,
   LAST_IMPORT_KEY,
+  LAST_UPDATE_CHECK_KEY,
   type ActionResult,
   type BridgeDrop,
   type ExtensionRequest,
   type ExtensionStatus,
   type ImportProgress,
+  type UpdateNotice,
   type XImportResponse,
 } from "@/src/messages";
+import { isNewerVersion } from "@/src/popup-helpers";
 import {
+  cleanTags,
   deletePinById,
   getPopupInit,
   getRelatedForPin,
+  invalidateSearchCache,
   restorePinById,
   searchTargetPond,
   updatePinDetails,
@@ -92,6 +100,108 @@ const bridgeDrops = async (since?: number): Promise<BridgeDrop[]> => {
     }));
 };
 
+const MAX_BRIDGE_DROPS = 5000;
+
+const bridgeText = (value: unknown, max: number): string =>
+  typeof value === "string" ? value.trim().slice(0, max) : "";
+
+const bridgeHttpUrl = (value: unknown, max = 2000): string => {
+  const text = bridgeText(value, max);
+  return text && isHttpUrl(text) ? text : "";
+};
+
+const bridgeFavicon = (value: unknown): string => {
+  const text = bridgeText(value, 2000);
+  if (!text) return "";
+  if (/^data:image\//i.test(text)) return text;
+  return isHttpUrl(text) ? text : "";
+};
+
+const bridgeTime = (value: unknown, fallback: number, now: number): number =>
+  typeof value === "number" && Number.isFinite(value) && value > 0
+    ? Math.min(Math.floor(value), now)
+    : fallback;
+
+/**
+ * Web -> extension recovery. Only applies to the device-only pond; a connected
+ * account/legacy sync pond treats the server as the source of truth. Existing
+ * canonical URLs (including tombstones) are skipped, and no bridge tick is sent
+ * back so the two sides cannot ping-pong.
+ */
+const importBridgeDrops = async (
+  raw: unknown,
+): Promise<{ ok: boolean; added: number; skipped: number }> => {
+  await ensureMigrated();
+  const target = resolveTarget(await getSettings());
+  if (target.kind !== "local") return { ok: true, added: 0, skipped: 0 };
+  if (!Array.isArray(raw)) return { ok: true, added: 0, skipped: 0 };
+
+  const now = Date.now();
+  const existing = await target.store.all();
+  const known = new Set(existing.map((pin) => pin.urlCanonical));
+  const queued = new Set<string>();
+  const fresh: LocalPin[] = [];
+  let skipped = 0;
+
+  for (const item of raw.slice(0, MAX_BRIDGE_DROPS)) {
+    if (!item || typeof item !== "object") {
+      skipped += 1;
+      continue;
+    }
+    const drop = item as Record<string, unknown>;
+    const url = bridgeText(drop.url, 2000);
+    if (!url || !isHttpUrl(url)) {
+      skipped += 1;
+      continue;
+    }
+    const urlCanonical = canonicalizeUrl(url);
+    if (known.has(urlCanonical) || queued.has(urlCanonical)) {
+      skipped += 1;
+      continue;
+    }
+    queued.add(urlCanonical);
+
+    const createdAt = bridgeTime(drop.createdAt, now, now);
+    const updatedAt = Math.max(createdAt, bridgeTime(drop.updatedAt, createdAt, now));
+    const tags = cleanTags(
+      Array.isArray(drop.tags)
+        ? drop.tags.filter((tag): tag is string => typeof tag === "string")
+        : [],
+    );
+    const favicon = bridgeFavicon(drop.favicon);
+    const unread = drop.unread === true;
+    const pin = await makePin(
+      {
+        url,
+        title: bridgeText(drop.title, 300),
+        description: bridgeText(drop.description, 2000),
+        image: bridgeHttpUrl(drop.image, 2000),
+        favicon,
+        note: bridgeText(drop.note, 1000),
+        selection: bridgeText(drop.selection, 4000),
+        ...(unread ? { unread: true } : {}),
+        createdAt,
+      },
+      target.idScope,
+    );
+    const enriched = enrichPin({
+      ...pin,
+      tags,
+      ...(favicon ? { favicon } : {}),
+      ...(unread ? { unread: true } : {}),
+      createdAt,
+      updatedAt,
+    });
+    fresh.push({ ...enriched, createdAt, updatedAt });
+  }
+
+  if (fresh.length) {
+    await target.store.bulkPut(fresh);
+    invalidateSearchCache();
+  }
+  return { ok: true, added: fresh.length, skipped };
+};
+
 const readStatus = async (): Promise<ExtensionStatus> => {
   await ensureMigrated();
   const settings = await getSettings();
@@ -129,6 +239,108 @@ const action = async (
 
 const syncQuietly = () => void syncExtension().catch(() => undefined);
 
+const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
+
+const installedExtensionVersion = (): string => {
+  try {
+    const version = browser.runtime.getManifest().version;
+    return typeof version === "string" && version ? version : "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+};
+
+const normalizeHttpOrigin = (raw: unknown): string | null => {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+};
+
+const fetchLatestExtensionVersion = async (origin: string): Promise<string | null> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(`${origin}/api/extension/version`, {
+      headers: { accept: "application/json" },
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { version?: unknown };
+    return typeof data.version === "string" && data.version.trim()
+      ? data.version.trim()
+      : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const checkForExtensionUpdate = async (hint?: {
+  latestVersion?: string;
+  origin?: string;
+}): Promise<void> => {
+  try {
+    const current = installedExtensionVersion();
+    const settings = await getSettings();
+    const origin =
+      normalizeHttpOrigin(hint?.origin) ?? normalizeHttpOrigin(settings.webUrl);
+    if (!origin) return;
+
+    const stored = (await browser.storage.local.get([
+      AVAILABLE_UPDATE_KEY,
+      LAST_UPDATE_CHECK_KEY,
+    ])) as Record<string, unknown>;
+    const existing = stored[AVAILABLE_UPDATE_KEY] as Partial<UpdateNotice> | undefined;
+    if (
+      existing &&
+      typeof existing.version === "string" &&
+      !isNewerVersion(existing.version, current)
+    ) {
+      await browser.storage.local.remove(AVAILABLE_UPDATE_KEY);
+    }
+
+    const hintVersion =
+      typeof hint?.latestVersion === "string" && hint.latestVersion.trim()
+        ? hint.latestVersion.trim()
+        : null;
+    let latest = hintVersion;
+    if (!latest) {
+      const lastCheckRaw = stored[LAST_UPDATE_CHECK_KEY];
+      const lastCheck =
+        typeof lastCheckRaw === "number" && Number.isFinite(lastCheckRaw)
+          ? lastCheckRaw
+          : 0;
+      const now = Date.now();
+      if (now - lastCheck < UPDATE_CHECK_INTERVAL) return;
+      latest = await fetchLatestExtensionVersion(origin);
+      await browser.storage.local.set({ [LAST_UPDATE_CHECK_KEY]: now });
+      if (!latest) return;
+    }
+
+    if (isNewerVersion(latest, current)) {
+      const notice: UpdateNotice = {
+        version: latest,
+        downloadUrl: `${origin}/downloads/pond-chrome.zip`,
+        updaterCommand: `curl -fsSL ${origin}/api/extension/update.sh | sh`,
+        checkedAt: Date.now(),
+      };
+      await browser.storage.local.set({ [AVAILABLE_UPDATE_KEY]: notice });
+    } else {
+      await browser.storage.local.remove(AVAILABLE_UPDATE_KEY);
+    }
+  } catch {
+    // Update checks are best-effort and must never disturb normal sync.
+  }
+};
+
 const handle = async (request: ExtensionRequest): Promise<unknown> => {
   switch (request.type) {
     case "pinboard:capture":
@@ -147,6 +359,7 @@ const handle = async (request: ExtensionRequest): Promise<unknown> => {
     case "pinboard:update-pin":
       return updatePinDetails({
         id: request.id,
+        title: request.title,
         note: request.note,
         tags: request.tags,
         unread: request.unread,
@@ -168,6 +381,37 @@ const handle = async (request: ExtensionRequest): Promise<unknown> => {
           suppressStorageSync = false;
         }
       }, "Could not connect the extension.");
+    case "pinboard:pair-direct": {
+      suppressStorageSync = true;
+      try {
+        const { label } = await pairDirect({
+          code: request.code,
+          dek: request.dek,
+          webUrl: request.webUrl,
+        });
+        syncQuietly();
+        return { ok: true, label, status: await readStatus() };
+      } catch (cause) {
+        return {
+          ok: false,
+          error: messageOf(cause, "Could not pair this browser."),
+          status: await readStatus(),
+        };
+      } finally {
+        suppressStorageSync = false;
+      }
+    }
+    case "pinboard:pair-code":
+      return action(async () => {
+        suppressStorageSync = true;
+        try {
+          const { label } = await connectWithPairCode(request.pairCode);
+          syncQuietly();
+          return `Connected ${label}.`;
+        } finally {
+          suppressStorageSync = false;
+        }
+      }, "Could not pair this browser.");
     case "pinboard:unlock":
       return action(async () => {
         await unlockAccount(request.recoveryCode);
@@ -196,12 +440,20 @@ const handle = async (request: ExtensionRequest): Promise<unknown> => {
     }
     case "pinboard:bridge-pull":
       return { drops: await bridgeDrops(request.since) };
+    case "pinboard:bridge-push":
+      return importBridgeDrops(request.drops);
     case "pinboard:bridge-seen":
       try {
         await adoptLocalWebUrl(request.origin);
       } catch {
         // Best-effort: adoption must never break the bridge handshake.
       }
+      return { ok: true };
+    case "pinboard:check-update":
+      await checkForExtensionUpdate({
+        latestVersion: request.latestVersion,
+        origin: request.origin,
+      });
       return { ok: true };
     case "pinboard:sync":
       return action(async () => {
@@ -362,7 +614,10 @@ export default defineBackground(() => {
   });
 
   browser.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === "pinboard-sync") syncQuietly();
+    if (alarm.name === "pinboard-sync") {
+      syncQuietly();
+      void checkForExtensionUpdate();
+    }
   });
 
   browser.storage.onChanged.addListener((changes, area) => {

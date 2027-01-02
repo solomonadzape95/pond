@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LocalPin, PondPinStore } from "@pinboard/core";
-import { connectExtensionBridge, importDrops } from "./extension-bridge";
+import { connectExtensionBridge, importDrops, pairInstalledExtension } from "./extension-bridge";
 
 const localPin = (overrides: Partial<LocalPin> = {}): LocalPin => ({
   id: "pin-existing",
@@ -107,19 +107,23 @@ const installWindow = () => {
     }),
   };
   vi.stubGlobal("window", fakeWindow);
-  const emit = (data: unknown) => {
+  const emit = (
+    data: unknown,
+    overrides: { origin?: string; source?: unknown } = {},
+  ) => {
     listener?.({
-      source: fakeWindow,
-      origin: "https://app.test",
+      source: overrides.source ?? fakeWindow,
+      origin: overrides.origin ?? "https://app.test",
       data,
     } as unknown as MessageEvent);
   };
-  return { posted, emit };
+  return { posted, emit, fakeWindow };
 };
 
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -297,5 +301,201 @@ describe("connectExtensionBridge", () => {
     });
 
     disconnect();
+  });
+
+  it("pushes non-deleted web drops on ready and not again on changed ticks", async () => {
+    const fake = createStore([
+      localPin({
+        id: "pin-keep",
+        url: "https://example.com/keep",
+        urlCanonical: "https://example.com/keep",
+        title: "Keep",
+        description: "Description",
+        tags: ["design"],
+        note: "Note",
+        selection: "Selection",
+        unread: true,
+        createdAt: 10,
+        updatedAt: 20,
+      }),
+      localPin({
+        id: "pin-deleted",
+        url: "https://example.com/deleted",
+        urlCanonical: "https://example.com/deleted",
+        title: "Deleted",
+        deleted: true,
+      }),
+    ]);
+    const { posted, emit } = installWindow();
+    const onImported = vi.fn();
+    const disconnect = connectExtensionBridge(fake.store, "pond-1", onImported);
+
+    const pushes = () =>
+      posted.filter(
+        (message) =>
+          typeof message === "object" &&
+          message !== null &&
+          (message as { type?: unknown }).type === "push-drops",
+      );
+
+    emit({ source: "pond-extension", type: "ready" });
+    await vi.waitFor(() => expect(pushes()).toHaveLength(1));
+
+    expect(posted).toContainEqual({ source: "pond-web", type: "request-drops" });
+    expect(pushes()[0]).toEqual({
+      source: "pond-web",
+      type: "push-drops",
+      drops: [
+        {
+          id: "pin-keep",
+          url: "https://example.com/keep",
+          title: "Keep",
+          description: "Description",
+          image: undefined,
+          favicon: undefined,
+          note: "Note",
+          selection: "Selection",
+          unread: true,
+          tags: ["design"],
+          createdAt: 10,
+          updatedAt: 20,
+        },
+      ],
+    });
+
+    emit({ source: "pond-extension", type: "ready" });
+    emit({ source: "pond-extension", type: "changed" });
+    await flush();
+    expect(pushes()).toHaveLength(1);
+
+    disconnect();
+  });
+
+  it("skips empty pushes and pushes once after the initial import", async () => {
+    const fake = createStore();
+    const { posted, emit } = installWindow();
+    const onImported = vi.fn();
+    const disconnect = connectExtensionBridge(fake.store, "pond-1", onImported);
+
+    const pushes = () =>
+      posted.filter(
+        (message) =>
+          typeof message === "object" &&
+          message !== null &&
+          (message as { type?: unknown }).type === "push-drops",
+      );
+
+    emit({ source: "pond-extension", type: "ready" });
+    await flush();
+    expect(pushes()).toHaveLength(0);
+    expect(posted).toContainEqual({ source: "pond-web", type: "request-drops" });
+
+    emit({
+      source: "pond-extension",
+      type: "drops",
+      drops: [{ url: "https://example.com/imported", title: "Imported", updatedAt: 100 }],
+    });
+    await vi.waitFor(() => expect(onImported).toHaveBeenNthCalledWith(1, 1));
+    await vi.waitFor(() => expect(pushes()).toHaveLength(1));
+    expect(
+      (pushes()[0] as { drops: Array<{ url: string }> }).drops.map((drop) => drop.url),
+    ).toEqual(["https://example.com/imported"]);
+
+    emit({ source: "pond-extension", type: "changed" });
+    emit({
+      source: "pond-extension",
+      type: "drops",
+      drops: [{ url: "https://example.com/later", title: "Later", updatedAt: 200 }],
+    });
+    await vi.waitFor(() => expect(onImported).toHaveBeenNthCalledWith(2, 1));
+    await flush();
+    expect(pushes()).toHaveLength(1);
+
+    disconnect();
+  });
+});
+
+describe("pairInstalledExtension", () => {
+  const payload = {
+    code: "connect-code-1234567890",
+    dek: "A".repeat(43),
+    webUrl: "https://app.test",
+  };
+
+  it("posts the pair request and resolves with the extension label", async () => {
+    const { posted, emit, fakeWindow } = installWindow();
+    const promise = pairInstalledExtension(payload);
+
+    const sent = posted[0] as {
+      source: string;
+      type: string;
+      requestId: string;
+      code: string;
+      dek: string;
+      webUrl: string;
+    };
+    expect(sent).toMatchObject({
+      source: "pond-web",
+      type: "pair-extension",
+      code: payload.code,
+      dek: payload.dek,
+      webUrl: payload.webUrl,
+    });
+    expect(sent.requestId).toBeTruthy();
+
+    emit({ source: "pond-extension", type: "pair-result", requestId: "other", ok: true });
+    emit(
+      { source: "pond-extension", type: "pair-result", requestId: sent.requestId, ok: true },
+      { origin: "https://evil.test" },
+    );
+    emit(
+      { source: "pond-web", type: "pair-result", requestId: sent.requestId, ok: true },
+    );
+
+    emit({
+      source: "pond-extension",
+      type: "pair-result",
+      requestId: sent.requestId,
+      ok: true,
+      label: "pond extension · Chrome",
+    });
+
+    await expect(promise).resolves.toEqual({
+      ok: true,
+      label: "pond extension · Chrome",
+    });
+    expect(fakeWindow.removeEventListener).toHaveBeenCalledWith("message", expect.any(Function));
+  });
+
+  it("returns the extension's error message when pairing fails", async () => {
+    const { posted, emit } = installWindow();
+    const promise = pairInstalledExtension(payload);
+    const sent = posted[0] as { requestId: string };
+
+    emit({
+      source: "pond-extension",
+      type: "pair-result",
+      requestId: sent.requestId,
+      ok: false,
+      error: "That connect code is expired.",
+    });
+
+    await expect(promise).resolves.toEqual({
+      ok: false,
+      error: "That connect code is expired.",
+    });
+  });
+
+  it("times out cleanly when the extension does not answer", async () => {
+    vi.useFakeTimers();
+    const { fakeWindow } = installWindow();
+    const promise = pairInstalledExtension(payload, 2_500);
+    await vi.advanceTimersByTimeAsync(2_500);
+
+    await expect(promise).resolves.toEqual({
+      ok: false,
+      error: "The extension did not respond. Reload the extension and try again.",
+    });
+    expect(fakeWindow.removeEventListener).toHaveBeenCalled();
   });
 });

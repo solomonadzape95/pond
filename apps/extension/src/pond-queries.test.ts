@@ -6,7 +6,7 @@ import {
   makePin,
   type LocalPin,
 } from "@pinboard/core";
-import { BRIDGE_TICK_KEY } from "@/src/messages";
+import { AVAILABLE_UPDATE_KEY, BRIDGE_TICK_KEY } from "@/src/messages";
 import {
   deletePinById,
   getPopupInit,
@@ -106,6 +106,7 @@ beforeEach(async () => {
       query: vi.fn(async () => [...tabs.values()]),
     },
     scripting: { executeScript },
+    runtime: { getManifest: vi.fn(() => ({ version: "0.2.0" })) },
   });
   await db.pins.clear();
   await db.meta.clear();
@@ -128,6 +129,7 @@ describe("toPinSummary", () => {
     const summary = toPinSummary({
       ...pin,
       image: "https://example.com/i.png",
+      favicon: "https://example.com/favicon.ico",
       note: "n",
       selection: "s",
       unread: true,
@@ -140,6 +142,7 @@ describe("toPinSummary", () => {
       title: "Summary",
       description: "A short description",
       image: "https://example.com/i.png",
+      favicon: "https://example.com/favicon.ico",
       note: "n",
       selection: "s",
       unread: true,
@@ -316,6 +319,22 @@ describe("updatePinDetails", () => {
     expect(missing.ok).toBe(false);
     expect(missing.error).toBeTruthy();
   });
+
+  it("updates the title and falls back to the existing title when blank", async () => {
+    const { pin, target } = await seedPin({
+      url: "https://example.com/rename",
+      title: "Original title",
+    });
+
+    const renamed = await updatePinDetails({ id: pin.id, title: "  Renamed drop  " });
+    expect(renamed.ok).toBe(true);
+    expect(renamed.pin?.title).toBe("Renamed drop");
+    expect((await target.store.get(pin.id))?.title).toBe("Renamed drop");
+
+    const blank = await updatePinDetails({ id: pin.id, title: "   " });
+    expect(blank.ok).toBe(true);
+    expect(blank.pin?.title).toBe("Renamed drop");
+  });
 });
 
 describe("deletePinById and restorePinById", () => {
@@ -371,7 +390,15 @@ describe("getPopupInit", () => {
     kv.set(IMPORT_PROGRESS_KEY, { found: 3, limit: 10, updatedAt: Date.now() });
     kv.set(SYNC_STATE_KEY, { state: "idle", lastSyncedAt: 100, outcome: "local" });
     tabs.set(5, { id: 5, url: "https://example.com/saved", title: "Tab title" });
-    scriptResult = "highlighted selection";
+    scriptResult = {
+      selection: "highlighted selection",
+      description: "",
+      keywords: [],
+      headings: "",
+      pageType: "",
+      bodyText: "",
+      favicon: "",
+    };
 
     const init = await getPopupInit({
       tabId: 5,
@@ -397,6 +424,28 @@ describe("getPopupInit", () => {
     expect(init.importProgress).toMatchObject({ found: 3, limit: 10 });
   });
 
+  it("reports a newer available update and hides it once installed", async () => {
+    kv.set(AVAILABLE_UPDATE_KEY, {
+      version: "0.3.0",
+      downloadUrl: "https://pond.example.com/downloads/pond-chrome.zip",
+      updaterCommand: "curl -fsSL https://pond.example.com/api/extension/update.sh | sh",
+      checkedAt: 123,
+    });
+
+    const newer = await getPopupInit({});
+    expect(newer.extensionVersion).toBe("0.2.0");
+    expect(newer.updateAvailable).toMatchObject({ version: "0.3.0" });
+
+    kv.set(AVAILABLE_UPDATE_KEY, {
+      version: "0.2.0",
+      downloadUrl: "https://pond.example.com/downloads/pond-chrome.zip",
+      updaterCommand: "curl -fsSL https://pond.example.com/api/extension/update.sh | sh",
+      checkedAt: 124,
+    });
+    const current = await getPopupInit({});
+    expect(current.updateAvailable).toBeNull();
+  });
+
   it("ignores a stale importRunning flag left behind by a crashed worker", async () => {
     kv.set(IMPORT_RUNNING_KEY, Date.now() - 10 * 60 * 1000);
     kv.set(IMPORT_PROGRESS_KEY, { found: 7, limit: 100, updatedAt: Date.now() - 10 * 60 * 1000 });
@@ -414,7 +463,15 @@ describe("getPopupInit", () => {
       url: "https://portfolio.example/dark-typography",
       title: "Dark Typography Portfolio",
     });
-    scriptResult = "selected text";
+    scriptResult = {
+      selection: "selected text",
+      description: "",
+      keywords: [],
+      headings: "",
+      pageType: "",
+      bodyText: "",
+      favicon: "",
+    };
 
     const init = await getPopupInit({ tabId: 6 });
 
@@ -448,5 +505,55 @@ describe("getPopupInit", () => {
     ]);
     expect(init.suggestedTags.filter((tag) => tag === "portfolio")).toHaveLength(1);
     expect(init.suggestedTags).toContain("typography");
+  });
+
+  it("suggests multi-signal tags from extracted page context and pond vocabulary", async () => {
+    tabs.set(10, {
+      id: 10,
+      url: "https://winkfold.dev/",
+      title: "Winkfold — React SVG animation library",
+    });
+    scriptResult = {
+      selection: "",
+      description:
+        "A lightweight TypeScript component library for animated SVG graphics in React.",
+      keywords: ["react", "svg", "typescript", "animation"],
+      headings: "React components for SVG animation",
+      pageType: "softwareApplication",
+      bodyText:
+        "Build motion graphics and interactive vector illustrations for React applications.",
+      favicon: "https://winkfold.dev/icon.png",
+    };
+
+    const init = await getPopupInit({ tabId: 10 });
+
+    expect(init.existingPin).toBeNull();
+    expect(init.suggestedTags).toEqual(
+      expect.arrayContaining(["react", "svg", "typescript", "animation"]),
+    );
+    expect(init.suggestedTags.length).toBeLessThanOrEqual(6);
+
+    await seedPin({
+      url: "https://studio.example/other",
+      title: "Studio ceramic notes",
+      tags: ["ceramics"],
+    });
+    tabs.set(11, {
+      id: 11,
+      url: "https://studio.example/work/lamp",
+      title: "Field notes",
+    });
+    scriptResult = {
+      selection: "",
+      description: "",
+      keywords: [],
+      headings: "",
+      pageType: "",
+      bodyText: "",
+      favicon: "",
+    };
+
+    const sparse = await getPopupInit({ tabId: 11 });
+    expect(sparse.suggestedTags).toContain("ceramics");
   });
 });

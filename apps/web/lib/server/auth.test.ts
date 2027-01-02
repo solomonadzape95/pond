@@ -22,6 +22,8 @@ beforeAll(async () => {
   delete process.env.GOOGLE_CLIENT_SECRET;
   delete process.env.GITHUB_CLIENT_ID;
   delete process.env.GITHUB_CLIENT_SECRET;
+  delete process.env.RESEND_API_KEY;
+  delete process.env.EMAIL_FROM;
 
   authModule = await import("./auth");
   dbModule = await import("./db");
@@ -48,8 +50,8 @@ describe("auth config", () => {
 
     expect(options.baseURL).toBe("http://localhost:3000");
     expect(options.emailAndPassword?.enabled).toBe(true);
-    expect(options.emailAndPassword?.requireEmailVerification).toBe(true);
-    expect(options.emailVerification?.sendOnSignUp).toBe(true);
+    expect(options.emailAndPassword?.requireEmailVerification).toBe(false);
+    expect(options.emailVerification?.sendOnSignUp).toBe(false);
     expect(options.emailVerification?.sendVerificationEmail).toBeTypeOf("function");
     expect(options.emailAndPassword?.sendResetPassword).toBeTypeOf("function");
     expect(options.account?.accountLinking?.disableImplicitLinking).toBe(true);
@@ -78,7 +80,7 @@ describe("auth config", () => {
     );
   });
 
-  it("signs up against the vendored schema and queues a verification email", async () => {
+  it("signs up against the vendored schema without requiring verification when email delivery is off", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const email = `signup-${Date.now()}@example.com`;
 
@@ -91,13 +93,34 @@ describe("auth config", () => {
     });
 
     expect(result.user.email).toBe(email);
-    expect(info).toHaveBeenCalledWith(expect.stringContaining(`Verify your pond email -> ${email}`));
+    expect(result.token).toBeTruthy();
+    expect(info).not.toHaveBeenCalled();
 
     const db = dbModule.getDb();
     expect(db.prepare("SELECT email FROM user WHERE email = ?").pluck().get(email)).toBe(email);
     expect(
       db.prepare("SELECT providerId FROM account WHERE userId = ?").pluck().get(result.user.id),
     ).toBe("credential");
+  });
+});
+
+describe("auth config with email delivery configured", () => {
+  it("requires verification and sends on sign-up when Resend is configured", async () => {
+    process.env.RESEND_API_KEY = "re_test_key";
+    process.env.EMAIL_FROM = "pond@example.com";
+    vi.resetModules();
+    try {
+      const configured = await import("./auth");
+      const options = configured.auth.options;
+
+      expect(configured.isEmailDeliveryConfigured()).toBe(true);
+      expect(options.emailAndPassword?.requireEmailVerification).toBe(true);
+      expect(options.emailVerification?.sendOnSignUp).toBe(true);
+    } finally {
+      delete process.env.RESEND_API_KEY;
+      delete process.env.EMAIL_FROM;
+      vi.resetModules();
+    }
   });
 });
 

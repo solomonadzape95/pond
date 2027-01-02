@@ -11,7 +11,9 @@ export type IconName =
   | "sync"
   | "trash"
   | "external"
-  | "undo";
+  | "undo"
+  | "edit"
+  | "chevron";
 
 type Props = {
   name: IconName;
@@ -86,6 +88,13 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M4 9h10a6 6 0 0 1 6 6v2" />
     </>
   ),
+  edit: (
+    <>
+      <path d="M4 20h4L18.3 9.7a2 2 0 0 0-2.8-2.8L5.2 17.2 4 20Z" />
+      <path d="m13.8 8.6 2.8 2.8" />
+    </>
+  ),
+  chevron: <path d="m6 9 6 6 6-6" />,
 };
 
 /** Decorative inline SVG icon: the surrounding control carries the label. */

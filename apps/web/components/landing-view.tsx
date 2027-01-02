@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandMark } from "./brand-mark";
@@ -9,8 +9,21 @@ import { HeroField } from "./hero-field";
 import { LandingExplainer } from "./landing-explainer";
 import { DEFAULT_APP_NAME } from "@/lib/app-name";
 import { useDocumentTitle } from "@/lib/client/app-name";
+import { authClient } from "@/lib/client/auth-client";
 
 type AuthProvider = "google" | "github";
+
+export type AvailableAuthProviders = {
+  google: boolean;
+  github: boolean;
+  emailDelivery: boolean;
+};
+
+const DEFAULT_AVAILABLE_PROVIDERS: AvailableAuthProviders = {
+  google: true,
+  github: true,
+  emailDelivery: true,
+};
 
 // The account shell is the target login screen. The handlers stay unwired
 // until the backend auth work lands; the UI is kept for that flow.
@@ -19,22 +32,41 @@ const ACCOUNTS_ENABLED = true;
 type Props = {
   mode?: "live" | "preview";
   onCreate?: () => Promise<void>;
-  onJoin?: (code: string) => Promise<void>;
+  onJoin?: (code: string) => void | Promise<void>;
   onProviderAuth?: (provider: AuthProvider) => void | Promise<void>;
   onEmailAuth?: (email: string, password: string) => void | Promise<void>;
   onEmailSignUp?: (email: string, password: string) => void | Promise<void>;
   onForgotPassword?: (email: string) => void | Promise<void>;
+  availableProviders?: AvailableAuthProviders;
   showLocalNote?: boolean;
   initialAuthOpen?: boolean;
 };
 
-type Busy = "create" | "sync" | "email" | "forgot" | AuthProvider | null;
+type Busy = "create" | "sync" | "email" | "forgot" | "resend" | AuthProvider | null;
 
 type EmailMode = "signin" | "signup";
 
 type Message = {
   kind: "notice" | "error";
   text: string;
+};
+
+const errorMessage = (cause: unknown, fallback: string): string =>
+  cause instanceof Error && cause.message.trim() ? cause.message.trim() : fallback;
+
+const isUnverifiedEmailError = (message: string): boolean =>
+  /verif|unverified|confirm your email/i.test(message);
+
+const authResultError = (result: unknown, fallback: string): string | null => {
+  if (!result || typeof result !== "object" || !("error" in result)) return null;
+  const error = (result as { error?: unknown }).error;
+  if (!error) return null;
+  if (typeof error === "string" && error.trim()) return error.trim();
+  if (typeof error === "object" && "message" in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message.trim();
+  }
+  return fallback;
 };
 
 const GoogleIcon = () => (
@@ -71,6 +103,7 @@ export const LandingView = ({
   onEmailAuth,
   onEmailSignUp,
   onForgotPassword,
+  availableProviders = DEFAULT_AVAILABLE_PROVIDERS,
   initialAuthOpen = false,
 }: Props) => {
   const preview = mode === "preview";
@@ -79,10 +112,13 @@ export const LandingView = ({
   const [syncOpen, setSyncOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [emailMode, setEmailMode] = useState<EmailMode>("signin");
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
   const [message, setMessage] = useState<Message | null>(null);
+  const oauthCount = Number(availableProviders.google) + Number(availableProviders.github);
   const emailRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLTextAreaElement>(null);
   const ctaRef = useRef<HTMLButtonElement>(null);
@@ -96,7 +132,9 @@ export const LandingView = ({
     setSyncOpen(false);
     setCode("");
     setPassword("");
+    setShowPassword(false);
     setEmailMode("signin");
+    setPendingVerificationEmail(null);
     setMessage(null);
     returnFocus.current = true;
   }, []);
@@ -157,10 +195,13 @@ export const LandingView = ({
     setBusy(provider);
     try {
       await onProviderAuth(provider);
-    } catch {
+    } catch (cause) {
       setMessage({
         kind: "error",
-        text: provider === "google" ? "Could not sign in with Google." : "Could not sign in with GitHub.",
+        text: errorMessage(
+          cause,
+          provider === "google" ? "Could not sign in with Google." : "Could not sign in with GitHub.",
+        ),
       });
     } finally {
       setBusy(null);
@@ -169,6 +210,7 @@ export const LandingView = ({
 
   const changeEmailMode = (next: EmailMode) => {
     setEmailMode(next);
+    setPendingVerificationEmail(null);
     setMessage(null);
   };
 
@@ -198,13 +240,43 @@ export const LandingView = ({
       return;
     }
 
+    setPendingVerificationEmail(null);
     setBusy("email");
     try {
       await handler(trimmed, password);
-    } catch {
+    } catch (cause) {
+      const text = errorMessage(
+        cause,
+        signUp ? "Could not create the account." : "Could not sign in.",
+      );
+      if (!signUp && availableProviders.emailDelivery && isUnverifiedEmailError(text)) {
+        setPendingVerificationEmail(trimmed);
+      }
+      setMessage({ kind: "error", text });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const resendVerification = async () => {
+    if (!pendingVerificationEmail || busy !== null) return;
+    setBusy("resend");
+    setMessage(null);
+    try {
+      const result = await authClient.sendVerificationEmail({
+        email: pendingVerificationEmail,
+        callbackURL: "/",
+      });
+      const error = authResultError(result, "Could not send the verification email.");
+      if (error) throw new Error(error);
+      setMessage({
+        kind: "notice",
+        text: "Verification email sent. Check your inbox, then sign in.",
+      });
+    } catch (cause) {
       setMessage({
         kind: "error",
-        text: signUp ? "Could not create the account." : "Could not sign in.",
+        text: errorMessage(cause, "Could not send the verification email."),
       });
     } finally {
       setBusy(null);
@@ -435,31 +507,51 @@ export const LandingView = ({
                 </form>
               ) : ACCOUNTS_ENABLED ? (
                 <>
-                  <div className="landing-auth__providers">
-                    <button
-                      type="button"
-                      className="wall-button landing-auth__provider"
-                      onClick={() => void providerAuth("google")}
-                      disabled={busy !== null}
-                    >
-                      {busy === "google" ? <Loader2 size={13} className="spin" /> : <GoogleIcon />}
-                      {busy === "google" ? "opening…" : "google"}
-                    </button>
+                  {oauthCount > 0 ? (
+                    <>
+                      <div
+                        className={`landing-auth__providers ${
+                          oauthCount === 1 ? "landing-auth__providers--single" : ""
+                        }`}
+                      >
+                        {availableProviders.google ? (
+                          <button
+                            type="button"
+                            className="wall-button landing-auth__provider"
+                            onClick={() => void providerAuth("google")}
+                            disabled={busy !== null}
+                          >
+                            {busy === "google" ? (
+                              <Loader2 size={13} className="spin" />
+                            ) : (
+                              <GoogleIcon />
+                            )}
+                            {busy === "google" ? "opening…" : "google"}
+                          </button>
+                        ) : null}
 
-                    <button
-                      type="button"
-                      className="wall-button landing-auth__provider"
-                      onClick={() => void providerAuth("github")}
-                      disabled={busy !== null}
-                    >
-                      {busy === "github" ? <Loader2 size={13} className="spin" /> : <GitHubIcon />}
-                      {busy === "github" ? "opening…" : "github"}
-                    </button>
-                  </div>
+                        {availableProviders.github ? (
+                          <button
+                            type="button"
+                            className="wall-button landing-auth__provider"
+                            onClick={() => void providerAuth("github")}
+                            disabled={busy !== null}
+                          >
+                            {busy === "github" ? (
+                              <Loader2 size={13} className="spin" />
+                            ) : (
+                              <GitHubIcon />
+                            )}
+                            {busy === "github" ? "opening…" : "github"}
+                          </button>
+                        ) : null}
+                      </div>
 
-                  <div className="landing-auth__or" role="separator" aria-label="or">
-                    <span>or</span>
-                  </div>
+                      <div className="landing-auth__or" role="separator" aria-label="or">
+                        <span>or</span>
+                      </div>
+                    </>
+                  ) : null}
 
                   <form
                     className="landing-auth__form"
@@ -491,7 +583,7 @@ export const LandingView = ({
                         <label className="landing-auth__label" htmlFor="landing-auth-password">
                           password
                         </label>
-                        {emailMode === "signin" ? (
+                        {emailMode === "signin" && availableProviders.emailDelivery ? (
                           <button
                             type="button"
                             className="landing-auth__forgot"
@@ -502,16 +594,33 @@ export const LandingView = ({
                           </button>
                         ) : null}
                       </div>
-                      <input
-                        id="landing-auth-password"
-                        className="landing-auth__input"
-                        name="password"
-                        type="password"
-                        autoComplete={emailMode === "signup" ? "new-password" : "current-password"}
-                        placeholder={emailMode === "signup" ? "min 8 characters" : "••••••••"}
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                      />
+                      <div className="landing-auth__password">
+                        <input
+                          id="landing-auth-password"
+                          className="landing-auth__input"
+                          name="password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete={emailMode === "signup" ? "new-password" : "current-password"}
+                          placeholder={emailMode === "signup" ? "min 8 characters" : "••••••••"}
+                          value={password}
+                          onChange={(event) => setPassword(event.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="landing-auth__password-toggle"
+                          onClick={() => setShowPassword((current) => !current)}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          aria-pressed={showPassword}
+                          disabled={busy !== null}
+                        >
+                          {showPassword ? (
+                            <EyeOff size={14} strokeWidth={1.6} aria-hidden="true" />
+                          ) : (
+                            <Eye size={14} strokeWidth={1.6} aria-hidden="true" />
+                          )}
+                          {showPassword ? "hide" : "show"}
+                        </button>
+                      </div>
                     </div>
 
                     <button
@@ -539,6 +648,22 @@ export const LandingView = ({
                 >
                   {message.text}
                 </p>
+              ) : null}
+
+              {!syncOpen &&
+              pendingVerificationEmail &&
+              availableProviders.emailDelivery ? (
+                <div className="landing-auth__resend">
+                  <span>Didn&apos;t get the email?</span>
+                  <button
+                    type="button"
+                    className="landing-auth__forgot"
+                    onClick={() => void resendVerification()}
+                    disabled={busy !== null}
+                  >
+                    {busy === "resend" ? "sending…" : "resend verification email"}
+                  </button>
+                </div>
               ) : null}
 
               {!syncOpen ? (

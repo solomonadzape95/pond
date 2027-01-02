@@ -46,30 +46,150 @@ export const scrapeBookmarks = async (limit: number): Promise<ScrapedPost[]> => 
     return (html.innerText ?? element.textContent ?? "").trim();
   };
 
+  const statusPattern =
+    /^(?:https:\/\/(?:(?:www|mobile)\.)?(?:x|twitter)\.com)?\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})\/?(?:\?.*)?$/;
+
+  const findStatusLink = (
+    article: Element,
+  ): { link: Element; handle: string; id: string } | null => {
+    const legacyLink = article.querySelector("time")?.closest('a[href*="/status/"]') ?? null;
+    const statusAnchors: Element[] =
+      typeof article.querySelectorAll === "function"
+        ? Array.from(article.querySelectorAll('a[href*="/status/"]'))
+        : [];
+
+    let link: Element | null = null;
+    let match: RegExpMatchArray | null = null;
+    if (legacyLink) {
+      const href = legacyLink.getAttribute("href") ?? "";
+      match = href.match(statusPattern);
+      if (match) link = legacyLink;
+    }
+    if (!match) {
+      for (const anchor of statusAnchors) {
+        const href = anchor.getAttribute("href") ?? "";
+        const exact = href.match(statusPattern);
+        if (exact) {
+          link = anchor;
+          match = exact;
+          break;
+        }
+      }
+    }
+    if (!match) {
+      const candidates = legacyLink ? [legacyLink, ...statusAnchors] : statusAnchors;
+      for (const anchor of candidates) {
+        const href = anchor.getAttribute("href") ?? "";
+        if (!href) continue;
+        const stripped = href.replace(
+          /\/(?:photo|video|analytics|retweets|likes|bookmarks|hidden|conversation)(?:\/\d+)?\/?(?:\?.*)?$/i,
+          "",
+        );
+        const shallow = stripped.match(statusPattern);
+        if (shallow) {
+          link = anchor;
+          match = shallow;
+          break;
+        }
+      }
+    }
+    if (!match || !link || !match[1] || !match[2]) return null;
+    return { link, handle: match[1], id: match[2] };
+  };
+
+  const extractFallbackText = (article: Element, link: Element, name: string, handle: string) => {
+    const raw = readText(article);
+    const lines = raw
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    const linkText = readText(link).toLowerCase();
+    const lowerName = name.trim().toLowerCase();
+    const lowerHandle = `@${handle}`.toLowerCase();
+    const dateOrRelativeTime =
+      /^(?:·\s*)?(?:[A-Za-z]{3,9}\.? \d{1,2}(?:, \d{4})?|\d{1,2} [A-Za-z]{3,9}(?: \d{4})?|\d+\s*[smhdwy]|just now|now)(?:\s*·)?$/i;
+    const isHeader = (line: string) => {
+      const lower = line.toLowerCase();
+      return (
+        (lowerName !== "" && lower === lowerName) ||
+        lower === lowerHandle ||
+        (linkText !== "" && lower === linkText) ||
+        lower === "·" ||
+        lower === "reposted" ||
+        lower === "pinned" ||
+        dateOrRelativeTime.test(line)
+      );
+    };
+    const isFooter = (line: string) =>
+      /^\d+(?:\.\d+)?[KMB]?$/i.test(line) ||
+      /^\d{1,2}:\d{2}(?::\d{2})?$/.test(line) ||
+      /^(?:show more|translate post|repost|like|reply|bookmark|share|views?)$/i.test(line);
+
+    let start = 0;
+    while (start < lines.length && isHeader(lines[start]!)) start += 1;
+    let end = lines.length;
+    while (end > start && isFooter(lines[end - 1]!)) end -= 1;
+    const content = lines.slice(start, end);
+    if (content.length > 0) {
+      const lastIndex = content.length - 1;
+      content[lastIndex] = content[lastIndex]!.replace(/\s+Show more$/i, "").trim();
+    }
+    return content.filter((line) => line.length > 0).join(" ");
+  };
+
   const collect = (): boolean => {
     const before = seen.size;
-    for (const article of document.querySelectorAll('article[data-testid="tweet"]')) {
-      // The post's own permalink wraps its timestamp; quoted posts come later
-      // in DOM order, so the first match is the bookmarked post.
-      const link = article.querySelector("time")?.closest('a[href*="/status/"]');
-      const match = link
-        ?.getAttribute("href")
-        ?.match(/^(?:https:\/\/(?:(?:www|mobile)\.)?(?:x|twitter)\.com)?\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})/);
-      if (!match) continue;
-      const [, handle, id] = match;
-      if (!handle || !id || seen.has(id)) continue;
+    for (const article of document.querySelectorAll('article[data-testid="tweet"], article')) {
+      if (article.parentElement?.closest?.("article")) continue;
+      const status = findStatusLink(article);
+      if (!status) continue;
+      const { link, handle, id } = status;
+      if (seen.has(id)) continue;
 
-      const nameRoot = article.querySelector('[data-testid="User-Name"]');
-      const name = readText(nameRoot?.querySelector("span"));
-      const text =
-        readText(article.querySelector('[data-testid="tweetText"]')) ||
-        readText(article.querySelector('[data-testid="twitterArticleTitle"]'));
-      const image =
+      const legacyName =
+        readText(article.querySelector('[data-testid="User-Name"] span')) ||
+        readText(article.querySelector('[data-testid="User-Name"]')?.querySelector?.("span"));
+      let name = legacyName;
+      if (!name && typeof article.querySelectorAll === "function") {
+        const profileHref = new RegExp(`^/${handle}/?$`, "i");
+        for (const anchor of Array.from(article.querySelectorAll("a[href]"))) {
+          const href = anchor.getAttribute("href") ?? "";
+          if (!profileHref.test(href)) continue;
+          const candidate = readText(anchor);
+          if (!candidate || candidate.startsWith("@")) continue;
+          name = candidate;
+          break;
+        }
+      }
+
+      const legacyTextNode =
+        article.querySelector('[data-testid="tweetText"]') ??
+        article.querySelector('[data-testid="twitterArticleTitle"]');
+      const text = legacyTextNode
+        ? readText(legacyTextNode)
+        : extractFallbackText(article, link, name, handle);
+
+      let image =
         article.querySelector('[data-testid="tweetPhoto"] img')?.getAttribute("src") ??
         article.querySelector('[data-testid="card.layoutLarge.media"] img')?.getAttribute("src") ??
         article.querySelector('[data-testid="card.layoutSmall.media"] img')?.getAttribute("src") ??
+        article.querySelector("video[poster]")?.getAttribute("poster") ??
         article.querySelector("video")?.getAttribute("poster") ??
         "";
+      if (!image && typeof article.querySelectorAll === "function") {
+        for (const img of Array.from(article.querySelectorAll("img[src]"))) {
+          const src = img.getAttribute("src") ?? "";
+          if (
+            src.startsWith("https://pbs.twimg.com/") &&
+            !src.includes("/profile_images/") &&
+            !src.includes("/profile_banners/") &&
+            !src.includes("/emoji/")
+          ) {
+            image = src;
+            break;
+          }
+        }
+      }
 
       seen.set(id, { handle, id, name, text, image });
       if (seen.size >= limit) {
@@ -96,8 +216,7 @@ export const scrapeBookmarks = async (limit: number): Promise<ScrapedPost[]> => 
             if (node.nodeType !== 1) return false;
             const element = node as Element;
             return (
-              element.matches('article[data-testid="tweet"]') ||
-              element.querySelector('article[data-testid="tweet"]') !== null
+              element.matches("article") || element.querySelector("article") !== null
             );
           }),
         );
@@ -171,7 +290,9 @@ export type XImportResult = ImportResult & { found: number };
 export const importXBookmarks = async (tabId: number, limit: number): Promise<XImportResult> => {
   const tab = await browser.tabs.get(tabId);
   if (!isXBookmarksUrl(tab.url)) {
-    throw new Error("Open your X bookmarks page (x.com/i/bookmarks) in this tab first.");
+    throw new Error(
+      "Open your X bookmarks page (x.com/i/history or x.com/i/bookmarks) in this tab first.",
+    );
   }
   const capped = Math.min(Math.max(Math.floor(limit) || X_IMPORT_DEFAULT, 1), X_IMPORT_MAX);
 

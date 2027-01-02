@@ -3,11 +3,49 @@
 // before `next build` (always) and `next dev` (when `--if-missing` and zips
 // are absent) so production deployments never ship a localhost:3000 extension.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DEFAULT_LOCAL_URL = "http://localhost:3000";
+const EXTENSION_ID = "ebhabidddfginapikhckdocmpgldjaog";
+const FIREFOX_ADDON_ID = "pinboard@thesolenoid.space";
+
+/**
+ * Builds Mozilla's self-hosted `update_url` manifest for Firefox.
+ *
+ * @param {object} input
+ * @param {string} input.version
+ * @param {string} input.updateLink
+ * @param {string} input.sha256Hex
+ * @param {string} [input.addonId]
+ * @param {string} [input.minVersion]
+ */
+export const buildFirefoxUpdatesManifest = ({
+  version,
+  updateLink,
+  sha256Hex,
+  addonId = FIREFOX_ADDON_ID,
+  minVersion = "109.0",
+}) => ({
+  addons: {
+    [addonId]: {
+      updates: [
+        {
+          version,
+          update_link: updateLink,
+          update_hash: `sha256:${sha256Hex}`,
+          applications: {
+            gecko: {
+              strict_min_version: minVersion,
+            },
+          },
+        },
+      ],
+    },
+  },
+});
 
 const parseOrigin = (raw) => {
   if (typeof raw !== "string") return null;
@@ -67,20 +105,33 @@ const copyAtomic = (from, to) => {
   fs.renameSync(temp, to);
 };
 
+const writeJsonAtomic = (to, value) => {
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  const temp = `${to}.tmp`;
+  fs.writeFileSync(temp, `${JSON.stringify(value, null, 2)}\n`);
+  fs.renameSync(temp, to);
+};
+
+const nonEmptyFile = (file) => fs.existsSync(file) && fs.statSync(file).size > 0;
+
 const run = () => {
   const webRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   const repoRoot = path.resolve(webRoot, "../..");
   const downloadsDir = path.join(webRoot, "public", "downloads");
   const chromeOut = path.join(downloadsDir, "pond-chrome.zip");
   const firefoxOut = path.join(downloadsDir, "pond-firefox.zip");
+  const firefoxXpiOut = path.join(downloadsDir, "pond-firefox.xpi");
+  const updatesOut = path.join(downloadsDir, "updates.json");
+  const versionOut = path.join(downloadsDir, "version.json");
   const ifMissing = process.argv.includes("--if-missing");
 
   if (
     ifMissing &&
-    fs.existsSync(chromeOut) &&
-    fs.statSync(chromeOut).size > 0 &&
-    fs.existsSync(firefoxOut) &&
-    fs.statSync(firefoxOut).size > 0
+    nonEmptyFile(chromeOut) &&
+    nonEmptyFile(firefoxOut) &&
+    nonEmptyFile(firefoxXpiOut) &&
+    nonEmptyFile(updatesOut) &&
+    nonEmptyFile(versionOut)
   ) {
     return;
   }
@@ -100,6 +151,8 @@ const run = () => {
   const extVersion = JSON.parse(fs.readFileSync(extPkgPath, "utf8")).version;
   const pnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
   const env = { ...process.env, WXT_PUBLIC_WEB_URL: webUrl };
+  // Self-hosted zips are loaded unpacked, so they always keep the pinned key.
+  delete env.WXT_STORE_BUILD;
 
   console.log(`[extension] building Chrome & Firefox zips for ${webUrl} (from ${source})`);
   execFileSync(pnpm, ["--filter", "@pinboard/extension", "zip"], {
@@ -120,9 +173,31 @@ const run = () => {
   copyAtomic(chromeBuilt, chromeOut);
   copyAtomic(firefoxBuilt, firefoxOut);
 
+  const signedXpi = path.join(repoRoot, "apps", "extension", "signed", "pond-firefox.xpi");
+  const firefoxXpiSource = nonEmptyFile(signedXpi) ? signedXpi : firefoxBuilt;
+  copyAtomic(firefoxXpiSource, firefoxXpiOut);
+
+  const sha256Hex = createHash("sha256").update(fs.readFileSync(firefoxXpiOut)).digest("hex");
+  const signedXpiUrl = process.env.FIREFOX_SIGNED_XPI_URL?.trim();
+  const updateLink = signedXpiUrl || `${webUrl}/downloads/pond-firefox.xpi`;
+  const updates = buildFirefoxUpdatesManifest({
+    version: extVersion,
+    updateLink,
+    sha256Hex,
+  });
+  writeJsonAtomic(updatesOut, updates);
+  writeJsonAtomic(versionOut, {
+    version: extVersion,
+    webUrl,
+    extensionId: EXTENSION_ID,
+    chromeUrl: "/downloads/pond-chrome.zip",
+    firefoxUrl: "/downloads/pond-firefox.xpi",
+    builtAt: Date.now(),
+  });
+
   const kb = (file) => `${(fs.statSync(file).size / 1024).toFixed(1)} kB`;
   console.log(
-    `[extension] bundled pond-chrome.zip (${kb(chromeOut)}) & pond-firefox.zip (${kb(firefoxOut)}) for ${webUrl}`,
+    `[extension] bundled pond-chrome.zip (${kb(chromeOut)}), pond-firefox.zip (${kb(firefoxOut)}), pond-firefox.xpi (${kb(firefoxXpiOut)}), updates.json & version.json for ${webUrl}`,
   );
 };
 

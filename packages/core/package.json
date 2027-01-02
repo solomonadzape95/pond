@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./types": "./src/types.ts",
     "./canonical": "./src/canonical.ts",
-    "./sync-code": "./src/sync-code.ts"
+    "./sync-code": "./src/sync-code.ts",
+    "./pair-code": "./src/pair-code.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

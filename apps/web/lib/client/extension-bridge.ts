@@ -3,8 +3,98 @@ import {
   enrichPin,
   isHttpUrl,
   makePin,
+  type LocalPin,
   type PondPinStore,
 } from "@pinboard/core";
+
+export type PairExtensionResult = {
+  ok: boolean;
+  label?: string;
+  error?: string;
+};
+
+const newRequestId = (): string => {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `pair-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+};
+
+/**
+ * Pairs the extension installed in this browser with the unlocked pond.
+ * The page hands the extension a one-time connect code and the in-memory DEK
+ * directly over the same-origin bridge, so the user never copies anything.
+ */
+export const pairInstalledExtension = (
+  payload: { code: string; dek: string; webUrl: string },
+  timeoutMs = 10_000,
+): Promise<PairExtensionResult> =>
+  new Promise((resolve) => {
+    const requestId = newRequestId();
+    let settled = false;
+
+    const finish = (result: PairExtensionResult) => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener("message", onMessage);
+      clearTimeout(timer);
+      resolve(result);
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin) return;
+      const data = event.data as
+        | {
+            source?: unknown;
+            type?: unknown;
+            requestId?: unknown;
+            ok?: unknown;
+            label?: unknown;
+            error?: unknown;
+          }
+        | null;
+      if (
+        !data ||
+        data.source !== EXTENSION ||
+        data.type !== "pair-result" ||
+        data.requestId !== requestId
+      ) {
+        return;
+      }
+      const label =
+        typeof data.label === "string" && data.label.trim() ? data.label.trim() : undefined;
+      if (data.ok === true) {
+        finish({ ok: true, ...(label ? { label } : {}) });
+        return;
+      }
+      const error =
+        typeof data.error === "string" && data.error.trim()
+          ? data.error.trim()
+          : "The extension could not pair. Try again.";
+      finish({ ok: false, error });
+    };
+
+    const timer = setTimeout(
+      () =>
+        finish({
+          ok: false,
+          error: "The extension did not respond. Reload the extension and try again.",
+        }),
+      timeoutMs,
+    );
+    window.addEventListener("message", onMessage);
+    window.postMessage(
+      {
+        source: PAGE,
+        type: "pair-extension",
+        requestId,
+        code: payload.code,
+        dek: payload.dek,
+        webUrl: payload.webUrl,
+      },
+      window.location.origin,
+    );
+  });
 
 /**
  * Receives device-only drops from the pond extension in this browser, through
@@ -106,6 +196,21 @@ export const importDrops = async (
   raw: unknown,
 ): Promise<number> => importCandidates(store, idScope, parseDrops(raw));
 
+const bridgeDropOf = (pin: LocalPin) => ({
+  id: pin.id,
+  url: pin.url,
+  title: pin.title,
+  description: pin.description,
+  image: pin.image,
+  favicon: pin.favicon,
+  note: pin.note,
+  selection: pin.selection,
+  ...(pin.unread ? { unread: true } : {}),
+  tags: pin.tags,
+  createdAt: pin.createdAt,
+  updatedAt: pin.updatedAt,
+});
+
 /**
  * Connects to the extension if it is installed. Returns a cleanup function.
  * `onImported` reports how many new drops arrived.
@@ -118,6 +223,9 @@ export const connectExtensionBridge = (
   let busy = false;
   let again = false;
   let since = 0;
+  let connected = true;
+  let pushedOnReady = false;
+  let importedOnce = false;
 
   const request = () =>
     window.postMessage(
@@ -125,12 +233,38 @@ export const connectExtensionBridge = (
       window.location.origin,
     );
 
+  // Web -> extension recovery: if the extension lost its local store (for
+  // example after a reload), the open pond tab restores the web side's drops.
+  const pushDrops = async () => {
+    let pins: LocalPin[];
+    try {
+      pins = await store.all();
+    } catch {
+      return;
+    }
+    if (!connected) return;
+    const drops = pins
+      .filter((pin) => !pin.deleted)
+      .slice(0, MAX_DROPS)
+      .map(bridgeDropOf);
+    if (!drops.length) return;
+    window.postMessage({ source: PAGE, type: "push-drops", drops }, window.location.origin);
+  };
+
   const onMessage = (event: MessageEvent) => {
     if (event.source !== window || event.origin !== window.location.origin) return;
     const data = event.data as { source?: string; type?: string; drops?: unknown } | null;
     if (data?.source !== EXTENSION) return;
 
-    if (data.type === "ready" || data.type === "changed") {
+    if (data.type === "ready") {
+      request();
+      if (!pushedOnReady) {
+        pushedOnReady = true;
+        void pushDrops();
+      }
+      return;
+    }
+    if (data.type === "changed") {
       request();
       return;
     }
@@ -148,6 +282,10 @@ export const connectExtensionBridge = (
     void importCandidates(store, idScope, candidates)
       .then((count) => {
         if (latest > since) since = latest;
+        if (!importedOnce) {
+          importedOnce = true;
+          void pushDrops();
+        }
         if (count) onImported(count);
       })
       .catch(() => undefined)
@@ -162,5 +300,8 @@ export const connectExtensionBridge = (
 
   window.addEventListener("message", onMessage);
   window.postMessage({ source: PAGE, type: "hello" }, window.location.origin);
-  return () => window.removeEventListener("message", onMessage);
+  return () => {
+    connected = false;
+    window.removeEventListener("message", onMessage);
+  };
 };

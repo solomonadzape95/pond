@@ -2,6 +2,7 @@ export * from "./types";
 export * from "./ponds";
 export * from "./canonical";
 export * from "./sync-code";
+export * from "./pair-code";
 export * from "./crypto";
 export * from "./keywrap";
 export * from "./tags";

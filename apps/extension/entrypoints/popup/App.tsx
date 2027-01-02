@@ -5,8 +5,10 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+import { parsePairCode } from "@pinboard/core/pair-code";
 import { parseSyncCode } from "@pinboard/core/sync-code";
 import {
+  AVAILABLE_UPDATE_KEY,
   LAST_IMPORT_KEY,
   SYNC_STATE_KEY,
   send,
@@ -17,6 +19,7 @@ import {
   type PinSummary,
   type PopupInitData,
   type SyncStateSnapshot,
+  type UpdateNotice,
   type XImportResponse,
 } from "@/src/messages";
 import { Icon } from "@/src/icon";
@@ -39,6 +42,7 @@ import {
 
 const IMPORT_RESULT_TTL = 10 * 60 * 1000;
 const MAX_TAGS = 20;
+const X_IMPORT_PRESETS = [25, 100, 250, 500, 1000] as const;
 
 type TabInfo = { id?: number; title: string; url: string; favIconUrl?: string };
 type SearchResponse = { pins: PinSummary[]; total: number };
@@ -94,6 +98,7 @@ const toSummary = (pin: PinSummary): PinSummary => ({
   title: pin.title,
   description: pin.description,
   ...(pin.image ? { image: pin.image } : {}),
+  ...(pin.favicon ? { favicon: pin.favicon } : {}),
   ...(pin.note ? { note: pin.note } : {}),
   ...(pin.selection ? { selection: pin.selection } : {}),
   ...(pin.unread !== undefined ? { unread: pin.unread } : {}),
@@ -107,6 +112,64 @@ const sameTags = (a: string[], b: string[]): boolean =>
 
 const isSafeFavicon = (raw: string | undefined): raw is string =>
   Boolean(raw && /^(https?:\/\/|data:image\/)/.test(raw));
+
+const httpIconUrl = (raw: string | undefined): string | null => {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? raw : null;
+  } catch {
+    return null;
+  }
+};
+
+type DropLogoProps = {
+  pin: Pick<PinSummary, "favicon" | "domain" | "url">;
+  size: 24 | 32;
+  webOrigin: string;
+};
+
+function DropLogo({ pin, size, webOrigin }: DropLogoProps) {
+  const domain = (pin.domain || hostOf(pin.url) || "").trim();
+  const sources: string[] = [];
+  const favicon = httpIconUrl(pin.favicon);
+  if (favicon) sources.push(favicon);
+  const origin = originOf(webOrigin);
+  if (origin && domain.includes(".")) {
+    sources.push(`${origin}/api/favicon?domain=${encodeURIComponent(domain)}`);
+  }
+  const [failed, setFailed] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const source = sources.find((candidate) => !failed.includes(candidate));
+  const baseClass = size === 24 ? "related-logo" : "result-logo";
+  const initial = (
+    domain.replace(/^www\./i, "").match(/[a-z0-9]/i)?.[0] ?? "?"
+  ).toUpperCase();
+  const isLoaded = Boolean(source && loaded === source);
+  return (
+    <span
+      className={`${baseClass}${isLoaded ? " result-logo--loaded" : " result-logo-fallback"}`}
+      aria-hidden="true"
+    >
+      {!isLoaded ? <span className="result-logo-initial">{initial}</span> : null}
+      {source ? (
+        <img
+          src={source}
+          alt=""
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className={isLoaded ? "result-logo-img result-logo-img--ready" : "result-logo-img"}
+          onLoad={() => setLoaded(source)}
+          onError={() =>
+            setFailed((previous) =>
+              previous.includes(source) ? previous : [...previous, source],
+            )
+          }
+        />
+      ) : null}
+    </span>
+  );
+}
 
 function App() {
   const [tab, setTab] = useState<TabInfo | null>(null);
@@ -141,6 +204,8 @@ function App() {
   const [autoTagRules, setAutoTagRules] = useState("");
   const [connectCode, setConnectCode] = useState("");
   const [recoveryCode, setRecoveryCode] = useState("");
+  const [pairCode, setPairCode] = useState("");
+  const [xDropMode, setXDropMode] = useState(false);
   const [confirmingMove, setConfirmingMove] = useState(false);
   const [confirmingDisconnect, setConfirmingDisconnect] = useState(false);
   const [sectionOpen, setSectionOpen] = useState<Record<SectionKey, boolean>>({
@@ -152,6 +217,9 @@ function App() {
   const [importing, setImporting] = useState(false);
   const [importProgress, setImportProgress] = useState<ImportProgress | null>(null);
   const [importResult, setImportResult] = useState<XImportResponse | null>(null);
+  const [updateAvailable, setUpdateAvailable] = useState<UpdateNotice | null>(null);
+  const [copiedUpdate, setCopiedUpdate] = useState(false);
+  const copiedUpdateTimerRef = useRef<number | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<PinSummary[]>([]);
@@ -161,6 +229,14 @@ function App() {
   const [searchVersion, setSearchVersion] = useState(0);
   const [searchFocusToken, setSearchFocusToken] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editTags, setEditTags] = useState<string[]>([]);
+  const [editTagInput, setEditTagInput] = useState("");
+  const [editNote, setEditNote] = useState("");
+  const [editUnread, setEditUnread] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const importAwaitingRef = useRef(false);
 
@@ -201,10 +277,31 @@ function App() {
         const next = changes[IMPORT_PROGRESS_KEY]?.newValue as ImportProgress | undefined;
         setImportProgress(next && typeof next === "object" ? next : null);
       }
+      if (AVAILABLE_UPDATE_KEY in changes) {
+        const next = changes[AVAILABLE_UPDATE_KEY]?.newValue as UpdateNotice | undefined;
+        setUpdateAvailable(
+          next &&
+            typeof next === "object" &&
+            typeof next.version === "string" &&
+            typeof next.updaterCommand === "string" &&
+            typeof next.downloadUrl === "string"
+            ? next
+            : null,
+        );
+      }
     };
     browser.storage.onChanged.addListener(onChanged);
     return () => browser.storage.onChanged.removeListener(onChanged);
   }, []);
+
+  useEffect(
+    () => () => {
+      if (copiedUpdateTimerRef.current !== null) {
+        window.clearTimeout(copiedUpdateTimerRef.current);
+      }
+    },
+    [],
+  );
 
   /** One-round-trip hydration: tab + settings in parallel, then pinboard:init. */
   useEffect(() => {
@@ -250,6 +347,7 @@ function App() {
         setSyncState(data.syncState);
         setImporting(data.importRunning);
         setImportProgress(data.importProgress);
+        setUpdateAvailable(data.updateAvailable ?? null);
         if (data.lastImport && Date.now() - data.lastImport.finishedAt < IMPORT_RESULT_TTL) {
           setImportResult(data.lastImport);
         }
@@ -341,6 +439,23 @@ function App() {
     if (pin.url) void browser.tabs.create({ url: pin.url });
   };
 
+  const copyUpdateCommand = async () => {
+    if (!updateAvailable) return;
+    try {
+      await navigator.clipboard.writeText(updateAvailable.updaterCommand);
+      setCopiedUpdate(true);
+      if (copiedUpdateTimerRef.current !== null) {
+        window.clearTimeout(copiedUpdateTimerRef.current);
+      }
+      copiedUpdateTimerRef.current = window.setTimeout(() => {
+        setCopiedUpdate(false);
+        copiedUpdateTimerRef.current = null;
+      }, 1600);
+    } catch {
+      // Clipboard access may be denied; leave the command visible for manual copy.
+    }
+  };
+
   const addTags = (raw: string) => {
     const parsed = parseTagInput(raw);
     if (parsed.length) setTags((previous) => mergeUniqueTags(previous, parsed, MAX_TAGS));
@@ -375,6 +490,18 @@ function App() {
   const edited = Boolean(existingPin && (tagsChanged || noteChanged || unreadChanged));
   const savable = isSavableUrl(tab?.url);
   const xBookmarks = isXBookmarksUrl(tab?.url);
+  const showDropTools = !xBookmarks || xDropMode;
+  const xBookmarksLabel = (() => {
+    if (!tab?.url) return "x.com/i/history";
+    try {
+      const url = new URL(tab.url);
+      const host = url.hostname.replace(/^(www|mobile)\./, "");
+      const path = url.pathname.replace(/\/+$/, "");
+      return `${host}${path}`;
+    } catch {
+      return "x.com/i/history";
+    }
+  })();
   const domain = tab ? hostOf(tab.url) : "";
 
   const buildOptimisticPin = (nextTags: string[], nextNote: string): PinSummary => {
@@ -389,6 +516,11 @@ function App() {
       title: base?.title ?? tab?.title ?? "",
       description: base?.description ?? "",
       ...(base?.image ? { image: base.image } : {}),
+      ...(base?.favicon
+        ? { favicon: base.favicon }
+        : isSafeFavicon(tab?.favIconUrl)
+          ? { favicon: tab.favIconUrl }
+          : {}),
       ...(nextNote ? { note: nextNote } : {}),
       ...(chosenSelection ? { selection: chosenSelection } : {}),
       ...(unread ? { unread: true } : {}),
@@ -534,6 +666,22 @@ function App() {
     if (ok) {
       setConnectCode("");
       setRecoveryCode("");
+    }
+  };
+
+  const pairWithCode = async () => {
+    const raw = pairCode.trim();
+    if (!raw) return;
+    setError(null);
+    setNotice(null);
+    try {
+      parsePairCode(raw);
+    } catch {
+      setError("That quick pair code looks malformed.");
+      return;
+    }
+    if (await runAction("pair", { type: "pinboard:pair-code", pairCode: raw })) {
+      setPairCode("");
     }
   };
 
@@ -709,6 +857,13 @@ function App() {
       setSearchTotal((count) => Math.max(0, count - 1));
       setTotalDrops((count) => Math.max(0, count - 1));
       setRemoved({ pin, source: "search" });
+      if (editingId === pin.id) setEditingId(null);
+      setExpandedIds((previous) => {
+        if (!previous.has(pin.id)) return previous;
+        const next = new Set(previous);
+        next.delete(pin.id);
+        return next;
+      });
       if (existingPin?.id === pin.id) {
         setExistingPin(null);
         setTags(mergeUniqueTags(suggestedTags, [], MAX_TAGS));
@@ -721,6 +876,102 @@ function App() {
       setError(cause instanceof Error ? cause.message : "Could not remove this drop.");
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const toggleExpanded = (id: string) => {
+    setExpandedIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const openEditor = (pin: PinSummary) => {
+    setEditingId(pin.id);
+    setEditTitle(pin.title);
+    setEditTags([...pin.tags]);
+    setEditTagInput("");
+    setEditNote(pin.note ?? "");
+    setEditUnread(Boolean(pin.unread));
+    setError(null);
+  };
+
+  const closeEditor = () => {
+    setEditingId(null);
+    setEditTagInput("");
+  };
+
+  const addEditTags = (raw: string) => {
+    const parsed = parseTagInput(raw);
+    if (parsed.length) setEditTags((previous) => mergeUniqueTags(previous, parsed, MAX_TAGS));
+    setEditTagInput("");
+  };
+
+  const removeEditTag = (tagToRemove: string) => {
+    setEditTags((previous) => previous.filter((tag) => tag !== tagToRemove));
+  };
+
+  const handleEditTagKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" || event.key === ",") {
+      event.preventDefault();
+      if (editTagInput.trim()) addEditTags(editTagInput);
+    } else if (event.key === "Backspace" && editTagInput === "") {
+      event.preventDefault();
+      setEditTags((previous) => previous.slice(0, -1));
+    }
+  };
+
+  const saveEdit = async (pin: PinSummary) => {
+    if (editSaving) return;
+    const nextTags = mergeUniqueTags(editTags, parseTagInput(editTagInput), MAX_TAGS);
+    const nextTitle = editTitle.trim() || pin.title;
+    const nextNote = editNote.trim();
+    setEditSaving(true);
+    setError(null);
+    try {
+      const response = await send<UpdatePinResponse>({
+        type: "pinboard:update-pin",
+        id: pin.id,
+        title: nextTitle,
+        note: nextNote,
+        tags: nextTags,
+        unread: editUnread,
+      });
+      if (!response.ok) {
+        setError(response.error ?? "Could not update this drop.");
+        return;
+      }
+      const savedPin: PinSummary = response.pin
+        ? toSummary(response.pin)
+        : {
+            ...pin,
+            title: nextTitle,
+            ...(nextNote ? { note: nextNote } : { note: undefined }),
+            tags: nextTags,
+            unread: editUnread,
+            updatedAt: Date.now(),
+          };
+      setSearchResults((previous) =>
+        previous.map((item) => (item.id === pin.id ? savedPin : item)),
+      );
+      if (
+        existingPin &&
+        (existingPin.id === pin.id || existingPin.urlCanonical === savedPin.urlCanonical)
+      ) {
+        setExistingPin(savedPin);
+        setTags(mergeUniqueTags(savedPin.tags, [], MAX_TAGS));
+        setTagInput("");
+        setUnread(Boolean(savedPin.unread));
+        setNote(savedPin.note ?? "");
+        setNoteOpen(Boolean(savedPin.note));
+      }
+      closeEditor();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update this drop.");
+    } finally {
+      setEditSaving(false);
     }
   };
 
@@ -783,12 +1034,16 @@ function App() {
     setReceipt(null);
     setView("search");
     setSearchFocusToken((token) => token + 1);
+    setEditingId(null);
+    setEditTagInput("");
     setError(null);
   };
 
   const toggleSearch = () => {
     if (view === "search") {
       setView("drop");
+      setEditingId(null);
+      setEditTagInput("");
       setError(null);
     } else {
       openSearchView();
@@ -830,7 +1085,10 @@ function App() {
       const modifier = event.metaKey || event.ctrlKey;
 
       if (event.key === "Escape") {
-        if (view === "search") {
+        if (view === "search" && editingId !== null) {
+          event.preventDefault();
+          closeEditor();
+        } else if (view === "search") {
           event.preventDefault();
           if (searchQuery) {
             setSearchQuery("");
@@ -853,6 +1111,7 @@ function App() {
       }
 
       if (view === "search") {
+        if (editingId !== null) return;
         if (event.key === "ArrowDown") {
           event.preventDefault();
           setHighlighted((index) =>
@@ -929,6 +1188,7 @@ function App() {
   const receiptRelated = (
     receipt && receipt.relatedPins.length ? receipt.relatedPins : relatedPins
   ).slice(0, 3);
+  const webOrigin = status?.webUrl || webUrl;
   const syncSummary = syncStatusText(status, syncState, pendingSyncCount);
   const faviconUrl = isSafeFavicon(tab?.favIconUrl) ? tab.favIconUrl : null;
   const showFavicon = Boolean(faviconUrl && !faviconFailed);
@@ -994,6 +1254,35 @@ function App() {
           </button>
         </div>
       </header>
+
+      {updateAvailable ? (
+        <div className="update-bar" role="status">
+          <span className="update-bar-label">
+            <span className="update-dot" aria-hidden="true" />
+            v{updateAvailable.version} available
+          </span>
+          <span className="update-bar-actions">
+            <button
+              type="button"
+              className="update-action"
+              onClick={() => void copyUpdateCommand()}
+              title={updateAvailable.updaterCommand}
+            >
+              {copiedUpdate ? "copied" : "copy cmd"}
+            </button>
+            <button
+              type="button"
+              className="update-action update-action--zip"
+              onClick={() =>
+                void browser.tabs.create({ url: updateAvailable.downloadUrl, active: true })
+              }
+              title="Download the latest zip"
+            >
+              zip ↓
+            </button>
+          </span>
+        </div>
+      ) : null}
 
       {view === "settings" ? (
         <section className="view view--settings" aria-label="Settings">
@@ -1154,71 +1443,109 @@ function App() {
                 </>
               ) : (
                 <>
-                  <p className="hint">
-                    get a code in{" "}
-                    <button type="button" className="inline-link" onClick={openDevices}>
-                      pond settings ↗
+                  <div className="field">
+                    <label className="field-label" htmlFor="pair-code">
+                      quick pair code
+                    </label>
+                    <div className="pair-row">
+                      <input
+                        id="pair-code"
+                        className="url-field"
+                        value={pairCode}
+                        onChange={(event) => setPairCode(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" && busy === null && pairCode.trim()) {
+                            event.preventDefault();
+                            void pairWithCode();
+                          }
+                        }}
+                        placeholder="pond-pair://..."
+                        autoComplete="off"
+                        spellCheck={false}
+                      />
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => void pairWithCode()}
+                        disabled={busy !== null || !pairCode.trim()}
+                      >
+                        <Icon name="link" size={14} />
+                        <span>{busy === "pair" ? "pairing…" : "pair"}</span>
+                      </button>
+                    </div>
+                    <p className="hint">
+                      In your pond, open profile → settings → devices and click pair this browser
+                      (1-click) or copy a quick pair code.
+                    </p>
+                  </div>
+                  <details className="legacy">
+                    <summary>or use connect code + recovery code</summary>
+                    <p className="hint">
+                      get a code in{" "}
+                      <button type="button" className="inline-link" onClick={openDevices}>
+                        pond settings ↗
+                      </button>
+                    </p>
+                    <div className="field">
+                      <label className="field-label" htmlFor="connect-code">
+                        connect code
+                      </label>
+                      <input
+                        id="connect-code"
+                        className="url-field"
+                        value={connectCode}
+                        onChange={(event) => setConnectCode(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (
+                            event.key === "Enter" &&
+                            busy === null &&
+                            connectCode.trim() &&
+                            recoveryCode.trim()
+                          ) {
+                            event.preventDefault();
+                            void connect();
+                          }
+                        }}
+                        placeholder="paste it here"
+                        autoComplete="off"
+                        spellCheck={false}
+                      />
+                    </div>
+                    <div className="field">
+                      <label className="field-label" htmlFor="recovery-code">
+                        recovery code
+                      </label>
+                      <input
+                        id="recovery-code"
+                        className="url-field"
+                        value={recoveryCode}
+                        onChange={(event) => setRecoveryCode(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (
+                            event.key === "Enter" &&
+                            busy === null &&
+                            connectCode.trim() &&
+                            recoveryCode.trim()
+                          ) {
+                            event.preventDefault();
+                            void connect();
+                          }
+                        }}
+                        placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                        autoComplete="off"
+                        spellCheck={false}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={() => void connect()}
+                      disabled={busy !== null || !connectCode.trim() || !recoveryCode.trim()}
+                    >
+                      <Icon name="link" size={14} />
+                      <span>{busy === "connect" ? "connecting…" : "connect"}</span>
                     </button>
-                  </p>
-                  <div className="field">
-                    <label className="field-label" htmlFor="connect-code">
-                      connect code
-                    </label>
-                    <input
-                      id="connect-code"
-                      className="url-field"
-                      value={connectCode}
-                      onChange={(event) => setConnectCode(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (
-                          event.key === "Enter" &&
-                          busy === null &&
-                          connectCode.trim() &&
-                          recoveryCode.trim()
-                        ) {
-                          event.preventDefault();
-                          void connect();
-                        }
-                      }}
-                      placeholder="paste it here"
-                      autoComplete="off"
-                      spellCheck={false}
-                    />
-                  </div>
-                  <div className="field">
-                    <label className="field-label" htmlFor="recovery-code">
-                      recovery code
-                    </label>
-                    <input
-                      id="recovery-code"
-                      className="url-field"
-                      value={recoveryCode}
-                      onChange={(event) => setRecoveryCode(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (
-                          event.key === "Enter" &&
-                          busy === null &&
-                          connectCode.trim() &&
-                          recoveryCode.trim()
-                        ) {
-                          event.preventDefault();
-                          void connect();
-                        }
-                      }}
-                      placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-                      autoComplete="off"
-                      spellCheck={false}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={() => void connect()}
-                    disabled={busy !== null || !connectCode.trim() || !recoveryCode.trim()}
-                  >
-                    <Icon name="link" size={14} />
-                    <span>{busy === "connect" ? "connecting…" : "connect"}</span>
-                  </button>
+                  </details>
                 </>
               )}
             </div>
@@ -1398,46 +1725,208 @@ function App() {
           ) : null}
 
           <ul className="search-list">
-            {searchResults.map((pin, index) => (
-              <li
-                key={pin.id}
-                className={`result${index === highlighted ? " result--active" : ""}`}
-              >
-                <button
-                  type="button"
-                  className="result-main"
-                  onClick={() => openPin(pin)}
-                  onMouseEnter={() => setHighlighted(index)}
+            {searchResults.map((pin, index) => {
+              const expanded = expandedIds.has(pin.id);
+              const editing = editingId === pin.id;
+              const hasDetails = pin.tags.length > 0 || Boolean(pin.note);
+              return (
+                <li
+                  key={pin.id}
+                  className={`result${index === highlighted ? " result--active" : ""}${
+                    expanded ? " result--expanded" : ""
+                  }${editing ? " result--editing" : ""}`}
                 >
-                  <span className="result-title">{pin.title || pin.domain || pin.url}</span>
-                  <span className="result-meta">
-                    {pin.domain || hostOf(pin.url)} · {formatRelativeTime(pin.createdAt)}
-                  </span>
-                  {pin.tags.length ? (
-                    <span className="result-tags">
-                      {pin.tags.slice(0, 3).map((tag) => (
-                        <span className="result-tag" key={tag}>
-                          <span className="tag-hash" aria-hidden="true">
-                            #
-                          </span>
-                          {tag}
+                  <div className="result-row">
+                    <DropLogo pin={pin} size={32} webOrigin={webOrigin} />
+                    <button
+                      type="button"
+                      className="result-main"
+                      onClick={() => openPin(pin)}
+                      onMouseEnter={() => setHighlighted(index)}
+                    >
+                      <span className="result-title">
+                        {pin.title || pin.domain || pin.url}
+                      </span>
+                      <span className="result-meta">
+                        {pin.unread ? (
+                          <span
+                            className="result-unread"
+                            aria-label="Read later"
+                            title="Read later"
+                          />
+                        ) : null}
+                        <span className="result-meta-text">
+                          {pin.domain || hostOf(pin.url)} ·{" "}
+                          {formatRelativeTime(pin.createdAt)}
                         </span>
-                      ))}
-                    </span>
+                      </span>
+                    </button>
+                    <div className="result-actions">
+                      {hasDetails ? (
+                        <button
+                          type="button"
+                          className={`result-action result-expand${
+                            expanded ? " result-expand--open" : ""
+                          }`}
+                          aria-expanded={expanded}
+                          aria-controls={`result-details-${pin.id}`}
+                          aria-label={
+                            expanded
+                              ? `Hide details for ${pin.title || "drop"}`
+                              : `Show details for ${pin.title || "drop"}`
+                          }
+                          title={expanded ? "Hide tags" : "Show tags"}
+                          onClick={() => toggleExpanded(pin.id)}
+                        >
+                          {pin.tags.length ? (
+                            <span className="result-expand-count">{pin.tags.length}</span>
+                          ) : null}
+                          <Icon name="chevron" size={13} />
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="result-action result-edit"
+                        onClick={() => openEditor(pin)}
+                        disabled={editSaving && editing}
+                        aria-label={`Edit ${pin.title || "drop"}`}
+                        title="Edit drop"
+                      >
+                        <Icon name="edit" size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="result-action result-delete"
+                        onClick={() => void deleteSearchPin(pin)}
+                        disabled={deletingId === pin.id}
+                        aria-label={`Delete ${pin.title || "drop"}`}
+                        title="Delete drop"
+                      >
+                        <Icon name="trash" size={14} />
+                      </button>
+                    </div>
+                  </div>
+                  {editing ? (
+                    <form
+                      className="result-editor"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void saveEdit(pin);
+                      }}
+                    >
+                      <input
+                        className="result-edit-title"
+                        value={editTitle}
+                        onChange={(event) => setEditTitle(event.target.value)}
+                        placeholder="title"
+                        aria-label="Drop title"
+                        autoComplete="off"
+                        spellCheck={false}
+                      />
+                      {editTags.length > 0 || editTagInput.trim().length > 0 ? (
+                        <div className="tags-head">
+                          <span className="tags-label">tags</span>
+                          <button
+                            type="button"
+                            className="tags-clear"
+                            aria-label="Clear all tags"
+                            onClick={() => {
+                              setEditTags([]);
+                              setEditTagInput("");
+                            }}
+                          >
+                            clear
+                          </button>
+                        </div>
+                      ) : null}
+                      <div className="tags-editor">
+                        <span className="tag-chips">
+                          {editTags.map((tag) => (
+                            <span className="tag-chip" key={tag}>
+                              <span className="tag-hash" aria-hidden="true">
+                                #
+                              </span>
+                              <span className="tag-chip-text">{tag}</span>
+                              <button
+                                type="button"
+                                className="tag-chip-remove"
+                                onClick={() => removeEditTag(tag)}
+                                aria-label={`Remove tag ${tag}`}
+                                title={`Remove ${tag}`}
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))}
+                        </span>
+                        <input
+                          className="tag-input"
+                          value={editTagInput}
+                          onChange={(event) => setEditTagInput(event.target.value)}
+                          onKeyDown={handleEditTagKeyDown}
+                          onBlur={() => {
+                            if (editTagInput.trim()) addEditTags(editTagInput);
+                          }}
+                          placeholder="+ tag"
+                          aria-label="Add a tag"
+                          autoComplete="off"
+                          spellCheck={false}
+                        />
+                      </div>
+                      <textarea
+                        className="result-edit-note"
+                        rows={2}
+                        value={editNote}
+                        onChange={(event) => setEditNote(event.target.value)}
+                        placeholder="note"
+                        aria-label="Drop note"
+                      />
+                      <div className="result-edit-row">
+                        <button
+                          type="button"
+                          className={`unread-toggle${editUnread ? " unread-toggle--on" : ""}`}
+                          aria-pressed={editUnread}
+                          onClick={() => setEditUnread((value) => !value)}
+                          title={editUnread ? "Saved to read later" : "Save to read later"}
+                        >
+                          <span className="unread-toggle-mark" aria-hidden="true" />
+                          {editUnread ? "read later · on" : "read later"}
+                        </button>
+                        <div className="result-edit-actions">
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={closeEditor}
+                            disabled={editSaving}
+                          >
+                            cancel
+                          </button>
+                          <button type="submit" className="primary" disabled={editSaving}>
+                            {editSaving ? "saving…" : "save"}
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                  ) : expanded && hasDetails ? (
+                    <div className="result-details" id={`result-details-${pin.id}`}>
+                      {pin.tags.length ? (
+                        <div className="result-details-tags">
+                          {pin.tags.map((tag) => (
+                            <span className="result-tag" key={tag}>
+                              <span className="tag-hash" aria-hidden="true">
+                                #
+                              </span>
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                      {pin.note ? <p className="result-note">{pin.note}</p> : null}
+                    </div>
                   ) : null}
-                </button>
-                <button
-                  type="button"
-                  className="result-delete"
-                  onClick={() => void deleteSearchPin(pin)}
-                  disabled={deletingId === pin.id}
-                  aria-label={`Delete ${pin.title || "drop"}`}
-                  title="Delete drop"
-                >
-                  <Icon name="trash" size={14} />
-                </button>
-              </li>
-            ))}
+                </li>
+              );
+            })}
             {!searchLoading && searchResults.length === 0 ? (
               <li className="search-empty">
                 {searchQuery.trim() ? "no matching drops" : "your pond is empty"}
@@ -1512,6 +2001,7 @@ function App() {
                       onClick={() => openPin(pin)}
                       title={pin.url}
                     >
+                      <DropLogo pin={pin} size={24} webOrigin={webOrigin} />
                       <span className="related-main">
                         <span className="related-title">
                           {pin.title || pin.domain || pin.url}
@@ -1611,117 +2101,158 @@ function App() {
             </div>
           ) : null}
 
-          {!existingPin && selection ? (
+          {!existingPin && selection && showDropTools ? (
             <blockquote className="selection-quote">{selection}</blockquote>
           ) : null}
 
-          <div className="controls-row">
-            <button
-              type="button"
-              className={`unread-toggle${unread ? " unread-toggle--on" : ""}`}
-              aria-pressed={unread}
-              onClick={() => setUnread((value) => !value)}
-              title={unread ? "Saved to read later" : "Save to read later"}
-            >
-              <span className="unread-toggle-mark" aria-hidden="true" />
-              {unread ? "read later · on" : "read later"}
-            </button>
-            <button
-              type="button"
-              className="note-toggle"
-              aria-expanded={noteOpen}
-              aria-controls="note-field"
-              onClick={() => setNoteOpen((open) => !open)}
-            >
-              <span className="note-sign" aria-hidden="true">
-                {noteOpen ? "−" : "+"}
-              </span>
-              note
-            </button>
-          </div>
-
-          {noteOpen ? (
-            <textarea
-              id="note-field"
-              className="note-field"
-              rows={2}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              placeholder="why this one?"
-            />
-          ) : null}
-
-          <div className="tags-editor">
-            <span className="tag-chips">
-              {tags.map((tag) => (
-                <span className="tag-chip" key={tag}>
-                  <span className="tag-hash" aria-hidden="true">
-                    #
+          {showDropTools ? (
+            <>
+              <div className="controls-row">
+                <button
+                  type="button"
+                  className={`unread-toggle${unread ? " unread-toggle--on" : ""}`}
+                  aria-pressed={unread}
+                  onClick={() => setUnread((value) => !value)}
+                  title={unread ? "Saved to read later" : "Save to read later"}
+                >
+                  <span className="unread-toggle-mark" aria-hidden="true" />
+                  {unread ? "read later · on" : "read later"}
+                </button>
+                <button
+                  type="button"
+                  className="note-toggle"
+                  aria-expanded={noteOpen}
+                  aria-controls="note-field"
+                  onClick={() => setNoteOpen((open) => !open)}
+                >
+                  <span className="note-sign" aria-hidden="true">
+                    {noteOpen ? "−" : "+"}
                   </span>
-                  <span className="tag-chip-text">{tag}</span>
+                  note
+                </button>
+              </div>
+
+              {noteOpen ? (
+                <textarea
+                  id="note-field"
+                  className="note-field"
+                  rows={2}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  placeholder="why this one?"
+                />
+              ) : null}
+
+              {tags.length > 0 || tagInput.trim().length > 0 ? (
+                <div className="tags-head">
+                  <span className="tags-label">tags</span>
                   <button
                     type="button"
-                    className="tag-chip-remove"
-                    onClick={() => removeTag(tag)}
-                    aria-label={`Remove tag ${tag}`}
-                    title={`Remove ${tag}`}
+                    className="tags-clear"
+                    aria-label="Clear all tags"
+                    onClick={() => {
+                      setTags([]);
+                      setTagInput("");
+                    }}
                   >
-                    ×
+                    clear
                   </button>
+                </div>
+              ) : null}
+
+              <div className="tags-editor">
+                <span className="tag-chips">
+                  {tags.map((tag) => (
+                    <span className="tag-chip" key={tag}>
+                      <span className="tag-hash" aria-hidden="true">
+                        #
+                      </span>
+                      <span className="tag-chip-text">{tag}</span>
+                      <button
+                        type="button"
+                        className="tag-chip-remove"
+                        onClick={() => removeTag(tag)}
+                        aria-label={`Remove tag ${tag}`}
+                        title={`Remove ${tag}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
                 </span>
-              ))}
-            </span>
-            <input
-              key="ext-tag-input"
-              className="tag-input"
-              value={tagInput}
-              onChange={(event) => setTagInput(event.target.value)}
-              onKeyDown={handleTagKeyDown}
-              onBlur={() => {
-                if (tagInput.trim()) addTags(tagInput);
-              }}
-              placeholder="+ tag"
-              aria-label="Add a tag"
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </div>
+                <input
+                  key="ext-tag-input"
+                  className="tag-input"
+                  value={tagInput}
+                  onChange={(event) => setTagInput(event.target.value)}
+                  onKeyDown={handleTagKeyDown}
+                  onBlur={() => {
+                    if (tagInput.trim()) addTags(tagInput);
+                  }}
+                  placeholder="+ tag"
+                  aria-label="Add a tag"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </div>
+            </>
+          ) : null}
 
           {xBookmarks ? (
             <div className="import-card" aria-label="Import X bookmarks">
               <div className="import-head">
-                <label className="field-label" htmlFor="import-limit">
-                  import X bookmarks
-                </label>
-                <div className="import-row">
-                  <span className="import-prefix">latest</span>
+                <span className="import-title">import x bookmarks</span>
+                <span className="import-badge" title={tab?.url}>
+                  {xBookmarksLabel}
+                </span>
+              </div>
+              <div className="import-presets" role="group" aria-label="Bookmarks to import">
+                {X_IMPORT_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={`import-preset${
+                      importLimitNumber === preset ? " import-preset--active" : ""
+                    }`}
+                    aria-pressed={importLimitNumber === preset}
+                    onClick={() => setImportLimit(String(preset))}
+                    disabled={importing}
+                  >
+                    {preset}
+                  </button>
+                ))}
+                <label className="import-custom">
+                  <span className="import-custom-label">custom</span>
                   <input
                     id="import-limit"
-                    className="url-field import-limit"
+                    className="import-limit"
                     inputMode="numeric"
+                    aria-label="Custom import limit"
                     value={importLimit}
                     onChange={(event) =>
                       setImportLimit(event.target.value.replace(/\D/g, "").slice(0, 4))
                     }
                     disabled={importing}
                   />
-                  <span className="field-label">drops</span>
-                </div>
+                </label>
               </div>
               <button
                 type="button"
-                className="secondary import-button"
+                className="primary import-cta"
                 onClick={() => void importBookmarks()}
                 disabled={importing || !tab?.id}
               >
-                <Icon name="drop" size={14} />
-                <span>{importing ? "importing…" : "import"}</span>
+                <Icon name={importing ? "sync" : "drop"} size={14} spin={importing} />
+                <span>{importing ? "importing…" : `import ${importLimitNumber} bookmarks`}</span>
               </button>
               {importing ? (
                 <div className="import-progress">
-                  <p className="progress-text">
-                    collected {progressFound} / {progressLimit}…
-                  </p>
+                  <div className="progress-row">
+                    <span className="progress-text">
+                      collected {progressFound} / {progressLimit}
+                    </span>
+                    <span className="progress-pct">{progressPct}%</span>
+                  </div>
                   <div
                     className="progress-track"
                     role="progressbar"
@@ -1731,18 +2262,28 @@ function App() {
                   >
                     <span className="progress-fill" style={{ width: `${progressPct}%` }} />
                   </div>
-                  <p className="hint">keep this tab open while it scrolls.</p>
+                  <p className="hint">
+                    keep this tab open while it scrolls — you can close this popup.
+                  </p>
                 </div>
               ) : null}
               {importResult ? (
-                <p className={importResult.ok ? "notice notice--left" : "error"} role="status">
-                  {importSummary(importResult)}
-                </p>
+                <div
+                  className={`import-result${importResult.ok ? "" : " import-result--error"}`}
+                  role="status"
+                >
+                  <span className="import-result-text">{importSummary(importResult)}</span>
+                  {importResult.ok ? (
+                    <button type="button" className="import-result-action" onClick={openWall}>
+                      open pond ↗
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           ) : null}
 
-          {existingPin && relatedPins.length > 0 ? (
+          {showDropTools && existingPin && relatedPins.length > 0 ? (
             <div className="related">
               <h2 className="group-title">related</h2>
               <ul className="related-list">
@@ -1754,6 +2295,7 @@ function App() {
                       onClick={() => openPin(pin)}
                       title={pin.url}
                     >
+                      <DropLogo pin={pin} size={24} webOrigin={webOrigin} />
                       <span className="related-main">
                         <span className="related-title">
                           {pin.title || pin.domain || pin.url}
@@ -1770,59 +2312,76 @@ function App() {
             </div>
           ) : null}
 
-          <div className="actions">
-            {error ? (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            ) : null}
-            {!savable && hydrated ? <p className="hint">This page cannot be dropped.</p> : null}
-            <div className="action-row">
-              {existingPin ? (
-                edited ? (
+          {showDropTools ? (
+            <div className="actions">
+              {error ? (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              ) : null}
+              {!savable && hydrated ? <p className="hint">This page cannot be dropped.</p> : null}
+              <div className="action-row">
+                {existingPin ? (
+                  edited ? (
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={() => void updateExisting()}
+                      disabled={saving || busy !== null}
+                    >
+                      <Icon name="check" size={15} />
+                      <span>{saving ? "saving…" : "save changes"}</span>
+                    </button>
+                  ) : (
+                    <button type="button" className="primary" onClick={openWall}>
+                      <span>open pond ↗</span>
+                    </button>
+                  )
+                ) : (
                   <button
                     type="button"
                     className="primary"
-                    onClick={() => void updateExisting()}
-                    disabled={saving || busy !== null}
+                    onClick={() => void capturePage()}
+                    disabled={saving || busy !== null || !savable}
                   >
-                    <Icon name="check" size={15} />
-                    <span>{saving ? "saving…" : "save changes"}</span>
+                    <Icon name="drop" size={15} />
+                    <span>{saving ? "saving…" : "save"}</span>
+                  </button>
+                )}
+                {existingPin ? (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => void capturePage()}
+                    disabled={saving || busy !== null || !savable}
+                  >
+                    <Icon name="sync" size={14} />
+                    <span>re-capture</span>
                   </button>
                 ) : (
-                  <button type="button" className="primary" onClick={openWall}>
-                    <span>open pond ↗</span>
+                  <button type="button" className="secondary" onClick={openWall}>
+                    <Icon name="external" size={14} />
+                    <span>open pond</span>
                   </button>
-                )
-              ) : (
-                <button
-                  type="button"
-                  className="primary"
-                  onClick={() => void capturePage()}
-                  disabled={saving || busy !== null || !savable}
-                >
-                  <Icon name="drop" size={15} />
-                  <span>{saving ? "saving…" : "save"}</span>
-                </button>
-              )}
-              {existingPin ? (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => void capturePage()}
-                  disabled={saving || busy !== null || !savable}
-                >
-                  <Icon name="sync" size={14} />
-                  <span>re-capture</span>
-                </button>
-              ) : (
-                <button type="button" className="secondary" onClick={openWall}>
-                  <Icon name="external" size={14} />
-                  <span>open pond</span>
-                </button>
-              )}
+                )}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="x-migrator-foot">
+              {error ? (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                className="text-button x-migrator-quiet"
+                onClick={() => setXDropMode(true)}
+              >
+                save this bookmarks URL instead
+              </button>
+            </div>
+          )}
         </section>
       )}
     </main>

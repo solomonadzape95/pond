@@ -35,6 +35,8 @@ type ProfileViewProps = {
   onDeleteAccount: (() => Promise<void>) | null;
   onExport: () => void;
   semanticRemaining: number;
+  unlockedDek?: string | null;
+  extensionInstalled?: boolean | null;
   onSignOut: (() => Promise<void>) | null;
   onOpenPin: (pin: Pin) => void;
   onSelectTag?: (tag: string) => void;
@@ -113,6 +115,8 @@ export const ProfileView = ({
   onDeleteAccount,
   onExport,
   semanticRemaining,
+  unlockedDek,
+  extensionInstalled,
   onSignOut,
   onOpenPin,
   onSelectTag,
@@ -545,6 +549,8 @@ export const ProfileView = ({
             onDeleteAccount={onDeleteAccount}
             onExport={onExport}
             semanticRemaining={semanticRemaining}
+            unlockedDek={unlockedDek}
+            extensionInstalled={extensionInstalled}
             pins={pins}
             onImportBookmarks={onImportBookmarks}
             onRenameTag={onRenameTag}

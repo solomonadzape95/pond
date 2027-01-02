@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isLocalOrigin, resolveWebUrl } from "./build-extension.mjs";
+import {
+  buildFirefoxUpdatesManifest,
+  isLocalOrigin,
+  resolveWebUrl,
+} from "./build-extension.mjs";
 
 describe("resolveWebUrl", () => {
   it("honors an explicit WXT_PUBLIC_WEB_URL first and normalizes to origin", () => {
@@ -78,5 +82,50 @@ describe("isLocalOrigin", () => {
     expect(isLocalOrigin("http://127.0.0.1:4000")).toBe(true);
     expect(isLocalOrigin("https://pond.example.com")).toBe(false);
     expect(isLocalOrigin("https://localhost.example.com")).toBe(false);
+  });
+});
+
+describe("buildFirefoxUpdatesManifest", () => {
+  it("builds Mozilla's self-hosted update manifest with defaults", () => {
+    expect(
+      buildFirefoxUpdatesManifest({
+        version: "0.2.0",
+        updateLink: "https://pond.example.com/downloads/pond-firefox.xpi",
+        sha256Hex: "abc123",
+      }),
+    ).toEqual({
+      addons: {
+        "pinboard@thesolenoid.space": {
+          updates: [
+            {
+              version: "0.2.0",
+              update_link: "https://pond.example.com/downloads/pond-firefox.xpi",
+              update_hash: "sha256:abc123",
+              applications: {
+                gecko: {
+                  strict_min_version: "109.0",
+                },
+              },
+            },
+          ],
+        },
+      },
+    });
+  });
+
+  it("supports a custom addon id and minimum Firefox version", () => {
+    const manifest = buildFirefoxUpdatesManifest({
+      version: "1.2.3",
+      updateLink: "https://cdn.example.com/pond.xpi",
+      sha256Hex: "deadbeef",
+      addonId: "pond@example.com",
+      minVersion: "115.0",
+    });
+    expect(manifest.addons["pond@example.com"]?.updates[0]).toMatchObject({
+      version: "1.2.3",
+      update_link: "https://cdn.example.com/pond.xpi",
+      update_hash: "sha256:deadbeef",
+      applications: { gecko: { strict_min_version: "115.0" } },
+    });
   });
 });

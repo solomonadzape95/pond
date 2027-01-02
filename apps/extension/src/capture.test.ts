@@ -268,6 +268,33 @@ describe("captureActiveTab", () => {
     expect(result.pin?.tags).toEqual(["guide", "auto", "design"]);
   });
 
+  it("applies multi-signal auto-tags on silent capture", async () => {
+    const url = "https://winkfold.dev/";
+    addTab(16, url);
+    nextPage = page(url, {
+      title: "Winkfold — React SVG animation library",
+      description:
+        "A lightweight TypeScript component library for animated SVG graphics in React.",
+      favicon: "https://winkfold.dev/icon.png",
+      keywords: ["react", "svg", "typescript", "animation"],
+      headings: "React components · SVG animation",
+      pageType: "softwareApplication",
+      readerText:
+        "Build motion graphics and interactive vector illustrations for React applications.",
+      selection: "",
+    });
+
+    const result = await captureActiveTab(undefined, 16);
+
+    expect(result.ok).toBe(true);
+    expect(result.updated).toBe(false);
+    expect(result.pin?.favicon).toBe("https://winkfold.dev/icon.png");
+    expect(result.pin?.tags).toEqual(
+      expect.arrayContaining(["react", "svg", "typescript", "animation"]),
+    );
+    expect(result.pin?.tags.length).toBeLessThanOrEqual(6);
+  });
+
   it("returns related pins for saved pages", async () => {
     const urlA = "https://example.com/dark-design";
     const urlB = "https://example.com/dark-portfolio";

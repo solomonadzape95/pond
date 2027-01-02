@@ -8,6 +8,7 @@ export type PinSummary = {
   title: string;
   description: string;
   image?: string;
+  favicon?: string;
   note?: string;
   selection?: string;
   unread?: boolean;
@@ -29,6 +30,13 @@ export type ImportProgress = {
   updatedAt: number;
 };
 
+export type UpdateNotice = {
+  version: string;
+  downloadUrl: string;
+  updaterCommand: string;
+  checkedAt: number;
+};
+
 export type PopupInitData = {
   status: ExtensionStatus;
   existingPin: PinSummary | null;
@@ -41,6 +49,8 @@ export type PopupInitData = {
   lastImport: XImportResponse | null;
   importRunning: boolean;
   importProgress: ImportProgress | null;
+  extensionVersion: string;
+  updateAvailable: UpdateNotice | null;
 };
 
 /** Popup → background requests. Long-running work stays in the background. */
@@ -50,10 +60,12 @@ export type ExtensionRequest =
   | { type: "pinboard:init"; tabId?: number; url?: string; title?: string }
   | { type: "pinboard:search"; query: string; limit?: number }
   | { type: "pinboard:related"; pinId: string; limit?: number }
-  | { type: "pinboard:update-pin"; id: string; note?: string; tags?: string[]; unread?: boolean }
+  | { type: "pinboard:update-pin"; id: string; title?: string; note?: string; tags?: string[]; unread?: boolean }
   | { type: "pinboard:delete-pin"; id: string }
   | { type: "pinboard:restore-pin"; id: string }
   | { type: "pinboard:connect"; connectCode: string; recoveryCode: string; webUrl: string }
+  | { type: "pinboard:pair-direct"; code: string; dek: string; webUrl: string }
+  | { type: "pinboard:pair-code"; pairCode: string }
   | { type: "pinboard:unlock"; recoveryCode: string }
   | { type: "pinboard:disconnect" }
   | { type: "pinboard:move-local" }
@@ -61,7 +73,9 @@ export type ExtensionRequest =
   | { type: "pinboard:import-x"; tabId: number; limit: number }
   | { type: "pinboard:import-progress"; found: number; limit: number }
   | { type: "pinboard:bridge-pull"; since?: number }
-  | { type: "pinboard:bridge-seen"; origin: string };
+  | { type: "pinboard:bridge-push"; drops: unknown }
+  | { type: "pinboard:bridge-seen"; origin: string }
+  | { type: "pinboard:check-update"; latestVersion?: string; origin?: string };
 
 export type ExtensionStatus = {
   target: "local" | "legacy" | "account";
@@ -101,6 +115,11 @@ export const LAST_IMPORT_KEY = "pinboard.lastImport";
 export const BRIDGE_TICK_KEY = "pinboard.bridgeTick";
 
 export const SYNC_STATE_KEY = "pinboard.syncState";
+
+/** Latest known newer extension release; cleared once the installed version catches up. */
+export const AVAILABLE_UPDATE_KEY = "pinboard.availableUpdate";
+
+export const LAST_UPDATE_CHECK_KEY = "pinboard.lastUpdateCheck";
 export { IMPORT_PROGRESS_KEY, IMPORT_RUNNING_KEY } from "./x-bookmarks-url";
 
 /** What the extension hands the web app. The page rebuilds pins from it. */
@@ -131,6 +150,8 @@ const REQUEST_TYPES = new Set<ExtensionRequest["type"]>([
   "pinboard:delete-pin",
   "pinboard:restore-pin",
   "pinboard:connect",
+  "pinboard:pair-direct",
+  "pinboard:pair-code",
   "pinboard:unlock",
   "pinboard:disconnect",
   "pinboard:move-local",
@@ -138,7 +159,9 @@ const REQUEST_TYPES = new Set<ExtensionRequest["type"]>([
   "pinboard:import-x",
   "pinboard:import-progress",
   "pinboard:bridge-pull",
+  "pinboard:bridge-push",
   "pinboard:bridge-seen",
+  "pinboard:check-update",
 ]);
 
 export const isExtensionRequest = (value: unknown): value is ExtensionRequest =>

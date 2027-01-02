@@ -543,6 +543,87 @@
   line-height: 1.55;
 }
 
+.successNote {
+  max-width: 62ch;
+  margin: 12px 0 0;
+  border-left: 1px solid var(--wall-signal);
+  padding-left: 9px;
+  color: var(--wall-ink);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.pairButton {
+  min-height: 42px;
+  padding: 0 18px;
+}
+
+.pairBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px;
+  margin-top: 16px;
+  border: 1px solid var(--wall-line);
+  background: var(--wall-surface);
+  padding: 14px;
+}
+
+.pairCopy {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.pairCopy .codeSlip {
+  margin-top: 8px;
+}
+
+.pairCode {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.qrBox {
+  flex: none;
+  width: 176px;
+  max-width: 100%;
+  border: 1px solid var(--wall-paper-line);
+  background: #ffffff;
+  padding: 6px;
+}
+
+.qrBox svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.manualFallback {
+  margin-top: 14px;
+  border-top: 1px solid var(--wall-line);
+  padding-top: 12px;
+}
+
+.manualFallback summary {
+  color: var(--wall-muted);
+  font-family: var(--wall-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: lowercase;
+  cursor: pointer;
+}
+
+.manualFallback summary:hover {
+  color: var(--wall-ink);
+}
+
+.manualFallback summary:focus-visible {
+  outline: 1px solid var(--wall-signal);
+  outline-offset: 3px;
+}
+
 .inlineButton {
   display: inline-flex;
   align-items: center;

@@ -1,10 +1,13 @@
 import {
   canonicalizeUrl,
+  domainOf,
   embedPin,
   enrichPin,
+  extractTags,
   isHttpUrl,
   makePin,
   matchAutoTagRules,
+  suggestTagsFromPond,
   touch,
   type CapturedPage,
   type LocalPin,
@@ -32,31 +35,22 @@ type ExtractedPage = {
   favicon: string;
   selection: string;
   readerText: string;
+  keywords: string[];
+  headings: string;
+  pageType: string;
 };
 
-const READER_TEXT_LIMIT = 15_000;
-
-const extractReaderText = (): string => {
-  try {
-    const root =
-      document.querySelector("article") ?? document.querySelector("main") ?? document.body;
-    if (!root) return "";
-    const excluded = "nav, header, footer, aside, script, style, noscript, [aria-hidden=\"true\"]";
-    const parts: string[] = [];
-    for (const element of Array.from(
-      root.querySelectorAll("h1, h2, h3, p, li, blockquote, pre"),
-    )) {
-      if (element.closest(excluded)) continue;
-      const text = (element.textContent ?? "").replace(/\s+/g, " ").trim();
-      if (text) parts.push(text);
-    }
-    return parts.join("\n").replace(/\n{3,}/g, "\n\n").slice(0, READER_TEXT_LIMIT).trim();
-  } catch {
-    return "";
-  }
+type CapturePage = CapturedPage & {
+  keywords?: string[];
+  headings?: string;
+  pageType?: string;
+  bodyText?: string;
 };
 
+// Runs inside the page via browser.scripting.executeScript; it must be fully
+// self-contained (no outer helper closures or constants).
 const extractPage = (): ExtractedPage => {
+  const READER_TEXT_LIMIT = 15_000;
   const meta = (name: string): string => {
     const element =
       document.querySelector(`meta[property="${name}"]`) ??
@@ -71,6 +65,120 @@ const extractPage = (): ExtractedPage => {
       return "";
     }
   };
+  const keywords: string[] = [];
+  const seenKeywords = new Set<string>();
+  const addKeyword = (value: string): void => {
+    if (keywords.length >= 25) return;
+    const cleaned = value.replace(/\s+/g, " ").trim().slice(0, 60);
+    if (!cleaned) return;
+    const key = cleaned.toLowerCase();
+    if (seenKeywords.has(key)) return;
+    seenKeywords.add(key);
+    keywords.push(cleaned);
+  };
+  const keywordMeta = meta("keywords");
+  if (keywordMeta) {
+    for (const part of keywordMeta.split(",")) addKeyword(part);
+  }
+  for (const property of ["article:tag", "article:section"]) {
+    for (const element of Array.from(
+      document.querySelectorAll(`meta[property="${property}"]`),
+    )) {
+      addKeyword(element.getAttribute("content") ?? "");
+    }
+  }
+  const pageTypes: string[] = [];
+  const addPageType = (value: string): void => {
+    const cleaned = value.replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!cleaned) return;
+    if (!pageTypes.some((existing) => existing.toLowerCase() === cleaned.toLowerCase())) {
+      pageTypes.push(cleaned);
+    }
+  };
+  const ogType = meta("og:type");
+  if (ogType) addPageType(ogType);
+  const collectJsonLd = (value: unknown, depth: number): void => {
+    if (depth > 5 || value === null || value === undefined) return;
+    if (Array.isArray(value)) {
+      for (const item of value) collectJsonLd(item, depth + 1);
+      return;
+    }
+    if (typeof value !== "object") return;
+    const record = value as Record<string, unknown>;
+    const type = record["@type"];
+    if (typeof type === "string") addPageType(type);
+    else if (Array.isArray(type)) {
+      for (const item of type) if (typeof item === "string") addPageType(item);
+    }
+    const addValue = (item: unknown): void => {
+      if (typeof item === "string") {
+        for (const part of item.split(/[,;|]/)) addKeyword(part);
+      }
+    };
+    for (const field of ["keywords", "applicationCategory", "genre"]) {
+      const fieldValue = record[field];
+      if (Array.isArray(fieldValue)) {
+        for (const item of fieldValue) addValue(item);
+      } else {
+        addValue(fieldValue);
+      }
+    }
+    const addAbout = (item: unknown): void => {
+      if (typeof item === "string") addKeyword(item);
+      else if (Array.isArray(item)) {
+        for (const part of item) addAbout(part);
+      } else if (item && typeof item === "object") {
+        const name = (item as Record<string, unknown>).name;
+        if (typeof name === "string") addKeyword(name);
+      }
+    };
+    addAbout(record["about"]);
+    if (Array.isArray(record["@graph"])) collectJsonLd(record["@graph"], depth + 1);
+  };
+  for (const script of Array.from(
+    document.querySelectorAll('script[type="application/ld+json"]'),
+  )) {
+    try {
+      collectJsonLd(JSON.parse(script.textContent ?? ""), 0);
+    } catch {
+      // Malformed JSON-LD is ignored.
+    }
+  }
+  const headings = Array.from(document.querySelectorAll("h1, h2"))
+    .filter((element) => {
+      if (!(element instanceof HTMLElement)) return true;
+      const style = window.getComputedStyle(element);
+      return style.display !== "none" && style.visibility !== "hidden";
+    })
+    .map((element) => (element.textContent ?? "").replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" · ")
+    .slice(0, 600);
+
+  let readerText = "";
+  try {
+    const root =
+      document.querySelector("article") ?? document.querySelector("main") ?? document.body;
+    if (root) {
+      const excluded = "nav, header, footer, aside, script, style, noscript, [aria-hidden=\"true\"]";
+      const parts: string[] = [];
+      for (const element of Array.from(
+        root.querySelectorAll("h1, h2, h3, p, li, blockquote, pre"),
+      )) {
+        if (element.closest(excluded)) continue;
+        const text = (element.textContent ?? "").replace(/\s+/g, " ").trim();
+        if (text) parts.push(text);
+      }
+      readerText = parts
+        .join("\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .slice(0, READER_TEXT_LIMIT)
+        .trim();
+    }
+  } catch {
+    readerText = "";
+  }
+
   const icon =
     document.querySelector('link[rel~="icon"]')?.getAttribute("href") ??
     document.querySelector('link[rel="shortcut icon"]')?.getAttribute("href") ??
@@ -83,7 +191,10 @@ const extractPage = (): ExtractedPage => {
     image: absolute(meta("og:image") || meta("twitter:image")),
     favicon: absolute(icon),
     selection: window.getSelection()?.toString().trim() ?? "",
-    readerText: extractReaderText(),
+    readerText,
+    keywords,
+    headings,
+    pageType: pageTypes.join(" ").slice(0, 160),
   };
 };
 
@@ -128,7 +239,7 @@ const immediateOutcome = async (
 
 /** Local-first save shared by page and link captures. */
 const saveCapture = async (
-  capture: CapturedPage,
+  capture: CapturePage,
   options: CaptureOptions = {},
 ): Promise<CaptureResult> => {
   await ensureMigrated();
@@ -142,9 +253,53 @@ const saveCapture = async (
   const unread = options.unread ?? capture.unread;
   const sameTags = (a: string[], b: string[]) =>
     a.length === b.length && a.every((tag, index) => tag === b[index]);
+  const domain = domainOf(capture.url);
+
+  const autoTagsFor = async (base: {
+    title: string;
+    description: string;
+    selection: string;
+    note: string;
+  }): Promise<string[]> => {
+    let pondPins: LocalPin[] = [];
+    try {
+      pondPins = await store.all();
+    } catch {
+      pondPins = [];
+    }
+    if (existing) pondPins = pondPins.filter((pin) => pin.id !== existing.id);
+    const extracted = extractTags(
+      {
+        title: base.title,
+        description: base.description,
+        selection: base.selection,
+        note: base.note,
+        url: capture.url,
+        domain,
+        keywords: capture.keywords ?? [],
+        headings: capture.headings ?? "",
+        pageType: capture.pageType ?? "",
+        bodyText: capture.bodyText ?? capture.readerText ?? "",
+      },
+      6,
+    );
+    const pond = suggestTagsFromPond(
+      {
+        url: capture.url,
+        domain,
+        title: base.title,
+        description: base.description,
+        selection: base.selection,
+      },
+      pondPins,
+      3,
+    );
+    return cleanTags([...ruleTags, ...extracted, ...pond]).slice(0, 6);
+  };
 
   let pin: LocalPin;
   if (existing) {
+    const hadTags = existing.tags.length > 0;
     const enriched = enrichPin({
       ...existing,
       note: capture.note?.trim() || existing.note,
@@ -156,7 +311,16 @@ const saveCapture = async (
       dirty: 1,
     });
     const nextTags =
-      userTags !== undefined ? userTags : cleanTags([...ruleTags, ...enriched.tags]);
+      userTags !== undefined
+        ? userTags
+        : hadTags
+          ? cleanTags([...ruleTags, ...enriched.tags])
+          : await autoTagsFor({
+              title: enriched.title,
+              description: enriched.description,
+              selection: enriched.selection ?? "",
+              note: enriched.note ?? "",
+            });
     pin = sameTags(nextTags, enriched.tags)
       ? enriched
       : {
@@ -173,7 +337,15 @@ const saveCapture = async (
       ...created,
       ...(userTags !== undefined ? { tags: userTags } : {}),
     });
-    const nextTags = cleanTags([...ruleTags, ...seeded.tags]);
+    const nextTags =
+      userTags !== undefined
+        ? cleanTags([...ruleTags, ...userTags])
+        : await autoTagsFor({
+            title: seeded.title,
+            description: seeded.description,
+            selection: seeded.selection ?? "",
+            note: seeded.note ?? "",
+          });
     pin = sameTags(nextTags, seeded.tags)
       ? seeded
       : {
@@ -254,6 +426,9 @@ export const captureActiveTab = async (
     favicon: tab.favIconUrl ?? "",
     selection: "",
     readerText: "",
+    keywords: [],
+    headings: "",
+    pageType: "",
   };
 
   try {
@@ -267,7 +442,7 @@ export const captureActiveTab = async (
   }
 
   const override = options?.selectionOverride?.trim();
-  const capture: CapturedPage = {
+  const capture: CapturePage = {
     url: page.url || tab.url,
     title: page.title || tab.title || "",
     description: page.description,
@@ -275,6 +450,10 @@ export const captureActiveTab = async (
     favicon: page.favicon,
     selection: override || page.selection,
     readerText: page.readerText || "",
+    keywords: page.keywords ?? [],
+    headings: page.headings ?? "",
+    pageType: page.pageType ?? "",
+    bodyText: page.readerText || "",
     note,
     ...(options?.unread !== undefined ? { unread: options.unread } : {}),
   };
