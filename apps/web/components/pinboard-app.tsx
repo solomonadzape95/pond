@@ -81,7 +81,7 @@ import {
   useSmartSearchStatus,
 } from "@/lib/client/semantic";
 import { useQueryVector, useSemanticUpgrade } from "@/lib/client/semantic-upgrade";
-import { useExtensionInstalled } from "@/lib/client/extension";
+import { useExtensionBridge } from "@/lib/client/extension";
 import { connectExtensionBridge } from "@/lib/client/extension-bridge";
 import { relativeTime } from "@/lib/client/format";
 import { createLocalPond, loadOrNull, writeRegistry } from "@/lib/client/pond-registry";
@@ -417,7 +417,7 @@ export const PinboardApp = () => {
   const autoSync = useAutoSync();
   const autoTagRules = useAutoTagRules();
   const bundles = useBundles();
-  const extensionInstalled = useExtensionInstalled();
+  const extension = useExtensionBridge();
   // True when the user pressed sync; overrides "sync automatically: off".
   const explicitSyncRef = useRef(false);
   // Resolves a pending link/merge without a dialog (one pond per person).
@@ -2605,7 +2605,7 @@ export const PinboardApp = () => {
           onExport={exportBoard}
           semanticRemaining={semanticRemaining}
           unlockedDek={unlocked?.pondId === active.id ? unlocked.dek : null}
-          extensionInstalled={extensionInstalled}
+          extensionInstalled={extension.installed}
           onSignOut={session ? signOut : null}
           onOpenPin={openPinFromProfile}
           onSelectTag={handleSelectTag}
@@ -2626,16 +2626,20 @@ export const PinboardApp = () => {
       <HeroField />
 
       <div className="pond-utility">
-        {extensionInstalled !== true ? (
+        {extension.installed !== true || extension.updateAvailable ? (
           <button
             type="button"
-            className="pond-utility__ext"
+            className={`pond-utility__ext${extension.updateAvailable ? " pond-utility__ext--update" : ""}`}
             onClick={() => setExtensionOpen(true)}
-            aria-label="Get browser extension"
-            title="Get browser extension"
+            aria-label={
+              extension.updateAvailable ? "Update browser extension" : "Get browser extension"
+            }
+            title={extension.updateAvailable ? "Update browser extension" : "Get browser extension"}
           >
             <Puzzle size={13} strokeWidth={1.7} aria-hidden="true" />
-            extension
+            {extension.updateAvailable
+              ? `update ext${extension.latestVersion ? ` v${extension.latestVersion}` : ""}`
+              : "extension"}
           </button>
         ) : null}
 
@@ -2735,7 +2739,11 @@ export const PinboardApp = () => {
           onDeleteBundle={handleDeleteBundle}
           onAddLink={() => openDropForm()}
           onOpenImport={() => go("profile")}
-          onOpenExtension={extensionInstalled !== true ? () => setExtensionOpen(true) : undefined}
+          onOpenExtension={
+            extension.installed !== true || extension.updateAvailable
+              ? () => setExtensionOpen(true)
+              : undefined
+          }
         />
       )}
 

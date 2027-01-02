@@ -1210,6 +1210,35 @@ a.get-extension__store:focus-visible {
   font-size: 10.5px;
 }
 
+.get-extension__notice {
+  margin: 0 0 12px;
+  border: 1px solid var(--wall-line);
+  padding: 9px 10px;
+  font-family: var(--wall-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+
+.get-extension__notice--update {
+  border-color: color-mix(in srgb, var(--wall-signal) 55%, var(--wall-line));
+  background: color-mix(in srgb, var(--wall-signal) 7%, transparent);
+  color: var(--wall-ink);
+}
+
+.get-extension__notice-copy {
+  margin: 0;
+  color: var(--wall-ink);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.get-extension__notice-hint {
+  margin: 4px 0 0;
+  color: var(--wall-muted);
+  font-size: 9.5px;
+}
+
 .get-extension__help {
   margin-top: 10px;
   color: var(--wall-muted);
@@ -1327,7 +1356,7 @@ a.get-extension__store:focus-visible {
 }
 
 .get-extension__done {
-  margin: 0;
+  margin: 0 0 10px;
   color: var(--wall-muted);
   font-size: 14px;
 }

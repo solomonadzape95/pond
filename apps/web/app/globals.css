@@ -870,6 +870,18 @@ body .wall-mono--upper {
   color: var(--wall-ink);
 }
 
+.pond-utility .pond-utility__ext--update {
+  border-color: var(--wall-signal);
+  background: color-mix(in srgb, var(--wall-signal) 8%, transparent);
+  color: var(--wall-ink);
+}
+
+.pond-utility .pond-utility__ext--update:hover {
+  border-color: var(--wall-signal);
+  background: color-mix(in srgb, var(--wall-signal) 14%, transparent);
+  color: var(--wall-ink);
+}
+
 /* Receipt + sync error ---------------------------------------------- */
 
 .pond-toasts {

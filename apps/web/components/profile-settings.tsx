@@ -4,7 +4,7 @@ import { tagCounts, type BoardIdentity, type ImportedBookmark, type Pin, type Po
 import { ChevronDown, Loader2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { useExtensionInstalled } from "@/lib/client/extension";
+import { useExtensionBridge } from "@/lib/client/extension";
 import { FONTS, setFont, useFont } from "@/lib/client/font";
 import { relativeTime } from "@/lib/client/format";
 import {
@@ -164,8 +164,8 @@ export const ProfileSettings = ({
   const font = useFont();
   const grid = useGridPreference();
   const autoSync = useAutoSync();
-  const detectedExtensionInstalled = useExtensionInstalled();
-  const extensionInstalled = extensionInstalledProp ?? detectedExtensionInstalled;
+  const extension = useExtensionBridge();
+  const extensionInstalled = extensionInstalledProp ?? extension.installed;
   const smartChoice = useSmartSearchChoice();
   const smartStatus = useSmartSearchStatus();
   const smartOn = smartChoice === "on";
@@ -365,12 +365,24 @@ export const ProfileSettings = ({
         headingId={`${baseId}-extension`}
         open={Boolean(openSections.extension)}
         onToggle={() => toggleSection("extension")}
-        meta={extensionInstalled ? "installed" : "chrome · firefox · edge"}
+        meta={
+          extension.updateAvailable
+            ? `update · v${extension.latestVersion}`
+            : extensionInstalled
+              ? extension.installedVersion
+                ? `v${extension.installedVersion} · installed`
+                : "installed"
+              : "chrome · firefox · edge"
+        }
       >
         <p className={styles.note}>
           Save any page from your toolbar. It shares this pond, even without an account.
         </p>
-        <GetExtension variant="list" className={styles.extensionList} />
+        <GetExtension
+          variant="list"
+          className={styles.extensionList}
+          helpDefaultOpen={extension.updateAvailable}
+        />
       </CollapsibleSection>
 
       <CollapsibleSection

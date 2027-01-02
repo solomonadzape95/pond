@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_DOWNLOAD, STORES, storeForBrowser } from "./extension";
+import {
+  DEFAULT_DOWNLOAD,
+  isNewerExtensionVersion,
+  STORES,
+  storeForBrowser,
+} from "./extension";
 
 describe("STORES", () => {
   it("serves the built Chromium zip for Chrome and Edge", () => {
@@ -28,6 +33,47 @@ describe("STORES", () => {
   it("defaults to the Chromium download when no store matches the browser", () => {
     expect(DEFAULT_DOWNLOAD).toBe(STORES.chrome);
     expect(DEFAULT_DOWNLOAD.downloadUrl).toBe("/downloads/pond-chrome.zip");
+  });
+});
+
+describe("isNewerExtensionVersion", () => {
+  it("treats a missing or unparseable current version as older", () => {
+    expect(isNewerExtensionVersion("0.2.0", null)).toBe(true);
+    expect(isNewerExtensionVersion("0.2.0", undefined)).toBe(true);
+    expect(isNewerExtensionVersion("0.2.0", "")).toBe(true);
+    expect(isNewerExtensionVersion("0.2.0", "   ")).toBe(true);
+    expect(isNewerExtensionVersion("0.2.0", "not-a-version")).toBe(true);
+  });
+
+  it("detects a strictly newer candidate", () => {
+    expect(isNewerExtensionVersion("0.2.0", "0.1.0")).toBe(true);
+    expect(isNewerExtensionVersion("0.10.0", "0.9.0")).toBe(true);
+    expect(isNewerExtensionVersion("1.0.0", "0.99.99")).toBe(true);
+    expect(isNewerExtensionVersion("v0.2.0", "0.1.0")).toBe(true);
+    expect(isNewerExtensionVersion("0.2.0+build.5", "0.1.0")).toBe(true);
+  });
+
+  it("returns false for equal or older candidates", () => {
+    expect(isNewerExtensionVersion("0.2.0", "0.2.0")).toBe(false);
+    expect(isNewerExtensionVersion("v0.2.0", "0.2.0")).toBe(false);
+    expect(isNewerExtensionVersion("0.2.0+build.5", "0.2.0")).toBe(false);
+    expect(isNewerExtensionVersion("0.1.0", "0.2.0")).toBe(false);
+    expect(isNewerExtensionVersion("0.9.0", "0.10.0")).toBe(false);
+  });
+
+  it("ignores pre-release suffixes when comparing the numeric core", () => {
+    expect(isNewerExtensionVersion("1.0.0-beta.1", "1.0.0")).toBe(false);
+    expect(isNewerExtensionVersion("1.0.0", "1.0.0-beta.1")).toBe(false);
+    expect(isNewerExtensionVersion("1.0.1-beta.1", "1.0.0")).toBe(true);
+  });
+
+  it("returns false when the candidate is not a valid version", () => {
+    expect(isNewerExtensionVersion("", "0.1.0")).toBe(false);
+    expect(isNewerExtensionVersion("   ", "0.1.0")).toBe(false);
+    expect(isNewerExtensionVersion("latest", "0.1.0")).toBe(false);
+    expect(isNewerExtensionVersion("1.2.3.4", "0.1.0")).toBe(false);
+    expect(isNewerExtensionVersion("1.x.0", "0.1.0")).toBe(false);
+    expect(isNewerExtensionVersion("v", null)).toBe(false);
   });
 });
 

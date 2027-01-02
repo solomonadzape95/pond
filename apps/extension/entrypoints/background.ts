@@ -351,6 +351,7 @@ const handle = async (request: ExtensionRequest): Promise<unknown> => {
     case "pinboard:status":
       return readStatus();
     case "pinboard:init":
+      void checkForExtensionUpdate();
       return getPopupInit({ tabId: request.tabId, url: request.url, title: request.title });
     case "pinboard:search":
       return searchTargetPond(request.query, request.limit);
