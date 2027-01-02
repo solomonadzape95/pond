@@ -2,6 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { Plus, Puzzle } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   activePond,
@@ -2666,6 +2667,15 @@ export const PinboardApp = () => {
         <button type="button" onClick={() => go("profile")} aria-label="Profile" title="Profile">
           <AnimatedIcon name="profile" size={20} />
         </button>
+
+        <Link
+          href="/docs"
+          className="pond-utility__link"
+          aria-label="Documentation"
+          title="Documentation"
+        >
+          docs
+        </Link>
       </div>
 
       <PondSearch query={query} searching={searching} onQueryChange={setQuery} />

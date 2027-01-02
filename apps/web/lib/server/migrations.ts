@@ -170,6 +170,23 @@ const MIGRATIONS: Migration[] = [
       CREATE INDEX if not exists auth_audit_user_created ON auth_audit(user_id, created_at);
     `,
   },
+  {
+    id: "004_shared_collections",
+    sql: `
+      CREATE TABLE IF NOT EXISTS shared_collections (
+        id TEXT PRIMARY KEY,
+        owner_user_id TEXT REFERENCES "user" ("id") ON DELETE CASCADE,
+        manage_token_hash TEXT NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        tags_json TEXT NOT NULL DEFAULT '[]',
+        items_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS shared_collections_owner ON shared_collections(owner_user_id, created_at);
+    `,
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -427,12 +427,30 @@ function App() {
     }
   }, []);
 
+  const openPondTab = async (hash?: string) => {
+    const base = status?.webUrl ?? webUrl;
+    try {
+      await send(
+        hash ? { type: "pinboard:open-pond", hash } : { type: "pinboard:open-pond" },
+      );
+    } catch {
+      try {
+        await browser.tabs.create({
+          url: hash ? `${base.replace(/\/+$/, "")}/${hash}` : base,
+        });
+      } catch {
+        // The popup still closes if the fallback tab cannot be opened.
+      }
+    }
+    window.close();
+  };
+
   const openWall = () => {
-    void browser.tabs.create({ url: status?.webUrl ?? webUrl });
+    void openPondTab();
   };
 
   const openDevices = () => {
-    void browser.tabs.create({ url: `${status?.webUrl ?? webUrl}/#profile` });
+    void openPondTab("#profile");
   };
 
   const openPin = (pin: PinSummary) => {

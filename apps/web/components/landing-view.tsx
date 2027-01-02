@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
+import Link from "next/link";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandMark } from "./brand-mark";
@@ -369,6 +370,9 @@ export const LandingView = ({
   return (
     <main className="landing" data-auth={authOpen ? "true" : "false"}>
       <HeroField />
+      <Link href="/docs" className="landing-docs-link">
+        docs
+      </Link>
       <h1 className="sr-only">{appName}</h1>
 
       <section className="landing-hero" aria-label="Welcome">

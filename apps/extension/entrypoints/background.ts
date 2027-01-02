@@ -25,6 +25,7 @@ import {
   type UpdateNotice,
   type XImportResponse,
 } from "@/src/messages";
+import { forgetPondTab, openOrFocusPondTab, rememberPondTab } from "@/src/open-pond";
 import { isNewerVersion } from "@/src/popup-helpers";
 import {
   cleanTags,
@@ -341,7 +342,42 @@ const checkForExtensionUpdate = async (hint?: {
   }
 };
 
-const handle = async (request: ExtensionRequest): Promise<unknown> => {
+type BridgeSender = {
+  tab?: { id?: number; url?: string };
+  url?: string;
+  origin?: string;
+};
+
+const originOf = (raw: string | undefined): string | undefined => {
+  if (!raw) return undefined;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return undefined;
+  }
+};
+
+const trackBridgeTab = (request: ExtensionRequest, sender: BridgeSender | undefined) => {
+  if (
+    sender?.tab?.id === undefined ||
+    (request.type !== "pinboard:bridge-seen" &&
+      request.type !== "pinboard:bridge-pull" &&
+      request.type !== "pinboard:bridge-push")
+  ) {
+    return;
+  }
+  const rawOrigin =
+    request.type === "pinboard:bridge-seen"
+      ? request.origin
+      : (sender.origin ?? sender.url ?? sender.tab.url);
+  void rememberPondTab(sender.tab.id, originOf(rawOrigin));
+};
+
+const handle = async (
+  request: ExtensionRequest,
+  sender?: BridgeSender,
+): Promise<unknown> => {
+  trackBridgeTab(request, sender);
   switch (request.type) {
     case "pinboard:capture":
       return captureActiveTab(request.note, request.tabId, {
@@ -450,6 +486,10 @@ const handle = async (request: ExtensionRequest): Promise<unknown> => {
         // Best-effort: adoption must never break the bridge handshake.
       }
       return { ok: true };
+    case "pinboard:open-pond": {
+      const settings = await getSettings();
+      return openOrFocusPondTab(settings.webUrl, request.hash);
+    }
     case "pinboard:check-update":
       await checkForExtensionUpdate({
         latestVersion: request.latestVersion,
@@ -682,9 +722,13 @@ export default defineBackground(() => {
     void runWithBadge(() => captureActiveTab());
   });
 
-  browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
+  browser.tabs.onRemoved.addListener((tabId) => {
+    void forgetPondTab(tabId);
+  });
+
+  browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
     if (!isExtensionRequest(message)) return false;
-    handle(message)
+    handle(message, sender)
       .then((result) => sendResponse(result))
       .catch((cause) => sendResponse({ ok: false, error: messageOf(cause, "Something went wrong.") }));
     return true;

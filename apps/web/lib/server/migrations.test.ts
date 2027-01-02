@@ -54,6 +54,7 @@ describe("migrations", () => {
           "records",
           "schema_migrations",
           "session",
+          "shared_collections",
           "user",
           "verification",
         ]),
@@ -70,6 +71,7 @@ describe("migrations", () => {
           "pond_keys_board_version",
           "device_tokens_user",
           "device_connect_codes_user",
+          "shared_collections_owner",
         ]),
       );
     } finally {

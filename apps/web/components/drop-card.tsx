@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import type { Pin } from "@pinboard/core";
 import { SiteFavicon } from "./site-favicon";
 import styles from "./drop-card.module.css";
@@ -56,37 +55,20 @@ const domainFromUrl = (url: string): string => {
 };
 
 export const DropCard = ({ pin, onOpen, variant = "grid", duplicate = false }: DropCardProps) => {
-  const [brokenImage, setBrokenImage] = useState<string | null>(null);
-  const [loadedImage, setLoadedImage] = useState<string | null>(null);
-
   const isMini = variant === "mini";
-  const image = pin.image?.trim() ?? "";
-  const showImage = !isMini && Boolean(image) && brokenImage !== image;
   const domain = pin.domain?.trim() || domainFromUrl(pin.url);
   const title = dropName(pin);
+  const tags = pin.tags.map((tag) => tag.trim()).filter(Boolean);
+  const visibleTags = isMini ? [] : tags.slice(0, 3);
+  const extraTags = tags.length - visibleTags.length;
 
   const className = [styles.card, styles[variant], duplicate ? styles.duplicate : ""]
     .filter(Boolean)
     .join(" ");
 
   const body = (
-    <>
-      {showImage ? (
-        <span className={styles.thumb}>
-          <img
-            className={styles.image}
-            data-loaded={loadedImage === image ? "true" : undefined}
-            src={image}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onLoad={() => setLoadedImage(image)}
-            onError={() => setBrokenImage(image)}
-          />
-        </span>
-      ) : null}
-      <span className={styles.body}>
+    <span className={styles.body}>
+      <span className={styles.top}>
         <span className={styles.primary}>
           <SiteFavicon
             className={styles.favicon}
@@ -96,22 +78,32 @@ export const DropCard = ({ pin, onOpen, variant = "grid", duplicate = false }: D
           />
           <span className={styles.title}>{title}</span>
         </span>
-        {isMini ? (
-          domain ? <span className={styles.miniDomain}>{domain}</span> : null
-        ) : (
-          <span className={styles.footer}>
-            <span className={styles.footerLeft}>
-              {domain ? <span className={styles.domain}>{domain}</span> : null}
-              {pin.unread ? <span className={styles.flag}>· unread</span> : null}
-              {pin.archived ? <span className={styles.flag}>· archived</span> : null}
-            </span>
-            <span className={styles.arrow} aria-hidden="true">
-              ↗
-            </span>
+        {visibleTags.length > 0 ? (
+          <span className={styles.tags}>
+            {visibleTags.map((tag, index) => (
+              <span key={`${tag}-${index}`} className={styles.tag}>
+                #{tag}
+              </span>
+            ))}
+            {extraTags > 0 ? <span className={styles.tagMore}>+{extraTags}</span> : null}
           </span>
-        )}
+        ) : null}
       </span>
-    </>
+      {isMini ? (
+        domain ? <span className={styles.miniDomain}>{domain}</span> : null
+      ) : (
+        <span className={styles.footer}>
+          <span className={styles.footerLeft}>
+            {domain ? <span className={styles.domain}>{domain}</span> : null}
+            {pin.unread ? <span className={styles.flag}>· unread</span> : null}
+            {pin.archived ? <span className={styles.flag}>· archived</span> : null}
+          </span>
+          <span className={styles.arrow} aria-hidden="true">
+            ↗
+          </span>
+        </span>
+      )}
+    </span>
   );
 
   if (duplicate) {

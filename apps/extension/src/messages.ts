@@ -75,6 +75,7 @@ export type ExtensionRequest =
   | { type: "pinboard:bridge-pull"; since?: number }
   | { type: "pinboard:bridge-push"; drops: unknown }
   | { type: "pinboard:bridge-seen"; origin: string }
+  | { type: "pinboard:open-pond"; hash?: string }
   | { type: "pinboard:check-update"; latestVersion?: string; origin?: string };
 
 export type ExtensionStatus = {
@@ -161,6 +162,7 @@ const REQUEST_TYPES = new Set<ExtensionRequest["type"]>([
   "pinboard:bridge-pull",
   "pinboard:bridge-push",
   "pinboard:bridge-seen",
+  "pinboard:open-pond",
   "pinboard:check-update",
 ]);
 

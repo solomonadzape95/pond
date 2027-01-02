@@ -415,6 +415,30 @@ export const DocsShell = ({ children }: { children: React.ReactNode }) => {
           </button>
 
           <div className="docs-topbar-right">
+            <div className="docs-theme-toggle" role="group" aria-label="Theme">
+              <button
+                type="button"
+                className={theme === "light" ? "is-active" : undefined}
+                aria-pressed={theme === "light"}
+                aria-label="Light theme"
+                title="Light theme"
+                onClick={() => setTheme("light")}
+              >
+                <Sun size={12} strokeWidth={1.8} aria-hidden="true" />
+                <span className="docs-theme-toggle-label">Light</span>
+              </button>
+              <button
+                type="button"
+                className={theme === "dark" ? "is-active" : undefined}
+                aria-pressed={theme === "dark"}
+                aria-label="Dark theme"
+                title="Dark theme"
+                onClick={() => setTheme("dark")}
+              >
+                <Moon size={12} strokeWidth={1.8} aria-hidden="true" />
+                <span className="docs-theme-toggle-label">Dark</span>
+              </button>
+            </div>
             <Link href="/" className="docs-open-pond">
               Open pond
             </Link>
@@ -447,22 +471,15 @@ export const DocsShell = ({ children }: { children: React.ReactNode }) => {
         </div>
       </header>
 
-      <div className="docs-body">
+      <div
+        className={`docs-body ${sidebarCollapsed ? "is-sidebar-collapsed" : ""}`}
+      >
         <aside
           className={`docs-sidebar ${sidebarCollapsed ? "is-collapsed" : ""}`}
           aria-label="Documentation navigation"
+          aria-hidden={sidebarCollapsed ? "true" : undefined}
         >
-          {sidebarCollapsed ? (
-            <button
-              type="button"
-              className="docs-sidebar-expand"
-              onClick={() => setSidebarCollapsed(false)}
-              aria-label="Expand sidebar"
-              title="Expand sidebar"
-            >
-              <PanelLeftOpen size={16} strokeWidth={1.7} aria-hidden="true" />
-            </button>
-          ) : (
+          {sidebarCollapsed ? null : (
             <>
               <div className="docs-sidenav-scroll">
                 <nav aria-label="Docs">
@@ -487,43 +504,20 @@ export const DocsShell = ({ children }: { children: React.ReactNode }) => {
           )}
         </aside>
 
+        {sidebarCollapsed ? (
+          <button
+            type="button"
+            className="docs-sidebar-expand-floating"
+            onClick={() => setSidebarCollapsed(false)}
+            aria-label="Expand sidebar"
+            title="Expand sidebar"
+          >
+            <PanelLeftOpen size={16} strokeWidth={1.7} aria-hidden="true" />
+          </button>
+        ) : null}
+
         <main className="docs-main">{children}</main>
       </div>
-
-      <footer className="docs-footer">
-        <div className="docs-footer-left">
-          <span className="docs-footer-brand">
-            <BrandMark size={15} />
-          </span>
-          <span className="docs-footer-dot" aria-hidden="true" />
-          <span className="docs-footer-text">Local-first · Zero tracking</span>
-        </div>
-        <div className="docs-footer-right">
-          <Link href="/privacy" className="docs-footer-link">
-            Privacy
-          </Link>
-          <div className="docs-theme-toggle" role="group" aria-label="Theme">
-            <button
-              type="button"
-              className={theme === "light" ? "is-active" : undefined}
-              aria-pressed={theme === "light"}
-              onClick={() => setTheme("light")}
-            >
-              <Sun size={11} strokeWidth={1.8} aria-hidden="true" />
-              <span>Light</span>
-            </button>
-            <button
-              type="button"
-              className={theme === "dark" ? "is-active" : undefined}
-              aria-pressed={theme === "dark"}
-              onClick={() => setTheme("dark")}
-            >
-              <Moon size={11} strokeWidth={1.8} aria-hidden="true" />
-              <span>Dark</span>
-            </button>
-          </div>
-        </div>
-      </footer>
 
       {drawerVisible ? (
         <div className="docs-drawer-layer">

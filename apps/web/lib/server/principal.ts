@@ -86,6 +86,19 @@ export const assertSameOrigin = (request: Request): void => {
       // The request URL is normally absolute; a malformed one simply gets no
       // extra allowance.
     }
+    const host =
+      request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+      request.headers.get("host")?.trim();
+    if (host) {
+      const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+      const proto =
+        forwardedProto === "https" || forwardedProto === "http"
+          ? forwardedProto
+          : request.url.startsWith("https:")
+            ? "https"
+            : "http";
+      allowed.add(normalizeOrigin(`${proto}://${host}`));
+    }
     if (!allowed.has(normalizeOrigin(origin))) {
       throw new HttpError(403, "cross-origin request rejected");
     }

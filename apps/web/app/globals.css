@@ -842,6 +842,33 @@ body .wall-mono--upper {
   outline-offset: 3px;
 }
 
+.pond-utility a.pond-utility__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  color: var(--wall-muted);
+  padding: 0 8px;
+  font-family: var(--wall-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color var(--wall-line-transition);
+}
+
+.pond-utility a.pond-utility__link:hover {
+  color: var(--wall-ink);
+}
+
+.pond-utility a.pond-utility__link:focus-visible {
+  outline: 1px solid var(--wall-ink);
+  outline-offset: 3px;
+}
+
 .pond-utility .pond-utility__ext {
   display: inline-flex;
   align-items: center;
@@ -959,11 +986,20 @@ body .wall-mono--upper {
 
 .pond-results__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 0;
   align-items: stretch;
-  border: 1px solid var(--wall-line);
-  background: var(--wall-line);
+  padding-top: 1px;
+  padding-left: 1px;
+  background: transparent;
+}
+
+/* Cards own their 1px border; negative offsets collapse adjacent borders into
+   shared hairlines so sparse results never expose an empty grid tile. */
+.pond-results__grid > * {
+  width: auto;
+  height: auto;
+  margin: -1px 0 0 -1px;
 }
 
 .pond-results__empty {
@@ -1118,7 +1154,8 @@ body .wall-mono--upper {
     right: 14px;
   }
 
-  .pond-utility button {
+  .pond-utility button,
+  .pond-utility a.pond-utility__link {
     min-height: 30px;
     font-size: 10px;
   }

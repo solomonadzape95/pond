@@ -1,7 +1,7 @@
 export const CORS_HEADERS = {
   "access-control-allow-origin": process.env.CORS_ORIGIN ?? "*",
-  "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
-  "access-control-allow-headers": "authorization,content-type",
+  "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+  "access-control-allow-headers": "authorization,content-type,x-collection-token",
   "access-control-max-age": "86400",
   "cache-control": "no-store",
   "x-content-type-options": "nosniff",

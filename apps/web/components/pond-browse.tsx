@@ -21,10 +21,13 @@ import {
   ChevronDown,
   ListChecks,
   Plus,
+  Share2,
   X,
 } from "lucide-react";
 import { DropCard, dropName } from "./drop-card";
 import { TagInput, mergeTagTokens, splitTagTokens } from "./tag-input";
+import { CollectionShareDialog } from "./collection-share-dialog";
+import { useSharedCollections } from "@/lib/client/collections";
 import styles from "./pond-browse.module.css";
 
 export type BulkAction =
@@ -113,6 +116,9 @@ export const PondBrowse = ({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkTags, setBulkTags] = useState<string[]>([]);
   const [bulkTagDraft, setBulkTagDraft] = useState("");
+  const [collectionOpen, setCollectionOpen] = useState(false);
+  const [collectionBundle, setCollectionBundle] = useState<SavedBundle | null>(null);
+  const sharedCollections = useSharedCollections();
   const sortWrapRef = useRef<HTMLDivElement>(null);
   const sortTriggerRef = useRef<HTMLButtonElement>(null);
   const sortMenuId = useId();
@@ -206,6 +212,15 @@ export const PondBrowse = ({
     if (selectedBundleId === id) setSelectedBundleId(null);
     setLimit(PAGE_SIZE);
     setSelectedIds(new Set());
+  };
+
+  const openCollection = (bundle: SavedBundle | null = null) => {
+    setCollectionBundle(bundle);
+    setCollectionOpen(true);
+  };
+
+  const closeCollection = () => {
+    setCollectionOpen(false);
   };
 
   const saveCurrentBundle = () => {
@@ -440,6 +455,16 @@ export const PondBrowse = ({
             )}
             {selectMode ? "done" : "select"}
           </button>
+          <button
+            type="button"
+            className={styles.controlButton}
+            aria-haspopup="dialog"
+            aria-expanded={collectionOpen}
+            onClick={() => openCollection(null)}
+          >
+            <Share2 size={13} strokeWidth={1.6} aria-hidden="true" />
+            share collection
+          </button>
           {onAddLink ? (
             <button
               type="button"
@@ -458,6 +483,7 @@ export const PondBrowse = ({
           {bundles.length ? <span className={styles.bundlesLabel}>bundles</span> : null}
           {bundles.map((bundle) => {
             const active = bundle.id === selectedBundleId;
+            const shared = Boolean(sharedCollections[bundle.id]);
             return (
               <span
                 key={bundle.id}
@@ -470,6 +496,20 @@ export const PondBrowse = ({
                   onClick={() => toggleBundle(bundle)}
                 >
                   {bundle.name}
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.bundleShare} ${shared ? styles.bundleSharePublished : ""}`}
+                  aria-label={
+                    shared
+                      ? `share bundle ${bundle.name} (published collection)`
+                      : `share bundle ${bundle.name}`
+                  }
+                  title={shared ? "published collection" : "share as collection"}
+                  onClick={() => openCollection(bundle)}
+                >
+                  <Share2 size={11} strokeWidth={1.7} aria-hidden="true" />
+                  {shared ? <span className={styles.bundleSharedDot} aria-hidden="true" /> : null}
                 </button>
                 <button
                   type="button"
@@ -619,6 +659,15 @@ export const PondBrowse = ({
       ) : (
         <p className={styles.empty}>nothing in this view.</p>
       )}
+
+      <CollectionShareDialog
+        open={collectionOpen}
+        onClose={closeCollection}
+        pins={livePins}
+        bundles={bundles}
+        initialBundle={collectionBundle}
+        onSaveBundle={onSaveBundle}
+      />
     </section>
   );
 };
